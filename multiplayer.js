@@ -106,7 +106,7 @@
     "#r1mp-panel button{padding:9px 12px;border:0;border-radius:6px;background:#ffab24;color:#17120a;font-weight:700;cursor:pointer;margin:5px 5px 5px 0}\n" +
     "#r1mp-panel button.secondary{background:#2b3946;color:#e4eaf0}#r1mp-status{color:#aebdca;min-height:22px}\n" +
     "#r1mp-rooms{display:grid;gap:7px;margin-top:8px}.r1mp-room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#202a34;border-radius:7px}\n" +
-    "#r1mp-players{padding-left:20px}.r1mp-code{font-size:20px;letter-spacing:3px;color:#ffbd55}\n" +
+    "#r1mp-players{padding-left:20px}.r1mp-code{font-size:20px;letter-spacing:3px;color:#ffbd55}\n" +\n    "#r1mp-chat{border:1px solid #394653;border-radius:8px;padding:10px;margin:12px 0}#r1mp-chat-log{height:150px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:8px 0;padding:7px;background:#0d141b;border-radius:6px}#r1mp-chat-log p{margin:0;overflow-wrap:anywhere}#r1mp-chat-log b{color:#ffbd55}#r1mp-chat-form{display:flex;gap:6px}#r1mp-chat-form input{flex:1;min-width:0}#r1mp-chat-form button{margin:0}\n" +
     "#r1mp-mode-description{color:#aebdca;font-size:13px}#r1mp-host-config{border:1px solid #394653;border-radius:8px;padding:10px;margin:12px 0}#r1mp-countdown-view{font-size:28px;font-weight:800;text-align:center;color:#ffbd55;padding:12px}" +
     "#r1mp-vehicle-details,#r1mp-room-vehicle-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0 12px;padding:10px;background:#18222c;border:1px solid #354453;border-radius:8px;font-size:12px;color:#aebdca}#r1mp-vehicle-details strong,#r1mp-room-vehicle-details strong{display:block;color:#f1f5f8;font-size:13px}#r1mp-vehicle-details .r1mp-spec-title,#r1mp-room-vehicle-details .r1mp-spec-title{grid-column:1/-1;color:#ffbd55;font-weight:700;font-size:13px}" +
     "#r1mp-start-overlay{position:fixed;z-index:20000;inset:0;display:flex;align-items:center;justify-content:center;background:#071019dd;color:#ffbd55;font:800 clamp(30px,7vw,72px)/1.2 system-ui;text-align:center;padding:24px;pointer-events:all}" +
@@ -137,8 +137,8 @@
     "<p id=\"r1mp-mode-description\"></p>",
     "<div id=\"r1mp-own-car\"><h3>Dein Auto</h3><label for=\"r1mp-room-vehicle\">Fahrzeugmodell</label><select id=\"r1mp-room-vehicle\"></select><div id=\"r1mp-room-vehicle-details\" aria-live=\"polite\"></div><label for=\"r1mp-room-color\">Fahrzeugfarbe</label><input id=\"r1mp-room-color\" type=\"color\" value=\"#1f6f8b\"></div>",
     "<div id=\"r1mp-host-config\"><label for=\"r1mp-room-mode\">Spielmodus (nur Host)</label><select id=\"r1mp-room-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select><label for=\"r1mp-room-map\">Map (nur Host)</label><select id=\"r1mp-room-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select><label for=\"r1mp-room-weather\">Wetter (nur Host)</label><select id=\"r1mp-room-weather\"><option value=\"trocken\">Trocken</option><option value=\"nass\">Nasse Fahrbahn</option><option value=\"regen\">Regen</option><option value=\"stark\">Starkregen</option><option value=\"nebel\">Nebel</option><option value=\"schnee\">Schneefall</option><option value=\"sand\">Sandsturm</option></select><label for=\"r1mp-room-laps\">Runden</label><select id=\"r1mp-room-laps\"><option value=\"3\">3 Runden</option><option value=\"5\">5 Runden</option><option value=\"10\">10 Runden</option><option value=\"20\">20 Runden</option></select><label for=\"r1mp-room-countdown\">Countdown</label><select id=\"r1mp-room-countdown\"><option value=\"5\">5 Sekunden</option><option value=\"10\">10 Sekunden</option></select></div><p id=\"r1mp-config-readonly\" hidden></p><p id=\"r1mp-countdown-view\" hidden></p>",
-    "<p id=\"r1mp-invite\" hidden>Einladungscode: <span class=\"r1mp-code\" id=\"r1mp-invite-code\"></span></p>",
-    "<ul id=\"r1mp-players\"></ul>",
+    "<p id=\"r1mp-invite\" hidden>Einladungscode: <span class=\"r1mp-code\" id=\"r1mp-invite-code\"></span> <button type=\"button\" id=\"r1mp-copy-invite\">Code kopieren</button></p>",
+    "<ul id=\"r1mp-players\"></ul>",\n    "<section id=\"r1mp-chat\"><h3>Lobby-Chat</h3><div id=\"r1mp-chat-log\" role=\"log\" aria-live=\"polite\"></div><form id=\"r1mp-chat-form\"><input id=\"r1mp-chat-input\" maxlength=\"240\" placeholder=\"Nachricht schreiben …\" autocomplete=\"off\"><button type=\"submit\">Senden</button></form></section>",
     "<button id=\"r1mp-start\">Spiel starten</button>",
     "<button id=\"r1mp-leave\" class=\"secondary\">Lobby verlassen</button>",
     "</div>",
@@ -233,7 +233,7 @@
     renderVehicleDetails(localVehicle, "r1mp-vehicle-details");
     $("r1mp-room-vehicle").disabled = !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
     $("r1mp-room-color").disabled = !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
-    $("r1mp-players").replaceChildren();
+    renderChatMessages(data.chatMessages || []);\n    $("r1mp-players").replaceChildren();
     (data.players || []).forEach(p => {
       const li = document.createElement("li");
       const color = /^#[0-9a-f]{6}$/i.test(p.color || "") ? p.color : "#1f6f8b";
@@ -247,6 +247,25 @@
     const isPrivate = data.room.visibility === "private";
     $("r1mp-invite").hidden = !isPrivate;
     if (isPrivate && inviteCode) $("r1mp-invite-code").textContent = inviteCode;
+  }
+  function appendChatMessage(message) {
+    if (!message || typeof message.text !== "string") return;
+    const log = $("r1mp-chat-log");
+    const line = document.createElement("p");
+    const author = document.createElement("b");
+    author.textContent = (message.name || "Fahrer") + ": ";
+    const body = document.createElement("span");
+    body.textContent = message.text;
+    line.append(author, body);
+    log.append(line);
+    while (log.children.length > 50) log.firstElementChild.remove();
+    log.scrollTop = log.scrollHeight;
+  }
+  function renderChatMessages(messages) {
+    const log = $("r1mp-chat-log");
+    if (!log) return;
+    log.replaceChildren();
+    (messages || []).slice(-30).forEach(appendChatMessage);
   }
   function renderRooms(rooms) {
     const root = $("r1mp-rooms"); root.replaceChildren();
@@ -280,7 +299,7 @@
     });
     socket.on("rooms:list", renderRooms);
     socket.on("room:state", showRoom);
-    socket.on("room:race-state", data => { raceStandings = data?.players || []; });
+    socket.on("room:race-state", data => { raceStandings = data?.players || []; });\n    socket.on("room:chat-message", message => appendChatMessage(message));
     socket.on("room:preparing", data => {
       if (!currentRoom || !data?.config || typeof window.r1MultiplayerPrepareGame !== "function") return;
       isPreparing = true;
@@ -435,6 +454,24 @@
     });
   });
   $("r1mp-join-code").addEventListener("click", () => join({ code: $("r1mp-code").value.trim() }));
+  $("r1mp-copy-invite").addEventListener("click", async () => {
+    if (!inviteCode) return;
+    try {
+      await navigator.clipboard.writeText(inviteCode);
+      status("Einladungscode wurde kopiert.");
+    } catch {
+      status("Kopieren nicht möglich. Bitte den angezeigten Code manuell teilen.");
+    }
+  });
+  $("r1mp-chat-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const text = $("r1mp-chat-input").value.trim();
+    if (!text || !socket?.connected || !currentRoom) return;
+    socket.emit("room:chat-send", { text }, result => {
+      if (!result?.ok) status(result?.error || "Nachricht konnte nicht gesendet werden.");
+      else $("r1mp-chat-input").value = "";
+    });
+  });
 
   function updateRoomConfig() {
     if (!currentRoom || currentRoom.hostId !== socket?.id) return;
