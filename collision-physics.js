@@ -3,7 +3,7 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 export function reifenstapelAuslassen(pits, s, trackLength, side) {
   if (!pits || side <= 0 || !Number.isFinite(s) || !Number.isFinite(trackLength) || trackLength <= 0) return false;
   const rel = pits.rel(s);
-  return rel <= pits.laenge || rel > trackLength - 30;
+  return rel <= pits.laenge + 30 || rel > trackLength - 30;
 }
 
 function staticContact(body, nx, nz, depth, contact, dl, impactSpeed) {

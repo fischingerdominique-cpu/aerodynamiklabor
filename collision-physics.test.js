@@ -16,6 +16,8 @@ test("tire stacks clear the pit entry and pit lane on the pit side", () => {
   assert.equal(reifenstapelAuslassen(pits, 810, 1000, 1), true, "clears the 30 m approach before entry");
   assert.equal(reifenstapelAuslassen(pits, 830, 1000, 1), true, "clears the lane from its entry");
   assert.equal(reifenstapelAuslassen(pits, 1100, 1000, 1), true, "clears the pit side along the lane");
+  assert.equal(reifenstapelAuslassen(pits, 1360, 1000, 1), true, "clears the 30 m approach after the pit exit");
+  assert.equal(reifenstapelAuslassen(pits, 1380, 1000, 1), false, "restores stacks after the exit clearance");
   assert.equal(reifenstapelAuslassen(pits, 810, 1000, -1), false, "keeps stacks on the other side");
   assert.equal(reifenstapelAuslassen(pits, 700, 1000, 1), false, "keeps stacks away from the pit");
 });
