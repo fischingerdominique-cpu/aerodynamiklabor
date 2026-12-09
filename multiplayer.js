@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const SERVER = "https://aerodynamiklabor.onrender.com";
-  let socket = null, currentRoom = null, inviteCode = "", lastSentAt = 0, countdownInterval = null, isPreparing = false;
+  let socket = null, currentRoom = null, inviteCode = "", lastSentAt = 0, countdownInterval = null, isPreparing = false, pendingCountdownEndsAt = null, startOverlay = null;
   const catalog = window.R1VehicleCatalog || { current: "r1", options: { r1: "R1 Rennstrecke" } };
   const vehicleNames = catalog.options || {};
   const storedVehicle = localStorage.getItem("aerolabor.fahrzeug");
@@ -90,7 +90,7 @@
     lastSentAt = now;
     socket.volatile.emit("player:state", state);
   }
-  window.R1Multiplayer = { sendState, getRemoteCars, isMultiplayer: false, beginCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) socket.emit("room:ready"); }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255) };
+  window.R1Multiplayer = { sendState, getRemoteCars, isMultiplayer: false, beginCountdown: null, releaseCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) { if (pendingCountdownEndsAt) window.R1Multiplayer.beginCountdown?.(pendingCountdownEndsAt); socket.emit("room:ready"); } }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255) };
 
   const style = document.createElement("style");
   style.textContent =
@@ -103,7 +103,9 @@
     "#r1mp-panel button.secondary{background:#2b3946;color:#e4eaf0}#r1mp-status{color:#aebdca;min-height:22px}\n" +
     "#r1mp-rooms{display:grid;gap:7px;margin-top:8px}.r1mp-room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#202a34;border-radius:7px}\n" +
     "#r1mp-players{padding-left:20px}.r1mp-code{font-size:20px;letter-spacing:3px;color:#ffbd55}\n" +
-    "#r1mp-mode-description{color:#aebdca;font-size:13px}#r1mp-host-config{border:1px solid #394653;border-radius:8px;padding:10px;margin:12px 0}#r1mp-countdown-view{font-size:28px;font-weight:800;text-align:center;color:#ffbd55;padding:12px}";
+    "#r1mp-mode-description{color:#aebdca;font-size:13px}#r1mp-host-config{border:1px solid #394653;border-radius:8px;padding:10px;margin:12px 0}#r1mp-countdown-view{font-size:28px;font-weight:800;text-align:center;color:#ffbd55;padding:12px}" +
+    "#r1mp-start-overlay{position:fixed;z-index:20000;inset:0;display:flex;align-items:center;justify-content:center;background:#071019dd;color:#ffbd55;font:800 clamp(30px,7vw,72px)/1.2 system-ui;text-align:center;padding:24px;pointer-events:all}" +
+    "#r1mp-start-overlay[hidden]{display:none}";
   document.head.append(style);
   const panel = document.createElement("section");
   panel.id = "r1mp-panel"; panel.hidden = true;
@@ -218,7 +220,8 @@
       window.r1MultiplayerPrepareGame(data.config);
     });
     socket.on("room:countdown", data => {
-      if (!currentRoom) return;
+      if (!currentRoom || !data?.endsAt) return;
+      pendingCountdownEndsAt = data.endsAt;
       currentRoom = { ...currentRoom, ...(data.config || {}), countdownEndsAt: data.endsAt };
       panel.hidden = true;
       window.R1Multiplayer.beginCountdown?.(data.endsAt);
@@ -226,18 +229,34 @@
       $("r1mp-config-readonly").hidden = true;
       $("r1mp-start").hidden = true;
       $("r1mp-countdown-view").hidden = false;
+      if (!startOverlay) {
+        startOverlay = document.createElement("div");
+        startOverlay.id = "r1mp-start-overlay";
+        startOverlay.setAttribute("role", "status");
+        document.body.append(startOverlay);
+      }
+      startOverlay.hidden = false;
       if (countdownInterval) clearInterval(countdownInterval);
       const update = () => {
         const left = Math.max(0, Math.ceil((data.endsAt - Date.now()) / 1000));
-        $("r1mp-countdown-view").textContent = left > 0 ? "Start in " + left + " …" : "Los geht’s!";
+        const text = left > 0 ? "Start in " + left + " …" : "Warte auf andere Spieler …";
+        startOverlay.textContent = text;
+        $("r1mp-countdown-view").textContent = text;
       };
       update(); countdownInterval = setInterval(update, 100);
-      status("Der Host hat den Start ausgelöst.");
+      status("Countdown läuft bereits während des Weltaufbaus.");
+    });
+    socket.on("room:waiting", () => {
+      if (startOverlay) startOverlay.textContent = "Warte auf andere Spieler …";
+      $("r1mp-countdown-view").textContent = "Warte auf andere Spieler …";
     });
     socket.on("room:start-cancelled", data => {
       if (countdownInterval) clearInterval(countdownInterval);
       countdownInterval = null;
       isPreparing = false;
+      pendingCountdownEndsAt = null;
+      if (startOverlay) startOverlay.remove();
+      startOverlay = null;
       window.R1Multiplayer.isMultiplayer = false;
       $("r1mp-countdown-view").hidden = true;
       status(data?.reason || "Start abgebrochen.");
@@ -248,6 +267,10 @@
       countdownInterval = null;
       $("r1mp-countdown-view").hidden = true;
       isPreparing = false;
+      pendingCountdownEndsAt = null;
+      if (startOverlay) startOverlay.remove();
+      startOverlay = null;
+      window.R1Multiplayer.releaseCountdown?.();
       if (!data?.config) return status("Spielstart konnte nicht bestätigt werden.");
       currentRoom = data.config;
     });

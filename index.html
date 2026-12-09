@@ -4206,7 +4206,14 @@ const SPIEL = (() => {
     /* Runden mit Lenk- oder Bremshilfe zählen in einer eigenen Bestenliste */
     const bestKey = () => wahl.modus + '|' + AUTO.id + '|' + wahl.wetter + (direktBenutzt ? '|direkt' : '') + (bremsBenutzt ? '|bremshilfe' : '') + (aeroBenutzt ? '|aero' : '') + (autopilotBenutzt ? '|auto' : '');
     let start = window.R1Multiplayer?.isMultiplayer ? 1000000 : 0, multiplayerCountdownEndsAt = null, rundeZeit = 0, runde = 0, tor = 0, aufnahme = [], letzteZeit = null, bestes = null, sVor = 0, rundeGueltig = false, autopilotBenutzt = false, direktBenutzt = wahl.lenkung === 'direkt', bremsBenutzt = wahl.bremshilfe === 'auto', aeroBenutzt = wahl.aero !== 'fest';
-    if (window.R1Multiplayer) window.R1Multiplayer.beginCountdown = endsAt => { multiplayerCountdownEndsAt = Number(endsAt) || null; start = multiplayerCountdownEndsAt ? Math.max(0, (multiplayerCountdownEndsAt - Date.now()) / 1000) : 3.2; angehalten = false; };
+    if (window.R1Multiplayer) {
+      window.R1Multiplayer.beginCountdown = endsAt => {
+        multiplayerCountdownEndsAt = Number(endsAt) || null;
+        start = multiplayerCountdownEndsAt ? Math.max(0, (multiplayerCountdownEndsAt - Date.now()) / 1000) : 0;
+        angehalten = true;
+      };
+      window.R1Multiplayer.releaseCountdown = () => { angehalten = false; };
+    }
     const tore = zeitfahren ? [welt.L / 3, welt.L * 2 / 3] : [];
     /* Richtzeit aus einem Punktmassenmodell mit den Fahrzeugdaten */
     function richtzeit() { return rundenmodell(welt.linie.p, welt.linie.ds, k.tuning, autodaten, wahl.wetter, wahl.lenkung === 'direkt'); }
