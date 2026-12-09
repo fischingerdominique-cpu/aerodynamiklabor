@@ -280,6 +280,10 @@
   }
   ["r1mp-room-mode", "r1mp-room-map", "r1mp-room-laps", "r1mp-room-countdown"].forEach(id => {
     $(id).addEventListener("change", () => {
+      if (id === "r1mp-room-mode" && $("r1mp-room-mode").value === "race" &&
+          ["offen", "autobahn"].includes($("r1mp-room-map").value)) {
+        $("r1mp-room-map").value = "waldring";
+      }
       updateRoomConfig();
     });
   });
