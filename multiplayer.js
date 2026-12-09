@@ -18,7 +18,7 @@
     let player = remotePlayers.get(meta.id);
     if (!player) {
       player = {
-        id: meta.id, name: "Fahrer", color: colorFor(meta.id),
+        id: meta.id, name: "Fahrer", color: "#1f6f8b",
         current: null, target: null, updatedAt: 0,
         lastFrame: performance.now(), wheel: 0
       };
@@ -84,7 +84,7 @@
     lastSentAt = now;
     socket.volatile.emit("player:state", state);
   }
-  window.R1Multiplayer = { sendState, getRemoteCars };
+  window.R1Multiplayer = { sendState, getRemoteCars, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255) };
 
   const style = document.createElement("style");
   style.textContent =
@@ -266,7 +266,7 @@
   vehicleSelect.value = localVehicle;
   $("r1mp-color").value = localColor;
   vehicleSelect.addEventListener("change", () => {
-    if (currentRoom || socket?.connected) { status("Bitte Lobby zuerst verlassen, um das Auto zu wechseln."); vehicleSelect.value = catalog.current; return; }
+    if (currentRoom) { status("Bitte Lobby zuerst verlassen, um das Auto zu wechseln."); vehicleSelect.value = catalog.current; return; }
     localStorage.setItem("aerolabor.fahrzeug", vehicleSelect.value);
     status("Auto wird übernommen … die Seite lädt einmal neu.");
     window.location.reload();
