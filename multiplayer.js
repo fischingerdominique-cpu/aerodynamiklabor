@@ -94,7 +94,7 @@
     lastSentAt = now;
     socket.volatile.emit("player:state", state);
   }
-  window.R1Multiplayer = { sendState, getRemoteCars, sendRaceProgress: data => { if (socket?.connected && currentRoom) socket.emit("player:race-progress", data); }, getRaceStandings: () => raceStandings.slice(), getPitSlot: () => { const i = playerOrder.indexOf(socket?.id); return i < 0 ? 0 : Math.min(19, i); }, isMultiplayer: false, beginCountdown: null, releaseCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) { if (pendingCountdownEndsAt) window.R1Multiplayer.beginCountdown?.(pendingCountdownEndsAt); socket.emit("room:ready"); } }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255), setPaused: paused => { if (socket?.connected && currentRoom) socket.emit("player:status", { paused: !!paused }); } };
+  window.R1Multiplayer = { sendState, getRemoteCars, sendRaceProgress: data => { if (socket?.connected && currentRoom) socket.emit("player:race-progress", data); }, getRaceStandings: () => raceStandings.slice(), getLocalPlayerId: () => socket?.id || null, getPitSlot: () => { const i = playerOrder.indexOf(socket?.id); return i < 0 ? 0 : Math.min(19, i); }, isMultiplayer: false, beginCountdown: null, releaseCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) { if (pendingCountdownEndsAt) window.R1Multiplayer.beginCountdown?.(pendingCountdownEndsAt); socket.emit("room:ready"); } }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255), setPaused: paused => { if (socket?.connected && currentRoom) socket.emit("player:status", { paused: !!paused }); } };
 
   const style = document.createElement("style");
   style.textContent =
