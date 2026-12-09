@@ -42,7 +42,7 @@ const cleanConfig = (input = {}, fallbackMode = "free") => {
   const requestedMap = MAPS.has(input.map) ? input.map : fallbackMap;
   const map = mode === "race" && ["offen", "autobahn"].includes(requestedMap) ? "waldring" : requestedMap;
   const laps = ["3", "5", "10", "20"].includes(String(input.laps)) ? String(input.laps) : "3";
-  const countdownSeconds = COUNTDOWN_OPTIONS.has(Number(input.countdownSeconds)) ? Number(input.countdownSeconds) : 5;
+  const countdownSeconds = Math.max(5, COUNTDOWN_OPTIONS.has(Number(input.countdownSeconds)) ? Number(input.countdownSeconds) : 5);
   return { mode, map, laps, countdownSeconds };
 };
 
@@ -69,31 +69,46 @@ function publishRoomState(room) {
     players: [...room.players.values()].map(publicPlayer)
   });
 }
-function maybeBeginCountdown(room) {
-  if (!room.preparing || room.readyPlayers.size < room.players.size || room.players.size === 0) return;
+function finishStart(room) {
+  if (!room.preparing || !room.countdownElapsed || room.readyPlayers.size < room.players.size || room.players.size === 0) return;
+  if (room.countdownTimer) clearTimeout(room.countdownTimer);
+  room.countdownTimer = null;
+  room.countdownActive = false;
   room.preparing = false;
+  room.countdownEndsAt = null;
+  room.started = true;
+  io.to(room.id).emit("room:started", { config: publicRoom(room), startedAt: Date.now() });
+  publishRoomState(room);
+  publishRooms();
+}
+function beginCountdown(room) {
+  if (!room.preparing || room.countdownActive || room.players.size === 0) return;
   room.countdownActive = true;
-  const endsAt = Date.now() + room.countdownSeconds * 1000;
+  room.countdownElapsed = false;
+  const endsAt = Date.now() + Math.max(5, room.countdownSeconds) * 1000;
   room.countdownEndsAt = endsAt;
-  io.to(room.id).emit("room:countdown", { endsAt, seconds: room.countdownSeconds, config: publicRoom(room) });
+  io.to(room.id).emit("room:countdown", { endsAt, seconds: Math.max(5, room.countdownSeconds), config: publicRoom(room) });
   publishRoomState(room);
   room.countdownTimer = setTimeout(() => {
     if (rooms.get(room.id) !== room || !room.countdownActive || room.countdownEndsAt !== endsAt) return;
-    room.countdownActive = false;
-    room.countdownEndsAt = null;
+    room.countdownElapsed = true;
     room.countdownTimer = null;
-    room.started = true;
-    io.to(room.id).emit("room:started", { config: publicRoom(room), startedAt: Date.now() });
-    publishRoomState(room);
-    publishRooms();
-  }, room.countdownSeconds * 1000);
+    if (room.readyPlayers.size < room.players.size) {
+      io.to(room.id).emit("room:waiting", { config: publicRoom(room) });
+      publishRoomState(room);
+    }
+    finishStart(room);
+  }, Math.max(5, room.countdownSeconds) * 1000);
 }
 function cancelCountdown(room, reason = "Der Countdown wurde abgebrochen.") {
   if (room.countdownTimer) clearTimeout(room.countdownTimer);
   room.countdownTimer = null;
   room.countdownEndsAt = null;
-  if (room.countdownActive) {
+  room.countdownElapsed = false;
+  if (room.countdownActive || room.preparing) {
     room.countdownActive = false;
+    room.preparing = false;
+    room.readyPlayers.clear();
     io.to(room.id).emit("room:start-cancelled", { reason });
     publishRoomState(room);
   }
@@ -114,7 +129,7 @@ function leaveRoom(socket) {
     rooms.delete(room.id);
   } else {
     if (wasHost) room.hostId = room.players.keys().next().value;
-    if (room.preparing) maybeBeginCountdown(room);
+    if (room.preparing) finishStart(room);
     publishRoomState(room);
   }
   publishRooms();
@@ -137,7 +152,7 @@ io.on("connection", (socket) => {
       ...config, visibility,
       maxPlayers: Math.min(MAX_PLAYERS, Math.max(2, Number(input.maxPlayers) || MAX_PLAYERS)),
       hostId: socket.id, players: new Map(),
-      countdownTimer: null, countdownEndsAt: null, countdownActive: false, preparing: false, readyPlayers: new Set(), started: false
+      countdownTimer: null, countdownEndsAt: null, countdownActive: false, countdownElapsed: false, preparing: false, readyPlayers: new Set(), started: false
     };
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
@@ -205,7 +220,7 @@ io.on("connection", (socket) => {
     if (!room || !room.preparing) return ack({ ok: false, error: "Es läuft keine Spielvorbereitung." });
     room.readyPlayers.add(socket.id);
     ack({ ok: true });
-    maybeBeginCountdown(room);
+    finishStart(room);
   });
 
   socket.on("room:start", (_input = {}, ack = () => {}) => {
@@ -217,7 +232,9 @@ io.on("connection", (socket) => {
     if (room.preparing || room.countdownActive || room.started) return ack({ ok: false, error: "Der Start wurde bereits ausgelöst." });
     room.preparing = true;
     room.readyPlayers.clear();
+    room.countdownElapsed = false;
     io.to(room.id).emit("room:preparing", { config: publicRoom(room) });
+    beginCountdown(room);
     publishRoomState(room);
     ack({ ok: true });
   });
