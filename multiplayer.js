@@ -108,6 +108,7 @@
     "#r1mp-rooms{display:grid;gap:7px;margin-top:8px}.r1mp-room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#202a34;border-radius:7px}\n" +
     "#r1mp-players{padding-left:20px}.r1mp-code{font-size:20px;letter-spacing:3px;color:#ffbd55}\n" +
     "#r1mp-mode-description{color:#aebdca;font-size:13px}#r1mp-host-config{border:1px solid #394653;border-radius:8px;padding:10px;margin:12px 0}#r1mp-countdown-view{font-size:28px;font-weight:800;text-align:center;color:#ffbd55;padding:12px}" +
+    "#r1mp-vehicle-details,#r1mp-room-vehicle-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0 12px;padding:10px;background:#18222c;border:1px solid #354453;border-radius:8px;font-size:12px;color:#aebdca}#r1mp-vehicle-details strong,#r1mp-room-vehicle-details strong{display:block;color:#f1f5f8;font-size:13px}#r1mp-vehicle-details .r1mp-spec-title,#r1mp-room-vehicle-details .r1mp-spec-title{grid-column:1/-1;color:#ffbd55;font-weight:700;font-size:13px}" +
     "#r1mp-start-overlay{position:fixed;z-index:20000;inset:0;display:flex;align-items:center;justify-content:center;background:#071019dd;color:#ffbd55;font:800 clamp(30px,7vw,72px)/1.2 system-ui;text-align:center;padding:24px;pointer-events:all}" +
     "#r1mp-start-overlay[hidden]{display:none}";
   document.head.append(style);
@@ -118,7 +119,7 @@
     "<div id=\"r1mp-status\">Noch nicht verbunden.</div>",
     "<div id=\"r1mp-setup\">",
     "<label for=\"r1mp-name\">Dein Fahrername</label><input id=\"r1mp-name\" maxlength=\"20\" value=\"Fahrer\">",
-    "<label for=\"r1mp-vehicle\">Dein Auto</label><select id=\"r1mp-vehicle\"></select>",
+    "<label for=\"r1mp-vehicle\">Dein Auto</label><select id=\"r1mp-vehicle\"></select><div id=\"r1mp-vehicle-details\" aria-live=\"polite\"></div>",
     "<label for=\"r1mp-color\">Deine Lackfarbe</label><input id=\"r1mp-color\" type=\"color\" value=\"#1f6f8b\">",
     "<p id=\"r1mp-car-note\">Jeder fährt sein eigenes Auto. Bei einem Modellwechsel wird die Seite einmal neu geladen.</p>",
     "<label for=\"r1mp-mode\">Spielmodus</label><select id=\"r1mp-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select>",
@@ -134,7 +135,7 @@
     "<div id=\"r1mp-inside\" hidden>",
     "<p>Du bist in einer Lobby. Spieler: <strong id=\"r1mp-count\">1/20</strong></p>",
     "<p id=\"r1mp-mode-description\"></p>",
-    "<div id=\"r1mp-own-car\"><h3>Dein Auto</h3><label for=\"r1mp-room-vehicle\">Fahrzeugmodell</label><select id=\"r1mp-room-vehicle\"></select><label for=\"r1mp-room-color\">Fahrzeugfarbe</label><input id=\"r1mp-room-color\" type=\"color\" value=\"#1f6f8b\"></div>",
+    "<div id=\"r1mp-own-car\"><h3>Dein Auto</h3><label for=\"r1mp-room-vehicle\">Fahrzeugmodell</label><select id=\"r1mp-room-vehicle\"></select><div id=\"r1mp-room-vehicle-details\" aria-live=\"polite\"></div><label for=\"r1mp-room-color\">Fahrzeugfarbe</label><input id=\"r1mp-room-color\" type=\"color\" value=\"#1f6f8b\"></div>",
     "<div id=\"r1mp-host-config\"><label for=\"r1mp-room-mode\">Spielmodus (nur Host)</label><select id=\"r1mp-room-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select><label for=\"r1mp-room-map\">Map (nur Host)</label><select id=\"r1mp-room-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select><label for=\"r1mp-room-laps\">Runden</label><select id=\"r1mp-room-laps\"><option value=\"3\">3 Runden</option><option value=\"5\">5 Runden</option><option value=\"10\">10 Runden</option><option value=\"20\">20 Runden</option></select><label for=\"r1mp-room-countdown\">Countdown</label><select id=\"r1mp-room-countdown\"><option value=\"5\">5 Sekunden</option><option value=\"10\">10 Sekunden</option></select></div><p id=\"r1mp-config-readonly\" hidden></p><p id=\"r1mp-countdown-view\" hidden></p>",
     "<p id=\"r1mp-invite\" hidden>Einladungscode: <span class=\"r1mp-code\" id=\"r1mp-invite-code\"></span></p>",
     "<ul id=\"r1mp-players\"></ul>",
@@ -146,6 +147,34 @@
   document.body.append(panel);
   const $ = id => document.getElementById(id);
   function status(message) { $("r1mp-status").textContent = message; }
+  function renderVehicleDetails(id, targetId) {
+    const root = $(targetId);
+    if (!root) return;
+    root.replaceChildren();
+    const data = catalog.details?.[id];
+    if (!data) return;
+    const title = document.createElement("div");
+    title.className = "r1mp-spec-title";
+    title.textContent = vehicleNames[id] || "Fahrzeugdaten";
+    root.append(title);
+    const specs = [
+      ["Motor", data.engine],
+      ["Gewicht", data.mass.toLocaleString("de-DE") + " kg"],
+      ["Luftwiderstand", "Cw " + data.drag.toFixed(3)],
+      ["Stirnfläche", data.area.toFixed(2).replace(".", ",") + " m²"],
+      ["Serienreifen", data.tires]
+    ];
+    if (data.drivetrain) specs.push(["Antrieb", data.drivetrain === "allrad" ? "Allrad" : data.drivetrain]);
+    for (const [label, value] of specs) {
+      const item = document.createElement("div");
+      const heading = document.createElement("span");
+      heading.textContent = label;
+      const strong = document.createElement("strong");
+      strong.textContent = value;
+      item.append(heading, strong);
+      root.append(item);
+    }
+  }
   function showRoom(data) {
     if (!data?.room) return;
     currentRoom = data.room;
@@ -168,6 +197,8 @@
     $("r1mp-own-car").hidden = !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
     $("r1mp-room-vehicle").value = localVehicle;
     $("r1mp-room-color").value = localColor;
+    renderVehicleDetails(localVehicle, "r1mp-room-vehicle-details");
+    renderVehicleDetails(localVehicle, "r1mp-vehicle-details");
     $("r1mp-room-vehicle").disabled = !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
     $("r1mp-room-color").disabled = !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
     $("r1mp-players").replaceChildren();
@@ -322,9 +353,12 @@
   });
   vehicleSelect.value = localVehicle;
   $("r1mp-color").value = localColor;
+  renderVehicleDetails(localVehicle, "r1mp-vehicle-details");
+  renderVehicleDetails(localVehicle, "r1mp-room-vehicle-details");
   roomVehicleSelect.value = localVehicle;
   $("r1mp-room-color").value = localColor;
   vehicleSelect.addEventListener("change", () => {
+    renderVehicleDetails(vehicleSelect.value, "r1mp-vehicle-details");
     if (currentRoom) { status("Bitte Lobby zuerst verlassen, um das Auto zu wechseln."); vehicleSelect.value = catalog.current; return; }
     localStorage.setItem("aerolabor.fahrzeug", vehicleSelect.value);
     status("Auto wird übernommen … die Seite lädt einmal neu.");
@@ -347,7 +381,7 @@
     socket.emit("player:update-vehicle", { vehicle: localVehicle, color: localColor }, res => { if (!res?.ok) status(res?.error || "Fahrzeug konnte nicht gespeichert werden."); });
     status("Dein Auto wurde aktualisiert.");
   }
-  roomVehicleSelect.addEventListener("change", updateOwnCar);
+  roomVehicleSelect.addEventListener("change", () => { renderVehicleDetails(roomVehicleSelect.value, "r1mp-room-vehicle-details"); updateOwnCar(); });
   $("r1mp-room-color").addEventListener("input", updateOwnCar);
   $("r1mp-open").addEventListener("click", () => { panel.hidden = false; connect(); });
   $("r1mp-close").addEventListener("click", () => panel.hidden = true);
