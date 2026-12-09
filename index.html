@@ -421,12 +421,12 @@ window.R1VehicleCatalog = {
   })),
   get tuning() {
     try {
-      const t = ANTRIEB.pruefe(JSON.parse(localStorage.getItem("aerolabor." + AUTO.id + ".tuning.v1") || "null"));
       ANTRIEB.waehle(AUTOS[AUTO.id]);
+      const t = ANTRIEB.pruefe(JSON.parse(localStorage.getItem(AUTO.key('tuning.v1')) || "null"));
       const power = Math.round(ANTRIEB.spitzen(t).ps);
       const mass = Math.round(ANTRIEB.masse(t).m);
       return {
-        engine: t.motor === "sauger" ? "Saugmotor" : (t.motor === "turbo" ? "Turbolader" : "Kompressor"),
+        engine: t.motor === "elektro" ? "Elektro" : (t.motor === "sauger" ? "Saugmotor" : (t.motor === "turbo" ? "Turbolader" : "Kompressor")),
         engineType: t.bauart.toUpperCase(),
         power, mass,
         gearbox: ({ serie: "Serie", sport: "Sport", dct: "Doppelkupplung" })[t.getriebe] || t.getriebe,
@@ -4994,7 +4994,7 @@ function starte(){
     /* Das Multiplayer-Menü darf das Fahrzeug wechseln, ohne das Labor neu zu laden.
        Deshalb das gespeicherte Tuning immer für AUTO.id laden – nie den alten Tuning-Panel-Abschluss verwenden. */
     let gespeichert=null;
-    try { gespeichert=JSON.parse(localStorage.getItem('aerolabor.'+AUTO.id+'.tuning.v1')||'null'); } catch(e) {}
+    try { gespeichert=JSON.parse(localStorage.getItem(AUTO.key('tuning.v1'))||'null'); } catch(e) {}
     ANTRIEB.waehle(AUTOS[AUTO.id]);
     return {zustand:JSON.parse(JSON.stringify(eigen?r1Zustand:zustand)),tuning:ANTRIEB.pruefe(gespeichert),kit:sim.kit(),winkel:sim.winkel()};
   };
