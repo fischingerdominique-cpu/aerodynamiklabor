@@ -31,7 +31,7 @@
     }
     player.name = meta.name || player.name;
     player.vehicle = meta.vehicle || player.vehicle || "r1";
-    player.color = /^#[0-9a-f]{6}$/i.test(meta.color || "") ? meta.color : (player.color || "#1f6f8b");
+    player.color = /^#[0-9a-f]{6}$/i.test(meta.color || "") ? meta.color : (player.color || "#1f6f8b");\n    player.paused = !!meta.paused;
     remotePlayers.set(meta.id, player);
     if (meta.state) setRemoteState(meta.id, meta.state);
     return player;
@@ -62,7 +62,7 @@
     const now = performance.now(), cars = [];
     for (const [id, player] of remotePlayers) {
       if (!player.target || !player.current) continue;
-      if (now - player.updatedAt > 10000) { remotePlayers.delete(id); continue; }
+      // Keep the last known car position while its owner is paused or idle.\n      // Presence is removed only by the authoritative player:left/room:state list.
       const elapsed = Math.max(0, now - (player.lastFrame || now));
       const alpha = 1 - Math.exp(-elapsed / 90);
       const a = player.current, b = player.target;
@@ -90,7 +90,7 @@
     lastSentAt = now;
     socket.volatile.emit("player:state", state);
   }
-  window.R1Multiplayer = { sendState, getRemoteCars, isMultiplayer: false, beginCountdown: null, releaseCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) { if (pendingCountdownEndsAt) window.R1Multiplayer.beginCountdown?.(pendingCountdownEndsAt); socket.emit("room:ready"); } }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255) };
+  window.R1Multiplayer = { sendState, getRemoteCars, isMultiplayer: false, beginCountdown: null, releaseCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) { if (pendingCountdownEndsAt) window.R1Multiplayer.beginCountdown?.(pendingCountdownEndsAt); socket.emit("room:ready"); } }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255), setPaused: paused => { if (socket?.connected && currentRoom) socket.emit("player:status", { paused: !!paused }); } };
 
   const style = document.createElement("style");
   style.textContent =
@@ -172,7 +172,7 @@
       const swatch = document.createElement("span");
       swatch.style.cssText = "display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;background:" + color + ";border:1px solid #fff8";
       const name = document.createElement("span");
-      name.textContent = p.name + (p.id === data.room.hostId ? " (Host)" : "") + " · " + (vehicleNames[p.vehicle] || "R1");
+      name.textContent = p.name + (p.id === data.room.hostId ? " (Host)" : "") + (p.paused ? " · pausiert" : "") + " · " + (vehicleNames[p.vehicle] || "R1");
       li.append(swatch, name);
       $("r1mp-players").append(li);
     });
@@ -279,7 +279,7 @@
       if (currentRoom) socket.emit("rooms:request");
     });
     socket.on("player:joined", player => upsertPlayer(player));
-    socket.on("player:state", data => setRemoteState(data?.playerId, data?.state));
+    socket.on("player:state", data => setRemoteState(data?.playerId, data?.state));\n    socket.on("player:status", data => { const player = remotePlayers.get(data?.playerId); if (player) player.paused = !!data.paused; });
   }
   function connect() {
     if (socket) {
