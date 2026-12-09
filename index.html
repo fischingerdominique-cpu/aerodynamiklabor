@@ -3575,6 +3575,21 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
   /* Fahrzeug */
   const netz = t => ({ id: t.id, gruppe: t.gruppe, p: puffer(new Float32Array(t.pos)), n: puffer(new Float32Array(t.nor)), o: null, anz: t.pos.length / 3, t });
   const netze = teile.filter(t => zustand[t.id].sichtbar && t.pos.length).map(netz);
+  const remoteModelCache = new Map();
+  function remoteModel(id) {
+    const key = Object.hasOwn(AUTOS, id) ? id : AUTO.id;
+    if (remoteModelCache.has(key)) return remoteModelCache.get(key);
+    const vehicle = baueFahrzeug(key);
+    const state = Object.fromEntries(vehicle.teile.map(t => [t.id, t.std]));
+    const meshes = vehicle.teile.filter(t => t.pos.length).map(t => {
+      const n = netz(t);
+      n.o = puffer(new Float32Array(n.anz).fill(1));
+      return n;
+    });
+    const data = { vehicle, zustand: state, netze: meshes };
+    remoteModelCache.set(key, data);
+    return data;
+  }
   { const ao = SCHATTEN.verdeckung(netze.map(n => ({ id: n.id, pos: n.t.pos, nor: n.t.nor, deckt: !/glas$/.test(zustand[n.id].material) })));
     for (const n of netze) n.o = puffer(ao[n.id] || new Float32Array(n.anz).fill(1)); }
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
@@ -3646,11 +3661,12 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
     gl.uniform3fv(u.col, farbe); gl.uniform4fv(u.mat, mat); gl.uniform1f(u.alpha, alpha); gl.uniform1f(u.leucht, leucht); gl.drawArrays(gl.TRIANGLES, 0, n.anz); }
   /* teil: 'deckend' oder 'glas' */
   function auto(S, vp, auge, L, aufbau, opt) {
-    nutze(pAuto); const u = pAuto.u; lichtwerte(pAuto, S, auge); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uR, FAHRZEUG.radius); gl.uniform1f(u.uGeist, opt.geist ? 1 : 0); gl.uniform1f(u.uKabine, opt.kabine ? 1 : 0); gl.uniform2f(u.uFuss, fuss[0], fuss[1]);
-    gl.uniform4fv(u.uDelle, opt.gegner || opt.geist || !S.delle ? NULL12 : S.delle); gl.uniform3fv(u.uLenkP, FAHRZEUG.lenkachse.p); gl.uniform3fv(u.uLenkN, M.norm(FAHRZEUG.lenkachse.n));
+    const car = opt.modelData || { vehicle: FAHRZEUG, netze, zustand };
+    nutze(pAuto); const u = pAuto.u; lichtwerte(pAuto, S, auge); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uR, car.vehicle.radius); gl.uniform1f(u.uGeist, opt.geist ? 1 : 0); gl.uniform1f(u.uKabine, opt.kabine ? 1 : 0); gl.uniform2f(u.uFuss, fuss[0], fuss[1]);
+    gl.uniform4fv(u.uDelle, opt.gegner || opt.geist || !S.delle ? NULL12 : S.delle); gl.uniform3fv(u.uLenkP, car.vehicle.lenkachse.p); gl.uniform3fv(u.uLenkN, M.norm(car.vehicle.lenkachse.n));
     const mA = M.matrix(aufbau), mR = M.matrix(L);
-    for (const n of netze) {
-      const z = zustand[n.id], glas = /glas$/.test(z.material); if (glas !== (opt.teil === 'glas') && !opt.geist) continue;
+    for (const n of car.netze) {
+      const z = car.zustand[n.id] || n.t.std, glas = /glas$/.test(z.material); if (glas !== (opt.teil === 'glas') && !opt.geist) continue;
       if (opt.geist && (n.gruppe === 'innen' || glas)) continue; if (opt.gegner && n.gruppe === 'innen') continue; if (opt.ohne && opt.ohne(n)) continue; if (S.fahrer && !opt.geist && (opt.gegner || !S.cockpit) && ['helm', 'visier', 'fahrer'].includes(n.id)) continue;
       const rad = RAEDER[n.id] || 0; gl.uniformMatrix4fv(u.uM, false, rad ? mR : mA); gl.uniform1f(u.uRad, rad); gl.uniform1f(u.uDreh, opt.dreh || 0); gl.uniform1f(u.uLenk, opt.lenk || 0);
       gl.uniform1f(u.uLenkrad, LENKRAD.includes(n.id) ? Math.max(-2.4, Math.min(2.4, (opt.lenk || 0) * 7)) : 0);
@@ -3733,7 +3749,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
       if (S.gegner) for (const g of S.gegner) { if (Math.hypot(g.x - K.auge[0], g.z - K.auge[2]) > 55) continue; const Lg = M.lage(g.x, g.y, g.z, g.psi, 0, 0), c = BOXCREW.rgb(g.farbe);
         dazu(BOXCREW.fahrer({ rad: Math.max(-2.4, Math.min(2.4, (g.lenk || 0) * 7)), gas: .7, bremse: 0, ax: 0, ay: 0, v: 40, t: S.zeit + g.x * .13, schlag: 0, hell: S.fahrer ? S.fahrer.hell : 1, anzug: c.map(v => v * .55), helm: c.map(v => Math.min(1, v * .5 + .5)), cam: FAHRZEUG.kamerapunkt, dach: FAHRZEUG.dachY(FAHRZEUG.kamerapunkt[0] - .1), lc: FAHRZEUG.lenkachse.p, ln: FAHRZEUG.lenkachse.n }, p => M.welt(Lg, p))); }
       if (fig) farbflaechen(vp, fig); }
-    gl.disable(gl.BLEND); auto(S, vp, K.auge, L, aufbau, { teil: 'deckend', dreh: f.rad, lenk: f.lenk, kabine: S.cockpit });
+    gl.disable(gl.BLEND); auto(S, vp, K.auge, L, aufbau, { teil: 'deckend', dreh: f.rad, lenk: f.lenk, kabine: S.cockpit, tint: S.fahrer?.farbe });
     gegner(S, vp, K.auge, 'deckend');
     /* Spiegelflächen */
     nutze(pSpiegel); gl.uniformMatrix4fv(pSpiegel.u.uVP, false, vp); gl.uniform1i(pSpiegel.u.s, 0);
@@ -3755,7 +3771,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
   function flutschein(S, auge) { if (!S.flut) return null; const a = []; for (const l of gelaende.lampen) { const d = Math.hypot(l[0] - auge[0], l[2] - auge[2]); if (d < Q.weite) a.push(l[0], l[1] - .1, l[2], 1, .9, .72, .75 * S.flut * (1 + S.himmel.nebel), 3.4 * (1 + S.himmel.nebel * 1.5)); } return new Float32Array(a); }
   /* Gegnerautos: gleiche Karosserie wie das eigene Auto, andere Lackfarbe (vereinfachte Darstellung) */
   function gegner(S, vp, auge, teil) { if (!S.gegner) return; for (const g of S.gegner) { if (Math.hypot(g.x - auge[0], g.z - auge[2]) > Q.weite + 40) continue; const L = M.lage(g.x, g.y, g.z, g.psi, 0, 0);
-    auto(S, vp, auge, L, L, { teil, gegner: true, tint: g.farbe, dreh: g.dreh, lenk: g.lenk, fluegel: null }); } }
+    auto(S, vp, auge, L, L, { teil, gegner: true, tint: g.farbe, dreh: g.dreh, lenk: g.lenk, fluegel: null, modelData: remoteModel(g.vehicle) }); } }
   function geist(S, vp, auge) { const g = S.geist, L = M.lage(g.x, g.y, g.z, g.psi, g.nick || 0, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); auto(S, vp, auge, L, L, { geist: true, dreh: 0, lenk: 0 }); }
   return { zeichne, pflege, WISCHER, Q, get breite() { return W; }, get hoehe() { return Hh; }, kachelzahl: () => kacheln.size,
     ende() { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } };
@@ -4596,7 +4612,7 @@ const SPIEL = (() => {
       const K = kameraBild(Math.max(dt, .001), L, aufbau); if (schlag > .02) { const sk = schlag * .2; K.auge = K.auge.map(c => c + (Math.random() - .5) * sk); K.ziel = K.ziel.map(c => c + (Math.random() - .5) * sk * .6); }
       const cockpit = kamera === 2, v = Math.hypot(f.vx, f.vy);
       wurzel.classList.toggle('imcockpit', cockpit);
-      tempoFx(dt || 0, v); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3] }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...(window.R1Multiplayer?.getRemoteCars?.() || [])], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
+      tempoFx(dt || 0, v); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3], farbe: window.R1Multiplayer?.getLocalColor?.() }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...(window.R1Multiplayer?.getRemoteCars?.() || [])], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
       scheibeZeichnen(res, cockpit, H); dashAnker(res, cockpit);
       if (ton && dt) ton.stand({ drehzahl: f.drehzahl, nmax: f.k.nmax, gas: autopilot ? Math.max(.25, f.ax > .5 ? .8 : 0) : ein.gas, tempo: v, schlupf: Math.max(f.schlupfH, f.schlupfV * .7), gras: f.boden === 'gras', randstein: f.boden === 'randstein', nass: w.nass, regen: w.regen, innen: cockpit, schalt: f.schalt > 0, servo, gang: Math.abs(f.gang), aero: aeroAn ? aeroT : 0 });
       { const ph = blinker !== 'aus' && Math.floor(zeit / .38) % 2 === 0; if (ph !== blinkAlt) { if (blinkAlt !== null && ton && dt) ton.tick(ph); blinkAlt = ph; } }
