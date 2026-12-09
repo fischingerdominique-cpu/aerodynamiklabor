@@ -2,6 +2,12 @@
   "use strict";
   const SERVER = "https://aerodynamiklabor.onrender.com";
   let socket = null, currentRoom = null, inviteCode = "", lastSentAt = 0, countdownInterval = null;
+  const catalog = window.R1VehicleCatalog || { current: "r1", options: { r1: "R1 Rennstrecke" } };
+  const vehicleNames = catalog.options || {};
+  const storedVehicle = localStorage.getItem("aerolabor.fahrzeug");
+  const storedColor = localStorage.getItem("r1mp.color") || "#1f6f8b";
+  let localColor = /^#[0-9a-f]{6}$/i.test(storedColor) ? storedColor : "#1f6f8b";
+  const localVehicle = Object.hasOwn(vehicleNames, storedVehicle) ? storedVehicle : catalog.current;
   const remotePlayers = new Map();
   const PLAYER_COLORS = [
     [.12, .68, .95], [.95, .62, .12], [.68, .35, .92],
@@ -106,6 +112,9 @@
     "<div id=\"r1mp-status\">Noch nicht verbunden.</div>",
     "<div id=\"r1mp-setup\">",
     "<label for=\"r1mp-name\">Dein Fahrername</label><input id=\"r1mp-name\" maxlength=\"20\" value=\"Fahrer\">",
+    "<label for=\"r1mp-vehicle\">Dein Auto</label><select id=\"r1mp-vehicle\"></select>",
+    "<label for=\"r1mp-color\">Deine Lackfarbe</label><input id=\"r1mp-color\" type=\"color\" value=\"#1f6f8b\">",
+    "<p id=\"r1mp-car-note\">Jeder fährt sein eigenes Auto. Bei einem Modellwechsel wird die Seite einmal neu geladen.</p>",
     "<label for=\"r1mp-mode\">Spielmodus</label><select id=\"r1mp-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select>",
     "<label for=\"r1mp-map\">Map</label><select id=\"r1mp-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select>",
     "<label for=\"r1mp-laps\">Runden</label><select id=\"r1mp-laps\"><option value=\"3\">3 Runden</option><option value=\"5\">5 Runden</option><option value=\"10\">10 Runden</option><option value=\"20\">20 Runden</option></select>",
@@ -259,6 +268,22 @@
 
   const header = document.querySelector("header");
   if (header) { const btn = document.createElement("button"); btn.id = "r1mp-open"; btn.type = "button"; btn.textContent = "Multiplayer"; header.append(btn); }
+  const vehicleSelect = $("r1mp-vehicle");
+  Object.entries(vehicleNames).forEach(([id, name]) => {
+    const option = document.createElement("option"); option.value = id; option.textContent = name; vehicleSelect.append(option);
+  });
+  vehicleSelect.value = localVehicle;
+  $("r1mp-color").value = localColor;
+  vehicleSelect.addEventListener("change", () => {
+    if (currentRoom) { status("Bitte Lobby zuerst verlassen, um das Auto zu wechseln."); vehicleSelect.value = catalog.current; return; }
+    localStorage.setItem("aerolabor.fahrzeug", vehicleSelect.value);
+    status("Auto wird übernommen … die Seite lädt einmal neu.");
+    window.location.reload();
+  });
+  $("r1mp-color").addEventListener("input", () => {
+    localColor = $("r1mp-color").value;
+    localStorage.setItem("r1mp.color", localColor);
+  });
   const vehicleSelect = $("r1mp-vehicle");
   Object.entries(vehicleNames).forEach(([id, name]) => {
     const option = document.createElement("option"); option.value = id; option.textContent = name; vehicleSelect.append(option);
