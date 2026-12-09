@@ -107,7 +107,6 @@ function leaveRoom(socket) {
   if (!room) return;
   const wasHost = room.hostId === socket.id;
   room.players.delete(socket.id);
-  if (room.countdownActive) cancelCountdown(room, "Ein Spieler hat die Lobby verlassen. Der Host kann erneut starten.");
   if (room.preparing) room.readyPlayers.delete(socket.id);
   io.to(room.id).emit("player:left", { playerId: socket.id });
   if (room.players.size === 0) {
