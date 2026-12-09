@@ -115,6 +115,7 @@ figure{margin:0;min-width:0}figure svg{width:100%;height:auto}figure text{font-s
 </div>
 <script type="module" src="./collision-physics.js"></script>
 <script type="module" src="./remote-engine-audio.js"></script>
+<script type="module" src="./minimap-orientation.js"></script>
 <script>
 /* Sprachpaket Deutsch (Standard). Weitere Sprachen: SPRACHEN.en = {...} mit denselben Schlüsseln. */
 const SPRACHEN = { de: {
@@ -4823,8 +4824,8 @@ const SPIEL = (() => {
         for (const gate of [0, ...tore]) { const p = welt.punkt(gate), [x, y] = P2(p.x, p.z); punktM(x, y, gate ? '#43b9f5' : '#ffb52e', 6); }
         if (geist) punktM(...P2(geist.x, geist.z), '#7fd4ff', 8);
         if (gegnerFeld) for (const a of gegnerFeld.autos) punktM(...P2(a.x, a.z), 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 6);
-        for (const a of remote) pfeilM(...P2(a.x, a.z), a.psi - Math.PI / 2, 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 8);
-        pfeilM(...P2(f.x, f.z), f.psi - Math.PI / 2, '#ff5147', 10);
+        for (const a of remote) pfeilM(...P2(a.x, a.z), globalThis.R1MinimapOrientation.minimapArrowRotation(a.psi), 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 8);
+        pfeilM(...P2(f.x, f.z), globalThis.R1MinimapOrientation.minimapArrowRotation(f.psi), '#ff5147', 10);
       } else {
         const scale = w / 520, c = Math.cos(-f.psi - Math.PI / 2), si = Math.sin(-f.psi - Math.PI / 2);
         P2 = (x, z) => { const dx = x - f.x, dz = z - f.z; return [w / 2 + (dx * c - dz * si) * scale, w * .62 + (dx * si + dz * c) * scale]; };
@@ -4832,7 +4833,8 @@ const SPIEL = (() => {
         for (let x = road.s - 520; x <= road.s + 520; x += 12) { const [a, b] = P2(x, welt.f(x)); x === road.s - 520 ? kg.moveTo(a, b) : kg.lineTo(a, b); }
         kg.strokeStyle = '#000a'; kg.lineWidth = 15; kg.stroke(); kg.strokeStyle = '#d8e4ed'; kg.lineWidth = 6; kg.stroke();
         if (gegnerFeld) for (const a of gegnerFeld.autos) punktM(...P2(a.x, a.z), 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 5);
-        for (const a of remote) pfeilM(...P2(a.x, a.z), a.psi - f.psi, 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 8);
+        const mapRotation = -f.psi - Math.PI / 2;
+        for (const a of remote) pfeilM(...P2(a.x, a.z), globalThis.R1MinimapOrientation.minimapArrowRotation(a.psi, mapRotation), 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 8);
         pfeilM(w / 2, w * .62, 0, '#ff5147', 10);
       }
       kg.fillStyle = '#dce8f2'; kg.font = '600 15px system-ui'; kg.textAlign = 'left'; kg.fillText('KARTE', 12, 21);
