@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const SERVER = "https://aerodynamiklabor.onrender.com";
-  let socket = null, currentRoom = null, inviteCode = "", lastSentAt = 0;
+  let socket = null, currentRoom = null, inviteCode = "", lastSentAt = 0, countdownInterval = null;
   const remotePlayers = new Map();
   const PLAYER_COLORS = [
     [.12, .68, .95], [.95, .62, .12], [.68, .35, .92],
@@ -93,7 +93,7 @@
     "#r1mp-panel button.secondary{background:#2b3946;color:#e4eaf0}#r1mp-status{color:#aebdca;min-height:22px}\n" +
     "#r1mp-rooms{display:grid;gap:7px;margin-top:8px}.r1mp-room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#202a34;border-radius:7px}\n" +
     "#r1mp-players{padding-left:20px}.r1mp-code{font-size:20px;letter-spacing:3px;color:#ffbd55}\n" +
-    "#r1mp-mode-description{color:#aebdca;font-size:13px}";
+    "#r1mp-mode-description{color:#aebdca;font-size:13px}#r1mp-host-config{border:1px solid #394653;border-radius:8px;padding:10px;margin:12px 0}#r1mp-countdown-view{font-size:28px;font-weight:800;text-align:center;color:#ffbd55;padding:12px}";
   document.head.append(style);
   const panel = document.createElement("section");
   panel.id = "r1mp-panel"; panel.hidden = true;
@@ -103,6 +103,9 @@
     "<div id=\"r1mp-setup\">",
     "<label for=\"r1mp-name\">Dein Fahrername</label><input id=\"r1mp-name\" maxlength=\"20\" value=\"Fahrer\">",
     "<label for=\"r1mp-mode\">Spielmodus</label><select id=\"r1mp-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select>",
+    "<label for=\"r1mp-map\">Map</label><select id=\"r1mp-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select>",
+    "<label for=\"r1mp-laps\">Runden</label><select id=\"r1mp-laps\"><option value=\"3\">3 Runden</option><option value=\"5\">5 Runden</option><option value=\"10\">10 Runden</option><option value=\"20\">20 Runden</option></select>",
+    "<label for=\"r1mp-countdown\">Start-Countdown</label><select id=\"r1mp-countdown\"><option value=\"5\">5 Sekunden</option><option value=\"10\">10 Sekunden</option></select>",
     "<label for=\"r1mp-visibility\">Lobby</label><select id=\"r1mp-visibility\"><option value=\"public\">Öffentlich</option><option value=\"private\">Privat (Einladungscode)</option></select>",
     "<button id=\"r1mp-create\">Lobby erstellen</button>",
     "<label for=\"r1mp-code\">Mit Einladungscode beitreten</label><input id=\"r1mp-code\" maxlength=\"6\" placeholder=\"6-stelliger Code\">",
@@ -112,6 +115,7 @@
     "<div id=\"r1mp-inside\" hidden>",
     "<p>Du bist in einer Lobby. Spieler: <strong id=\"r1mp-count\">1/20</strong></p>",
     "<p id=\"r1mp-mode-description\"></p>",
+    "<div id=\"r1mp-host-config\"><label for=\"r1mp-room-mode\">Spielmodus (nur Host)</label><select id=\"r1mp-room-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select><label for=\"r1mp-room-map\">Map (nur Host)</label><select id=\"r1mp-room-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select><label for=\"r1mp-room-laps\">Runden</label><select id=\"r1mp-room-laps\"><option value=\"3\">3 Runden</option><option value=\"5\">5 Runden</option><option value=\"10\">10 Runden</option><option value=\"20\">20 Runden</option></select><label for=\"r1mp-room-countdown\">Countdown</label><select id=\"r1mp-room-countdown\"><option value=\"5\">5 Sekunden</option><option value=\"10\">10 Sekunden</option></select></div><p id=\"r1mp-config-readonly\" hidden></p><p id=\"r1mp-countdown-view\" hidden></p>",
     "<p id=\"r1mp-invite\" hidden>Einladungscode: <span class=\"r1mp-code\" id=\"r1mp-invite-code\"></span></p>",
     "<ul id=\"r1mp-players\"></ul>",
     "<button id=\"r1mp-start\">Spiel starten</button>",
@@ -128,9 +132,18 @@
     syncPlayers(data.players || []);
     $("r1mp-setup").hidden = true; $("r1mp-inside").hidden = false;
     $("r1mp-count").textContent = data.room.playerCount + "/" + data.room.maxPlayers;
-    $("r1mp-mode-description").textContent = data.room.mode === "race"
-      ? "Rennen: Waldring · 3 Runden. Alle Spieler starten über „Spiel starten“."
-      : "Freie Fahrt: offene Welt. Alle Spieler starten über „Spiel starten“.";
+    const mapNames = { offen:"Offene Welt", autobahn:"Autobahn", waldring:"Waldring", bergkurs:"Bergkurs", seenschleife:"Seenschleife", hochland:"Hochland", grossring:"Großer Ring", flugfeld:"Flugfeld", speedring:"Speedring", kuestenpass:"Küstenpass", wuestenpiste:"Wüstenpiste", schneepass:"Schneepass", stadtkurs:"Stadtkurs" };
+    const isHost = data.room.hostId === socket?.id;
+    const mapName = mapNames[data.room.map] || data.room.map;
+    $("r1mp-mode-description").textContent = (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · Start-Countdown: " + data.room.countdownSeconds + " Sekunden";
+    $("r1mp-host-config").hidden = !isHost || !!data.room.started || !!data.room.countdownEndsAt;
+    $("r1mp-config-readonly").hidden = isHost;
+    $("r1mp-config-readonly").textContent = "Lobby-Einstellungen: " + (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · " + data.room.countdownSeconds + " Sekunden Countdown. Nur der Host kann das ändern.";
+    $("r1mp-room-mode").value = data.room.mode;
+    $("r1mp-room-map").value = data.room.map;
+    $("r1mp-room-laps").value = String(data.room.laps || 3);
+    $("r1mp-room-countdown").value = String(data.room.countdownSeconds || 5);
+    $("r1mp-room-laps").parentElement.hidden = data.room.mode !== "race";
     $("r1mp-players").replaceChildren();
     (data.players || []).forEach(p => {
       const li = document.createElement("li");
@@ -147,7 +160,8 @@
     rooms.forEach(room => {
       const row = document.createElement("div"); row.className = "r1mp-room";
       const info = document.createElement("span");
-      info.textContent = room.name + " · " + (room.mode === "race" ? "Rennen" : "Freifahrt") + " · " + room.playerCount + "/" + room.maxPlayers;
+      const mapName = room.map === "offen" ? "Offene Welt" : room.map;
+      info.textContent = room.name + " · " + (room.mode === "race" ? "Rennen" : "Freifahrt") + " · " + mapName + " · " + room.playerCount + "/" + room.maxPlayers;
       const btn = document.createElement("button"); btn.textContent = "Beitreten"; btn.disabled = room.playerCount >= room.maxPlayers;
       btn.addEventListener("click", () => join({ roomId: room.id }));
       row.append(info, btn); root.append(row);
@@ -171,6 +185,37 @@
     });
     socket.on("rooms:list", renderRooms);
     socket.on("room:state", showRoom);
+    socket.on("room:countdown", data => {
+      if (!currentRoom) return;
+      currentRoom = { ...currentRoom, ...(data.config || {}), countdownEndsAt: data.endsAt };
+      panel.hidden = false;
+      $("r1mp-host-config").hidden = true;
+      $("r1mp-config-readonly").hidden = true;
+      $("r1mp-countdown-view").hidden = false;
+      if (countdownInterval) clearInterval(countdownInterval);
+      const update = () => {
+        const left = Math.max(0, Math.ceil((data.endsAt - Date.now()) / 1000));
+        $("r1mp-countdown-view").textContent = left > 0 ? "Start in " + left + " …" : "Los geht’s!";
+      };
+      update(); countdownInterval = setInterval(update, 100);
+      status("Der Host hat den Start ausgelöst.");
+    });
+    socket.on("room:start-cancelled", data => {
+      if (countdownInterval) clearInterval(countdownInterval);
+      countdownInterval = null;
+      $("r1mp-countdown-view").hidden = true;
+      status(data?.reason || "Start abgebrochen.");
+      if (currentRoom) socket.emit("rooms:request");
+    });
+    socket.on("room:started", data => {
+      if (countdownInterval) clearInterval(countdownInterval);
+      countdownInterval = null;
+      $("r1mp-countdown-view").hidden = true;
+      if (!data?.config || typeof window.r1MultiplayerPrepareGame !== "function") return status("Spielstart konnte nicht vorbereitet werden.");
+      currentRoom = data.config;
+      panel.hidden = true;
+      window.r1MultiplayerPrepareGame(data.config);
+    });
     socket.on("player:left", data => {
       if (data?.playerId) remotePlayers.delete(data.playerId);
       if (currentRoom) socket.emit("rooms:request");
@@ -210,7 +255,8 @@
   $("r1mp-create").addEventListener("click", () => {
     if (!socket?.connected) return status("Noch nicht verbunden.");
     socket.emit("room:create", {
-      mode: $("r1mp-mode").value, visibility: $("r1mp-visibility").value,
+      mode: $("r1mp-mode").value, map: $("r1mp-map").value, laps: $("r1mp-laps").value,
+      countdownSeconds: Number($("r1mp-countdown").value), visibility: $("r1mp-visibility").value,
       playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: "r1", maxPlayers: 20
     }, res => {
       if (!res?.ok) status(res?.error || "Lobby konnte nicht erstellt werden.");
@@ -222,11 +268,31 @@
     });
   });
   $("r1mp-join-code").addEventListener("click", () => join({ code: $("r1mp-code").value.trim() }));
+
+  function updateRoomConfig() {
+    if (!currentRoom || currentRoom.hostId !== socket?.id) return;
+    socket.emit("room:update-config", {
+      mode: $("r1mp-room-mode").value,
+      map: $("r1mp-room-map").value,
+      laps: $("r1mp-room-laps").value,
+      countdownSeconds: Number($("r1mp-room-countdown").value)
+    }, res => { if (!res?.ok) status(res?.error || "Einstellungen konnten nicht gespeichert werden."); });
+  }
+  ["r1mp-room-mode", "r1mp-room-map", "r1mp-room-laps", "r1mp-room-countdown"].forEach(id => {
+    $(id).addEventListener("change", () => {
+      $("r1mp-room-laps").parentElement.hidden = $("r1mp-room-mode").value !== "race";
+      updateRoomConfig();
+    });
+  });
+  $("r1mp-mode").addEventListener("change", () => {
+    $("r1mp-map").value = $("r1mp-mode").value === "race" ? "waldring" : "offen";
+    $("r1mp-laps").parentElement.hidden = $("r1mp-mode").value !== "race";
+  });
+
   $("r1mp-start").addEventListener("click", () => {
     if (!currentRoom) return status("Du bist gerade in keiner Lobby.");
-    if (typeof window.r1MultiplayerPrepareGame !== "function") return status("Die Spielintegration ist noch nicht geladen.");
-    panel.hidden = true;
-    window.r1MultiplayerPrepareGame(currentRoom.mode);
+    if (currentRoom.hostId !== socket?.id) return status("Nur der Host kann das Spiel starten.");
+    socket.emit("room:start", {}, res => { if (!res?.ok) status(res?.error || "Start konnte nicht ausgelöst werden."); });
   });
   $("r1mp-leave").addEventListener("click", () => {
     socket?.emit("room:leave"); currentRoom = null; inviteCode = ""; remotePlayers.clear();
