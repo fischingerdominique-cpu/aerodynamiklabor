@@ -1,5 +1,11 @@
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+export function reifenstapelAuslassen(pits, s, trackLength, side) {
+  if (!pits || side <= 0 || !Number.isFinite(s) || !Number.isFinite(trackLength) || trackLength <= 0) return false;
+  const rel = pits.rel(s);
+  return rel <= pits.laenge || rel > trackLength - 30;
+}
+
 function staticContact(body, nx, nz, depth, contact, dl, impactSpeed) {
   body.x += nx * depth;
   body.z += nz * depth;
@@ -130,6 +136,7 @@ export function kollision(body, welt, remoteCars = []) {
         const i = (base + offset + count) % count, point = points[i];
         if (Math.abs(point.kruemmung) <= .008 || i % 3 !== 1) continue;
         const side = point.kruemmung > 0 ? -1 : 1, q = side * (welt.breite / 2 + 3.4);
+        if (reifenstapelAuslassen(welt.boxen, point.s, welt.L, side)) continue;
         const cx = point.x - Math.sin(point.psi) * q, cz = point.z + Math.cos(point.psi) * q;
         const dx = px - cx, dz = pz - cz, along = dx * Math.cos(point.psi) + dz * Math.sin(point.psi);
         const across = -dx * Math.sin(point.psi) + dz * Math.cos(point.psi);
@@ -172,4 +179,4 @@ export function kollision(body, welt, remoteCars = []) {
   return strength;
 }
 
-globalThis.R1CollisionPhysics = Object.freeze({ kollision });
+globalThis.R1CollisionPhysics = Object.freeze({ kollision, reifenstapelAuslassen });

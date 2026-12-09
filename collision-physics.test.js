@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { kollision } from "./collision-physics.js";
+import { kollision, reifenstapelAuslassen } from "./collision-physics.js";
 
 const car = (overrides = {}) => ({
   x: 0, z: 0, psi: 0, vx: 10, vy: 0, r: 0,
@@ -9,6 +9,16 @@ const car = (overrides = {}) => ({
 });
 
 const openWorld = { geschlossen: false, hindernisse: () => [] };
+
+test("tire stacks clear the pit entry and pit lane on the pit side", () => {
+  const pits = { laenge: 500, rel: s => ((s - 830 + 1000) % 1000) };
+
+  assert.equal(reifenstapelAuslassen(pits, 810, 1000, 1), true, "clears the 30 m approach before entry");
+  assert.equal(reifenstapelAuslassen(pits, 830, 1000, 1), true, "clears the lane from its entry");
+  assert.equal(reifenstapelAuslassen(pits, 1100, 1000, 1), true, "clears the pit side along the lane");
+  assert.equal(reifenstapelAuslassen(pits, 810, 1000, -1), false, "keeps stacks on the other side");
+  assert.equal(reifenstapelAuslassen(pits, 700, 1000, 1), false, "keeps stacks away from the pit");
+});
 
 test("multiplayer car contact responds to the other car's velocity", () => {
   const body = car();
