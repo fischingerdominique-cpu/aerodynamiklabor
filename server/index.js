@@ -68,7 +68,8 @@ function publishRooms() {
 function publishRoomState(room) {
   io.to(room.id).emit("room:state", {
     room: publicRoom(room),
-    players: [...room.players.values()].map(publicPlayer)
+    players: [...room.players.values()].map(publicPlayer),
+    chatMessages: room.chatMessages.slice(-30)
   });
 }
 function publishRaceState(room) {
@@ -162,7 +163,7 @@ io.on("connection", (socket) => {
       name: cleanName(input.name || (config.mode === "race" ? "Renn-Lobby" : "Freie Fahrt")),
       ...config, visibility,
       maxPlayers: Math.min(MAX_PLAYERS, Math.max(2, Number(input.maxPlayers) || MAX_PLAYERS)),
-      hostId: socket.id, players: new Map(),
+      hostId: socket.id, players: new Map(), chatMessages: [],
       countdownTimer: null, countdownEndsAt: null, countdownActive: false, countdownElapsed: false, preparing: false, readyPlayers: new Set(), started: false
     };
     const player = {
@@ -250,6 +251,22 @@ io.on("connection", (socket) => {
     io.to(room.id).emit("room:preparing", { config: publicRoom(room) });
     beginCountdown(room);
     publishRoomState(room);
+    ack({ ok: true });
+  });
+
+  socket.on("room:chat-send", (input = {}, ack = () => {}) => {
+    const player = socket.data.player;
+    const room = player && rooms.get(player.roomId);
+    if (!room) return ack({ ok: false, error: "Du bist in keiner Lobby." });
+    const now = Date.now();
+    if (now - (socket.data.lastChatAt || 0) < 700) return ack({ ok: false, error: "Bitte kurz warten, bevor du erneut schreibst." });
+    const text = String(input.text || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 240);
+    if (!text) return ack({ ok: false, error: "Deine Nachricht ist leer." });
+    socket.data.lastChatAt = now;
+    const message = { id: randomId(6), playerId: socket.id, name: player.name, text, sentAt: now };
+    room.chatMessages.push(message);
+    if (room.chatMessages.length > 50) room.chatMessages.shift();
+    io.to(room.id).emit("room:chat-message", message);
     ack({ ok: true });
   });
 
