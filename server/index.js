@@ -6,6 +6,15 @@ import { Server } from "socket.io";
 const PORT = Number(process.env.PORT || 3001);
 const MAX_PLAYERS = 20;
 const POSITION_INTERVAL_MS = 50;
+const COUNTDOWN_OPTIONS = new Set([5, 10]);
+const MAPS = new Set([
+  "offen", "autobahn", "waldring", "bergkurs", "seenschleife",
+  "hochland", "grossring", "flugfeld", "speedring",
+  "kuestenpass", "wuestenpiste", "schneepass", "stadtkurs"
+]);
+const VEHICLES = new Set(["r1", "g9", "s4", "e5", "m8", "l3", "h2", "x1", "fr1"]);
+const cleanVehicle = (value) => VEHICLES.has(String(value)) ? String(value) : "r1";
+const cleanColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value).toLowerCase() : "#1f6f8b";
 const rooms = new Map();
 
 const app = express();
@@ -27,13 +36,24 @@ const io = new Server(httpServer, {
 const randomId = (bytes = 9) => crypto.randomBytes(bytes).toString("base64url");
 const makeCode = () => crypto.randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
 const cleanName = (value) => String(value || "Fahrer").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 20) || "Fahrer";
+const cleanConfig = (input = {}, fallbackMode = "free") => {
+  const mode = input.mode === "race" ? "race" : input.mode === "free" ? "free" : fallbackMode;
+  const fallbackMap = mode === "race" ? "waldring" : "offen";
+  const requestedMap = MAPS.has(input.map) ? input.map : fallbackMap;
+  const map = mode === "race" && ["offen", "autobahn"].includes(requestedMap) ? "waldring" : requestedMap;
+  const laps = ["3", "5", "10", "20"].includes(String(input.laps)) ? String(input.laps) : "3";
+  const countdownSeconds = COUNTDOWN_OPTIONS.has(Number(input.countdownSeconds)) ? Number(input.countdownSeconds) : 5;
+  return { mode, map, laps, countdownSeconds };
+};
 
 function publicPlayer(player) {
-  return { id: player.id, name: player.name, vehicle: player.vehicle, state: player.state };
+  return { id: player.id, name: player.name, vehicle: player.vehicle, color: player.color, state: player.state };
 }
 function publicRoom(room) {
   return {
-    id: room.id, name: room.name, mode: room.mode,
+    id: room.id, name: room.name, mode: room.mode, map: room.map,
+    laps: room.laps, countdownSeconds: room.countdownSeconds,
+    countdownEndsAt: room.countdownEndsAt, started: room.started,
     visibility: room.visibility, playerCount: room.players.size,
     maxPlayers: room.maxPlayers, hostId: room.hostId
   };
@@ -43,6 +63,22 @@ function publishRooms() {
     .filter((room) => room.visibility === "public")
     .map(publicRoom));
 }
+function publishRoomState(room) {
+  io.to(room.id).emit("room:state", {
+    room: publicRoom(room),
+    players: [...room.players.values()].map(publicPlayer)
+  });
+}
+function cancelCountdown(room, reason = "Der Countdown wurde abgebrochen.") {
+  if (room.countdownTimer) clearTimeout(room.countdownTimer);
+  room.countdownTimer = null;
+  room.countdownEndsAt = null;
+  if (room.countdownActive) {
+    room.countdownActive = false;
+    io.to(room.id).emit("room:start-cancelled", { reason });
+    publishRoomState(room);
+  }
+}
 function leaveRoom(socket) {
   const player = socket.data.player;
   if (!player) return;
@@ -50,16 +86,16 @@ function leaveRoom(socket) {
   socket.leave(player.roomId);
   socket.data.player = null;
   if (!room) return;
+  const wasHost = room.hostId === socket.id;
   room.players.delete(socket.id);
+  if (room.countdownActive) cancelCountdown(room, "Ein Spieler hat die Lobby verlassen. Der Host kann erneut starten.");
   io.to(room.id).emit("player:left", { playerId: socket.id });
   if (room.players.size === 0) {
+    if (room.countdownTimer) clearTimeout(room.countdownTimer);
     rooms.delete(room.id);
   } else {
-    if (room.hostId === socket.id) room.hostId = room.players.keys().next().value;
-    io.to(room.id).emit("room:state", {
-      room: publicRoom(room),
-      players: [...room.players.values()].map(publicPlayer)
-    });
+    if (wasHost) room.hostId = room.players.keys().next().value;
+    publishRoomState(room);
   }
   publishRooms();
 }
@@ -67,31 +103,32 @@ function leaveRoom(socket) {
 io.on("connection", (socket) => {
   socket.emit("rooms:list", [...rooms.values()]
     .filter((room) => room.visibility === "public").map(publicRoom));
-  socket.on("rooms:request", () => {
-    socket.emit("rooms:list", [...rooms.values()]
-      .filter((room) => room.visibility === "public").map(publicRoom));
-  });
+  socket.on("rooms:request", () => socket.emit("rooms:list", [...rooms.values()]
+    .filter((room) => room.visibility === "public").map(publicRoom)));
 
   socket.on("room:create", (input = {}, ack = () => {}) => {
     if (socket.data.player) return ack({ ok: false, error: "Leave deine aktuelle Lobby zuerst." });
-    const mode = input.mode === "race" ? "race" : input.mode === "free" ? "free" : null;
+    const config = cleanConfig(input);
     const visibility = input.visibility === "private" ? "private" : input.visibility === "public" ? "public" : null;
-    if (!mode || !visibility) return ack({ ok: false, error: "Ungültiger Lobby-Typ." });
+    if (!visibility) return ack({ ok: false, error: "Ungültiger Lobby-Typ." });
     const room = {
-      id: randomId(), code: makeCode(), name: cleanName(input.name || (mode === "race" ? "Renn-Lobby" : "Freie Fahrt")),
-      mode, visibility, maxPlayers: Math.min(MAX_PLAYERS, Math.max(2, Number(input.maxPlayers) || MAX_PLAYERS)),
-      hostId: socket.id, players: new Map()
+      id: randomId(), code: makeCode(),
+      name: cleanName(input.name || (config.mode === "race" ? "Renn-Lobby" : "Freie Fahrt")),
+      ...config, visibility,
+      maxPlayers: Math.min(MAX_PLAYERS, Math.max(2, Number(input.maxPlayers) || MAX_PLAYERS)),
+      hostId: socket.id, players: new Map(),
+      countdownTimer: null, countdownEndsAt: null, countdownActive: false, started: false
     };
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
-      vehicle: String(input.vehicle || "r1").slice(0, 24), state: null
+      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null
     };
     room.players.set(socket.id, player);
     rooms.set(room.id, room);
     socket.data.player = player;
     socket.join(room.id);
     ack({ ok: true, room: { ...publicRoom(room), code: visibility === "private" ? room.code : undefined }, playerId: socket.id });
-    io.to(room.id).emit("room:state", { room: publicRoom(room), players: [...room.players.values()].map(publicPlayer) });
+    publishRoomState(room);
     publishRooms();
   });
 
@@ -103,18 +140,57 @@ io.on("connection", (socket) => {
     if (!room || (room.visibility === "private" && room.code !== code)) {
       return ack({ ok: false, error: "Lobby nicht gefunden oder Einladungscode falsch." });
     }
+    if (room.countdownActive || room.started) return ack({ ok: false, error: "Das Spiel wird bereits gestartet." });
     if (room.players.size >= room.maxPlayers) return ack({ ok: false, error: "Diese Lobby ist voll." });
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
-      vehicle: String(input.vehicle || "r1").slice(0, 24), state: null
+      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null
     };
     room.players.set(socket.id, player);
     socket.data.player = player;
     socket.join(room.id);
     ack({ ok: true, room: publicRoom(room), playerId: socket.id });
     socket.to(room.id).emit("player:joined", publicPlayer(player));
-    io.to(room.id).emit("room:state", { room: publicRoom(room), players: [...room.players.values()].map(publicPlayer) });
+    publishRoomState(room);
     publishRooms();
+  });
+
+  socket.on("room:update-config", (input = {}, ack = () => {}) => {
+    const player = socket.data.player;
+    const room = player && rooms.get(player.roomId);
+    if (!room) return ack({ ok: false, error: "Du bist in keiner Lobby." });
+    if (room.hostId !== socket.id) return ack({ ok: false, error: "Nur der Host darf die Lobby-Einstellungen ändern." });
+    if (room.countdownActive || room.started) return ack({ ok: false, error: "Während des Starts sind Änderungen gesperrt." });
+    const config = cleanConfig(input, room.mode);
+    Object.assign(room, config);
+    ack({ ok: true, room: publicRoom(room) });
+    publishRoomState(room);
+    publishRooms();
+  });
+
+  socket.on("room:start", (_input = {}, ack = () => {}) => {
+    const player = socket.data.player;
+    const room = player && rooms.get(player.roomId);
+    if (!room) return ack({ ok: false, error: "Du bist in keiner Lobby." });
+    if (room.hostId !== socket.id) return ack({ ok: false, error: "Nur der Host kann das Spiel starten." });
+    if (room.players.size < 1) return ack({ ok: false, error: "Die Lobby ist leer." });
+    if (room.countdownActive || room.started) return ack({ ok: false, error: "Der Start wurde bereits ausgelöst." });
+    const endsAt = Date.now() + room.countdownSeconds * 1000;
+    room.countdownActive = true;
+    room.countdownEndsAt = endsAt;
+    io.to(room.id).emit("room:countdown", { endsAt, seconds: room.countdownSeconds, config: publicRoom(room) });
+    publishRoomState(room);
+    ack({ ok: true, endsAt });
+    room.countdownTimer = setTimeout(() => {
+      if (rooms.get(room.id) !== room || !room.countdownActive || room.countdownEndsAt !== endsAt) return;
+      room.countdownActive = false;
+      room.countdownEndsAt = null;
+      room.countdownTimer = null;
+      room.started = true;
+      io.to(room.id).emit("room:started", { config: publicRoom(room), startedAt: Date.now() });
+      publishRoomState(room);
+      publishRooms();
+    }, room.countdownSeconds * 1000);
   });
 
   socket.on("room:leave", () => leaveRoom(socket));
