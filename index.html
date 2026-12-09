@@ -4728,7 +4728,7 @@ const SPIEL = (() => {
     wahl.rennen = mode === 'race' ? (['3','5','10','20'].includes(String(config?.laps)) ? String(config.laps) : '3') : 'zeit';
     wahl.gegner = '0';
     merke();
-    if (!wurzel) oeffne(); else menue();
+    if (!wurzel) { oeffne(); starte(); } else starte();
   };
   return { oeffne, schliesse, get lauf() { return lauf; }, zeitText };
 })();
