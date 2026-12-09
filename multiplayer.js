@@ -85,6 +85,8 @@
       else { currentRoom=res.room; status("Lobby beigetreten."); }
     });
   }
+  const header=document.querySelector("header");
+  if(header){const btn=document.createElement("button");btn.id="r1mp-open";btn.type="button";btn.textContent="Multiplayer";header.append(btn);}
   $("r1mp-open").addEventListener("click",()=>{panel.hidden=false;connect();});
   $("r1mp-close").addEventListener("click",()=>panel.hidden=true);
   $("r1mp-create").addEventListener("click",()=>{
@@ -96,6 +98,4 @@
   });
   $("r1mp-join-code").addEventListener("click",()=>join({code:$("r1mp-code").value}));
   $("r1mp-leave").addEventListener("click",()=>{socket?.emit("room:leave");currentRoom=null;inviteCode="";$("r1mp-setup").hidden=false;$("r1mp-inside").hidden=true;status("Lobby verlassen.");socket?.emit("rooms:request");});
-  const header=document.querySelector("header");
-  if(header){const btn=document.createElement("button");btn.id="r1mp-open";btn.type="button";btn.textContent="Multiplayer";header.append(btn);}
 })();
