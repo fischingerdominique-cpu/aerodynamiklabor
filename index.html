@@ -4881,6 +4881,7 @@ const SPIEL = (() => {
     const map = typeof config === 'object' && maps.includes(config.map) ? config.map : (mode === 'race' ? 'waldring' : 'offen');
     stoppe();
     wahl.modus = map;
+    wahl.wetter = config && typeof config === 'object' && Object.hasOwn(WETTER.ARTEN, config.weather) ? config.weather : 'trocken';
     wahl.rennen = mode === 'race' ? (['3','5','10','20'].includes(String(config?.laps)) ? String(config.laps) : '3') : 'zeit';
     wahl.gegner = '0';
     merke();

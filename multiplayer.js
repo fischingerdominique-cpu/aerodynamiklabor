@@ -123,7 +123,7 @@
     "<label for=\"r1mp-color\">Deine Lackfarbe</label><input id=\"r1mp-color\" type=\"color\" value=\"#1f6f8b\">",
     "<p id=\"r1mp-car-note\">Jeder fährt sein eigenes Auto. Bei einem Modellwechsel wird die Seite einmal neu geladen.</p>",
     "<label for=\"r1mp-mode\">Spielmodus</label><select id=\"r1mp-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select>",
-    "<label for=\"r1mp-map\">Map</label><select id=\"r1mp-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select>",
+    "<label for=\"r1mp-map\">Map</label><select id=\"r1mp-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select><label for=\"r1mp-weather\">Wetter</label><select id=\"r1mp-weather\"><option value=\"trocken\">Trocken</option><option value=\"nass\">Nasse Fahrbahn</option><option value=\"regen\">Regen</option><option value=\"stark\">Starkregen</option><option value=\"nebel\">Nebel</option><option value=\"schnee\">Schneefall</option><option value=\"sand\">Sandsturm</option></select>",
     "<label for=\"r1mp-laps\">Runden</label><select id=\"r1mp-laps\"><option value=\"3\">3 Runden</option><option value=\"5\">5 Runden</option><option value=\"10\">10 Runden</option><option value=\"20\">20 Runden</option></select>",
     "<label for=\"r1mp-countdown\">Start-Countdown</label><select id=\"r1mp-countdown\"><option value=\"5\">5 Sekunden</option><option value=\"10\">10 Sekunden</option></select>",
     "<label for=\"r1mp-visibility\">Lobby</label><select id=\"r1mp-visibility\"><option value=\"public\">Öffentlich</option><option value=\"private\">Privat (Einladungscode)</option></select>",
@@ -136,7 +136,7 @@
     "<p>Du bist in einer Lobby. Spieler: <strong id=\"r1mp-count\">1/20</strong></p>",
     "<p id=\"r1mp-mode-description\"></p>",
     "<div id=\"r1mp-own-car\"><h3>Dein Auto</h3><label for=\"r1mp-room-vehicle\">Fahrzeugmodell</label><select id=\"r1mp-room-vehicle\"></select><div id=\"r1mp-room-vehicle-details\" aria-live=\"polite\"></div><label for=\"r1mp-room-color\">Fahrzeugfarbe</label><input id=\"r1mp-room-color\" type=\"color\" value=\"#1f6f8b\"></div>",
-    "<div id=\"r1mp-host-config\"><label for=\"r1mp-room-mode\">Spielmodus (nur Host)</label><select id=\"r1mp-room-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select><label for=\"r1mp-room-map\">Map (nur Host)</label><select id=\"r1mp-room-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select><label for=\"r1mp-room-laps\">Runden</label><select id=\"r1mp-room-laps\"><option value=\"3\">3 Runden</option><option value=\"5\">5 Runden</option><option value=\"10\">10 Runden</option><option value=\"20\">20 Runden</option></select><label for=\"r1mp-room-countdown\">Countdown</label><select id=\"r1mp-room-countdown\"><option value=\"5\">5 Sekunden</option><option value=\"10\">10 Sekunden</option></select></div><p id=\"r1mp-config-readonly\" hidden></p><p id=\"r1mp-countdown-view\" hidden></p>",
+    "<div id=\"r1mp-host-config\"><label for=\"r1mp-room-mode\">Spielmodus (nur Host)</label><select id=\"r1mp-room-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select><label for=\"r1mp-room-map\">Map (nur Host)</label><select id=\"r1mp-room-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select><label for=\"r1mp-room-weather\">Wetter (nur Host)</label><select id=\"r1mp-room-weather\"><option value=\"trocken\">Trocken</option><option value=\"nass\">Nasse Fahrbahn</option><option value=\"regen\">Regen</option><option value=\"stark\">Starkregen</option><option value=\"nebel\">Nebel</option><option value=\"schnee\">Schneefall</option><option value=\"sand\">Sandsturm</option></select><label for=\"r1mp-room-laps\">Runden</label><select id=\"r1mp-room-laps\"><option value=\"3\">3 Runden</option><option value=\"5\">5 Runden</option><option value=\"10\">10 Runden</option><option value=\"20\">20 Runden</option></select><label for=\"r1mp-room-countdown\">Countdown</label><select id=\"r1mp-room-countdown\"><option value=\"5\">5 Sekunden</option><option value=\"10\">10 Sekunden</option></select></div><p id=\"r1mp-config-readonly\" hidden></p><p id=\"r1mp-countdown-view\" hidden></p>",
     "<p id=\"r1mp-invite\" hidden>Einladungscode: <span class=\"r1mp-code\" id=\"r1mp-invite-code\"></span></p>",
     "<ul id=\"r1mp-players\"></ul>",
     "<button id=\"r1mp-start\">Spiel starten</button>",
@@ -214,12 +214,15 @@
     const mapNames = { offen:"Offene Welt", autobahn:"Autobahn", waldring:"Waldring", bergkurs:"Bergkurs", seenschleife:"Seenschleife", hochland:"Hochland", grossring:"Großer Ring", flugfeld:"Flugfeld", speedring:"Speedring", kuestenpass:"Küstenpass", wuestenpiste:"Wüstenpiste", schneepass:"Schneepass", stadtkurs:"Stadtkurs" };
     const isHost = data.room.hostId === socket?.id;
     const mapName = mapNames[data.room.map] || data.room.map;
-    $("r1mp-mode-description").textContent = (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · Start-Countdown: " + data.room.countdownSeconds + " Sekunden";
+    const weatherNames = { trocken: "Trocken", nass: "Nasse Fahrbahn", regen: "Regen", stark: "Starkregen", nebel: "Nebel", schnee: "Schneefall", sand: "Sandsturm" };
+    const weatherName = weatherNames[data.room.weather] || "Trocken";
+    $("r1mp-mode-description").textContent = (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + " · Wetter: " + weatherName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · Start-Countdown: " + data.room.countdownSeconds + " Sekunden";
     $("r1mp-host-config").hidden = !isHost || !!data.room.preparing || !!data.room.started || !!data.room.countdownEndsAt;
     $("r1mp-config-readonly").hidden = isHost || !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
-    $("r1mp-config-readonly").textContent = "Lobby-Einstellungen: " + (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · " + data.room.countdownSeconds + " Sekunden Countdown. Nur der Host kann das ändern.";
+    $("r1mp-config-readonly").textContent = "Lobby-Einstellungen: " + (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + " · Wetter: " + weatherName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · " + data.room.countdownSeconds + " Sekunden Countdown. Nur der Host kann das ändern.";
     $("r1mp-room-mode").value = data.room.mode;
     $("r1mp-room-map").value = data.room.map;
+    $("r1mp-room-weather").value = data.room.weather || "trocken";
     $("r1mp-room-laps").value = String(data.room.laps || 3);
     $("r1mp-room-countdown").value = String(data.room.countdownSeconds || 5);
     $("r1mp-start").hidden = !isHost || !!data.room.preparing || !!data.room.started || !!data.room.countdownEndsAt;
@@ -252,7 +255,8 @@
       const row = document.createElement("div"); row.className = "r1mp-room";
       const info = document.createElement("span");
       const mapName = room.map === "offen" ? "Offene Welt" : room.map;
-      info.textContent = room.name + " · " + (room.mode === "race" ? "Rennen" : "Freifahrt") + " · " + mapName + " · " + room.playerCount + "/" + room.maxPlayers;
+      const weatherNames = { trocken: "Trocken", nass: "Nass", regen: "Regen", stark: "Starkregen", nebel: "Nebel", schnee: "Schnee", sand: "Sand" };
+      info.textContent = room.name + " · " + (room.mode === "race" ? "Rennen" : "Freifahrt") + " · " + mapName + " · " + (weatherNames[room.weather] || "Trocken") + " · " + room.playerCount + "/" + room.maxPlayers;
       const btn = document.createElement("button"); btn.textContent = "Beitreten"; btn.disabled = room.playerCount >= room.maxPlayers;
       btn.addEventListener("click", () => join({ roomId: room.id }));
       row.append(info, btn); root.append(row);
@@ -417,7 +421,7 @@
   $("r1mp-create").addEventListener("click", () => {
     if (!socket?.connected) return status("Noch nicht verbunden.");
     socket.emit("room:create", {
-      mode: $("r1mp-mode").value, map: $("r1mp-map").value, laps: $("r1mp-laps").value,
+      mode: $("r1mp-mode").value, map: $("r1mp-map").value, weather: $("r1mp-weather").value, laps: $("r1mp-laps").value,
       countdownSeconds: Number($("r1mp-countdown").value), visibility: $("r1mp-visibility").value,
       playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: $("r1mp-vehicle").value,
       color: localColor, maxPlayers: 20
@@ -437,11 +441,12 @@
     socket.emit("room:update-config", {
       mode: $("r1mp-room-mode").value,
       map: $("r1mp-room-map").value,
+      weather: $("r1mp-room-weather").value,
       laps: $("r1mp-room-laps").value,
       countdownSeconds: Number($("r1mp-room-countdown").value)
     }, res => { if (!res?.ok) status(res?.error || "Einstellungen konnten nicht gespeichert werden."); });
   }
-  ["r1mp-room-mode", "r1mp-room-map", "r1mp-room-laps", "r1mp-room-countdown"].forEach(id => {
+  ["r1mp-room-mode", "r1mp-room-map", "r1mp-room-weather", "r1mp-room-laps", "r1mp-room-countdown"].forEach(id => {
     $(id).addEventListener("change", () => {
       if (id === "r1mp-room-mode" && $("r1mp-room-mode").value === "race" &&
           ["offen", "autobahn"].includes($("r1mp-room-map").value)) {
