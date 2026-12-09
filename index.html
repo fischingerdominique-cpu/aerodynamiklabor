@@ -4623,7 +4623,17 @@ const SPIEL = (() => {
     gl3d.focus(); rahmen = requestAnimationFrame(bild);
     return lauf2;
   }
-  window.r1MultiplayerPrepareGame = mode => { stoppe(); wahl.modus = mode === 'race' ? 'waldring' : 'offen'; wahl.rennen = mode === 'race' ? '3' : 'zeit'; wahl.gegner = '0'; merke(); if (!wurzel) oeffne(); else menue(); };
+  window.r1MultiplayerPrepareGame = config => {
+    const mode = typeof config === 'string' ? config : config?.mode;
+    const maps = ['offen','autobahn','waldring','bergkurs','seenschleife','hochland','grossring','flugfeld','speedring','kuestenpass','wuestenpiste','schneepass','stadtkurs'];
+    const map = typeof config === 'object' && maps.includes(config.map) ? config.map : (mode === 'race' ? 'waldring' : 'offen');
+    stoppe();
+    wahl.modus = map;
+    wahl.rennen = mode === 'race' ? (['3','5','10','20'].includes(String(config?.laps)) ? String(config.laps) : '3') : 'zeit';
+    wahl.gegner = '0';
+    merke();
+    if (!wurzel) oeffne(); else menue();
+  };
   return { oeffne, schliesse, get lauf() { return lauf; }, zeitText };
 })();
 const URTEXT=T;
