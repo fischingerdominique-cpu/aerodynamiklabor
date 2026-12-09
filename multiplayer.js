@@ -164,7 +164,7 @@
       ["Stirnfläche", data.area.toFixed(2).replace(".", ",") + " m²"],
       ["Serienreifen", data.tires]
     ];
-    if (data.drivetrain) specs.push(["Antrieb", data.drivetrain === "allrad" ? "Allrad" : data.drivetrain]);
+    if (data.drivetrain) specs.push(["Serienantrieb", data.drivetrain === "allrad" ? "Allrad" : data.drivetrain]);
     for (const [label, value] of specs) {
       const item = document.createElement("div");
       const heading = document.createElement("span");
@@ -173,6 +173,35 @@
       strong.textContent = value;
       item.append(heading, strong);
       root.append(item);
+    }
+    const tune = catalog.tuning;
+    if (tune && id === catalog.current) {
+      const heading = document.createElement("div");
+      heading.className = "r1mp-spec-title";
+      heading.textContent = "Dein aktuelles Setup";
+      root.append(heading);
+      const tuneSpecs = [
+        ["Leistung", tune.power.toLocaleString("de-DE") + " PS"],
+        ["Gewicht", tune.mass.toLocaleString("de-DE") + " kg"],
+        ["Motor", tune.engine + " · " + tune.engineType],
+        ["Getriebe", tune.gearbox],
+        ["Antrieb", tune.drivetrain],
+        ["Reifen", tune.tires],
+        ["Fahrwerk", tune.suspension],
+        ["Fahrzeughöhe", tune.rideHeight],
+        ["Reifendruck", tune.tirePressure],
+        ["Sturz", tune.camber],
+        ["Differenzialsperre", tune.differential]
+      ];
+      for (const [label, value] of tuneSpecs) {
+        const item = document.createElement("div");
+        const heading = document.createElement("span");
+        heading.textContent = label;
+        const strong = document.createElement("strong");
+        strong.textContent = value;
+        item.append(heading, strong);
+        root.append(item);
+      }
     }
   }
   function showRoom(data) {

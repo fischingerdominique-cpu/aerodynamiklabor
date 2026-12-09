@@ -418,7 +418,28 @@ window.R1VehicleCatalog = {
       tires: serie.reifen || "Serie",
       drivetrain: serie.antrieb || ""
     }];
-  }))
+  })),
+  get tuning() {
+    try {
+      const t = ANTRIEB.pruefe(JSON.parse(localStorage.getItem("aerolabor." + AUTO.id + ".tuning.v1") || "null"));
+      ANTRIEB.waehle(AUTOS[AUTO.id]);
+      const power = Math.round(ANTRIEB.spitzen(t).ps);
+      const mass = Math.round(ANTRIEB.masse(t).m);
+      return {
+        engine: t.motor === "sauger" ? "Saugmotor" : (t.motor === "turbo" ? "Turbolader" : "Kompressor"),
+        engineType: t.bauart.toUpperCase(),
+        power, mass,
+        gearbox: ({ serie: "Serie", sport: "Sport", dct: "Doppelkupplung" })[t.getriebe] || t.getriebe,
+        drivetrain: t.antrieb === "allrad" ? "Allrad" : "Heckantrieb",
+        tires: ({ strasse: "Straße", sport: "Sport", semislick: "Semislick", slick: "Slick", winter: "Winter" })[t.reifen] || t.reifen,
+        suspension: "Feder " + t.feder + " % · Stabi " + t.stabi + " %",
+        rideHeight: (t.hoehe > 0 ? "+" : "") + t.hoehe + " mm",
+        tirePressure: t.druck.toFixed(1).replace(".", ",") + " bar",
+        camber: t.sturz.toFixed(1).replace(".", ",") + "°",
+        differential: t.sperre + " %"
+      };
+    } catch (e) { return null; }
+  }
 };
 if (typeof module !== 'undefined') module.exports = { AUTOS, AUTO };
 /* Fahrzeugmodell "R1": eigener Entwurf, parametrisch erzeugt.
