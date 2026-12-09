@@ -80,11 +80,27 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
       const elapsed = Math.max(0, now - player.lastFrame);
       const a = sampleSnapshots(player.snapshots, now - SNAPSHOT_BUFFER_MS);
       if (!a) continue;
+      const renderAt = now - SNAPSHOT_BUFFER_MS;
+      let before = null, after = null;
+      for (const snapshot of player.snapshots) {
+        if (snapshot.receivedAt <= renderAt) before = snapshot;
+        if (snapshot.receivedAt >= renderAt) { after = snapshot; break; }
+      }
+      if (!before) before = player.snapshots[0];
+      if (!after) after = player.snapshots.at(-1);
+      const span = (after.receivedAt - before.receivedAt) / 1000;
+      const motion = span > .02 ? {
+        vx: Math.max(-200, Math.min(200, (after.x - before.x) / span)),
+        vz: Math.max(-200, Math.min(200, (after.z - before.z) / span)),
+        yawRate: Math.max(-4, Math.min(4, Math.atan2(Math.sin(after.yaw - before.yaw), Math.cos(after.yaw - before.yaw)) / span))
+      } : { vx: Math.cos(a.yaw) * a.speed, vz: Math.sin(a.yaw) * a.speed, yawRate: 0 };
       while (player.snapshots.length > 2 && player.snapshots[1].receivedAt <= now - SNAPSHOT_BUFFER_MS) player.snapshots.shift();
       player.lastFrame = now;
       player.wheel = (player.wheel + a.speed * elapsed / 1000 / .34) % (Math.PI * 2);
       cars.push({
         x: a.x, y: a.y, z: a.z, psi: a.yaw,
+        ...motion, speed: a.speed,
+        mass: catalog.details?.[player.vehicle]?.mass || 1400,
         dreh: player.wheel, lenk: 0,
         vehicle: player.vehicle,
         farbe: [1,3,5].map(i => parseInt(player.color.slice(i,i+2),16)/255)

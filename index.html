@@ -113,6 +113,7 @@ figure{margin:0;min-width:0}figure svg{width:100%;height:auto}figure text{font-s
 <aside><h3 id="tInspektor"></h3><div id="inspektor"></div></aside>
 </main>
 </div>
+<script type="module" src="./collision-physics.js"></script>
 <script>
 /* Sprachpaket Deutsch (Standard). Weitere Sprachen: SPRACHEN.en = {...} mit denselben Schlüsseln. */
 const SPRACHEN = { de: {
@@ -2653,6 +2654,17 @@ const SPIELWELT = (() => {
     /* Bäume und Felsen je Kachel (64 m), immer gleich für dieselbe Kachel */
     const GROESSE = 64, merk = new Map();
     W.GROESSE = GROESSE;
+    W.leitplankenschaden = new Map();
+    W._leitplankenAenderungen = new Set();
+    W.delleLeitplanke = (s, side, impact) => {
+      if (!W.geschlossen || !W.linie?.p?.length || !Number.isFinite(s) || impact <= 8) return;
+      const points = W.linie.p, index = Math.floor((((s % W.L) + W.L) % W.L) / W.linie.ds) % points.length;
+      const key = index + ':' + (side < 0 ? -1 : 1), depth = Math.min(.95, (impact - 7) / 28), previous = W.leitplankenschaden.get(key) || 0;
+      if (depth < previous + .06) return;
+      W.leitplankenschaden.set(key, depth);
+      for (const i of [index - 1, index]) { const a = points[(i + points.length) % points.length], b = points[(i + 1 + points.length) % points.length];
+        W._leitplankenAenderungen.add(Math.floor((a.x + b.x) / 2 / GROESSE) + ',' + Math.floor((a.z + b.z) / 2 / GROESSE)); }
+    };
     W.objekte = (cx, cz) => { const key = cx + ',' + cz; let l = merk.get(key); if (l) return l; l = [];
       for (let i = 0; i < 38; i++) { const x = (cx + zufall(cx, cz, i * 3)) * GROESSE, z = (cz + zufall(cx, cz, i * 3 + 1)) * GROESSE, w = zufall(cx, cz, i * 3 + 2);
         if (fbm(x / 170 + 71, z / 170) < .62 - .22 * W.wald) continue;
@@ -2787,8 +2799,10 @@ const GELAENDE = (() => {
               B.kasten([c[0], y + .55, c[2]], .08, 1.1, .08, a.psi, [.2, .2, .21], 5); B.kasten([c[0], y + 1.35, c[2]], .05, .75, .95, a.psi, [.92, .92, .9], 6);
               for (let k = 0; k < anz; k++) { const q = c.slice(), off = (k - (anz - 1) / 2) * .27; B.kasten([q[0] - Math.cos(a.psi) * .03 - Math.sin(a.psi) * off, y + 1.35, q[2] - Math.sin(a.psi) * .03 + Math.cos(a.psi) * off], .05, .62, .1, a.psi, [.85, .04, .03], 7); } } }
           /* Leitplanken am Ende des Auslaufs */
-          for (const v of [-1, 1]) { if (v > 0 && bx && rel >= -2 && rel <= bx.laenge + 2) continue; const o = v * (halb + welt.auslauf), g = p => welt.hoehe(...[quer(p, o)[0], quer(p, o)[2]]) - p.y, ha = g(a), hb = g(b);
-            for (const [u, h] of [[.42, .24], [.74, .2]]) B.viereck(quer(a, o, ha + u), quer(b, o, hb + u), quer(b, o, hb + u + h), quer(a, o, ha + u + h), [.34, .36, .38], 5, norm([Math.sin(a.psi) * v, .15, -Math.cos(a.psi) * v]));
+          for (const v of [-1, 1]) { if (v > 0 && bx && rel >= -2 && rel <= bx.laenge + 2) continue; const o = v * (halb + welt.auslauf), g = p => welt.hoehe(...[quer(p, o)[0], quer(p, o)[2]]) - p.y, ha = g(a), hb = g(b), count = welt.linie.p.length;
+            const da = welt.leitplankenschaden?.get(i + ':' + v) || 0, db = welt.leitplankenschaden?.get(((i + 1) % count) + ':' + v) || 0;
+            const qa = o + v * .55 * da, qb = o + v * .55 * db, ya = .28 * da, yb = .28 * db;
+            for (const [u, h] of [[.42, .24], [.74, .2]]) B.viereck(quer(a, qa, ha + u - ya), quer(b, qb, hb + u - yb), quer(b, qb, hb + u + h - yb), quer(a, qa, ha + u + h - ya), [.34, .36, .38], 5, norm([Math.sin(a.psi) * v, .15, -Math.cos(a.psi) * v]));
             if (i % 2 === 0) { const p = quer(a, o + v * .1, ha + .45); B.kasten(p, .1, 1.0, .12, a.psi, [.2, .21, .22], 5); if (i % 6 === 0) B.kasten(quer(a, o - v * .04, ha + .98), .14, .1, .03, a.psi, v > 0 ? [.9, .35, .02] : [.85, .86, .9], 6); } }
           /* Flutlichtmasten */
           if (i % 28 === 7 && !(((i / 28 | 0) % 2) && bx && bx.naehe(st.s))) { const o = halb + welt.auslauf + 2.2, v = (i / 28 | 0) % 2 ? 1 : -1, fuss = quer(a, v * o), y = welt.hoehe(fuss[0], fuss[2]); B.kasten([fuss[0], y + 4.2, fuss[2]], .22, 8.4, .22, a.psi, [.16, .17, .18], 5);
@@ -2989,65 +3003,7 @@ const FAHRPHYSIK = (() => {
   /* größter Radeinschlag beim jeweiligen Tempo */
   function lenkgrenze(v, mu) { return Math.min(.58, RADSTAND * mu * G / Math.max(v * v, 1) * 1.15 + .1); }
 
-  /* Zusammenstöße mit Bäumen, Felsen und Leitplanken; gibt die Aufprallgeschwindigkeit zurück */
-  function kollision(f, welt, remoteCars = []) {
-    let staerke = 0;
-    for (const dl of [1.45, -1.45]) {
-      let c = Math.cos(f.psi), s = Math.sin(f.psi); const px = f.x + c * dl, pz = f.z + s * dl; const stoesse = [];
-      for (const o of welt.hindernisse(px, pz, 2)) { const dx = px - o.x, dz = pz - o.z, d = Math.hypot(dx, dz), min = o.r + .92; if (d < min && d > .001) stoesse.push([dx / d, dz / d, min - d]); }
-      if (welt.geschlossen) { const r = welt.strasse(px, pz), B = welt.boxen; let lim = welt.breite / 2 + welt.auslauf - .95, limL = lim;
-        if (B) { const rel = B.rel(r.s); if (rel >= 0 && rel <= B.laenge) { const mitte = rel > B.tap && rel < B.laenge - B.tap; limL = mitte ? B.garage - .95 : Math.max(lim, B.hb + B.breiteBei(rel) - .3);
-            if (mitte) { const d = r.q - B.mauer, m = 1.15; if (Math.abs(d) < m) { const v = Math.sign(d) || 1; stoesse.push([-Math.sin(r.psi) * v, Math.cos(r.psi) * v, m - Math.abs(d)]); } } } }
-        if (r.q > limL) stoesse.push([Math.sin(r.psi), -Math.cos(r.psi), r.q - limL]); else if (r.q < -lim) stoesse.push([-Math.sin(r.psi), Math.cos(r.psi), -lim - r.q]); }
-      /* Reifenstapel: dieselben Kurvenpositionen wie in der 3D-Geometrie als echte Kollisionsflächen. */
-      if (welt.geschlossen && welt.linie?.p?.length) {
-        const P = welt.linie.p, ds = welt.linie.ds, rr = welt.strasse(px, pz), base = Math.floor(rr.s / ds), N = P.length;
-        for (let off = -4; off <= 4; off++) {
-          const i = (base + off + N) % N, a = P[i], kurve = Math.abs(a.kruemmung) > .008;
-          if (!kurve || i % 3 !== 1) continue;
-          const v = a.kruemmung > 0 ? -1 : 1, o = v * (welt.breite / 2 + 3.4);
-          const cx = a.x - Math.sin(a.psi) * o, cz = a.z + Math.cos(a.psi) * o;
-          const dx = px - cx, dz = pz - cz, along = dx * Math.cos(a.psi) + dz * Math.sin(a.psi);
-          const across = -dx * Math.sin(a.psi) + dz * Math.cos(a.psi);
-          const penLong = ds * 3.15 / 2 + .72 - Math.abs(along), penSide = .51 + .72 - Math.abs(across);
-          if (penLong > 0 && penSide > 0) {
-            if (penSide < penLong) { const sg = Math.sign(across) || -v; stoesse.push([-Math.sin(a.psi) * sg, Math.cos(a.psi) * sg, penSide]); }
-            else { const sg = Math.sign(along) || 1; stoesse.push([Math.cos(a.psi) * sg, Math.sin(a.psi) * sg, penLong]); }
-          }
-        }
-      }
-      for (const [nx, nz, tief] of stoesse) {
-        f.x += nx * tief; f.z += nz * tief; c = Math.cos(f.psi); s = Math.sin(f.psi);
-        let wx = c * f.vx - s * f.vy, wz = s * f.vx + c * f.vy; const rx = c * dl, rz = s * dl;
-        const px_ = wx - f.r * rz, pz_ = wz + f.r * rx, vn = px_ * nx + pz_ * nz;  /* Geschwindigkeit des Berührpunkts */
-        if (vn < 0) { const hebel = rx * nz - rz * nx, J = -(1.2) * vn / (1 / f.k.m + hebel * hebel / f.k.Iz);
-          wx += J * nx / f.k.m; wz += J * nz / f.k.m; f.r += hebel * J / f.k.Iz;
-          const tx = -nz, tz = nx, vt = wx * tx + wz * tz, reib = Math.min(Math.abs(vt), .22 * -vn); wx -= tx * Math.sign(vt) * reib; wz -= tz * Math.sign(vt) * reib;
-          f.vx = c * wx + s * wz; f.vy = -s * wx + c * wz; staerke = Math.max(staerke, -vn); }
-      }
-    }
-    /* Multiplayer-Fahrzeuge als bewegliche OBB-Hindernisse. Jeder Client löst den Kontakt
-       für sein eigenes Auto; die Gegenstelle erhält die korrigierte Position über player:state. */
-    const ca = Math.cos(f.psi), sa = Math.sin(f.psi), axes = [[ca, sa], [-sa, ca]];
-    for (const car of remoteCars || []) {
-      if (!car || !Number.isFinite(car.x) || !Number.isFinite(car.z)) continue;
-      const dx = f.x - car.x, dz = f.z - car.z, cb = Math.cos(car.psi || 0), sb = Math.sin(car.psi || 0);
-      const other = [[cb, sb], [-sb, cb]], all = axes.concat(other);
-      let minOverlap = Infinity, nx = 0, nz = 0, separated = false;
-      for (const [ax, az] of all) {
-        const ra = 2.15 * Math.abs(ax * ca + az * sa) + .98 * Math.abs(ax * -sa + az * ca);
-        const rb = 2.15 * Math.abs(ax * cb + az * sb) + .98 * Math.abs(ax * -sb + az * cb);
-        const overlap = ra + rb - Math.abs(dx * ax + dz * az);
-        if (overlap <= 0) { separated = true; break; }
-        if (overlap < minOverlap) { minOverlap = overlap; const sign = dx * ax + dz * az >= 0 ? 1 : -1; nx = ax * sign; nz = az * sign; }
-      }
-      if (separated || !Number.isFinite(minOverlap)) continue;
-      f.x += nx * minOverlap; f.z += nz * minOverlap;
-      const wx = ca * f.vx - sa * f.vy, wz = sa * f.vx + ca * f.vy, vn = wx * nx + wz * nz;
-      if (vn < 0) { const impulse = -1.18 * vn; const vx = wx + impulse * nx, vz = wz + impulse * nz; f.vx = ca * vx + sa * vz; f.vy = -sa * vx + ca * vz; staerke = Math.max(staerke, -vn); }
-    }
-    return staerke;
-  }
+  function kollision(f, welt, remoteCars = []) { return globalThis.R1CollisionPhysics.kollision(f, welt, remoteCars); }
   function schritt(f, ein, um, welt, dt, remoteCars = []) {
     const n = Math.max(1, Math.ceil(dt / (1 / 180))), h = dt / n; let stoss = 0;
     for (let i = 0; i < n; i++) { teilschritt(f, i ? { ...ein, hoch: false, runter: false } : ein, um, welt, h); stoss = Math.max(stoss, kollision(f, welt, remoteCars)); }
@@ -3775,6 +3731,8 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
   const kacheln = new Map();
   function pflege(x, z, budget) {
     const G = welt.GROESSE, R = Math.ceil(Q.weite / G), cx = Math.floor(x / G), cz = Math.floor(z / G), offen = [];
+    for (const key of welt._leitplankenAenderungen || []) { const alt = kacheln.get(key); if (alt) { gl.deleteBuffer(alt.b); kacheln.delete(key); } }
+    welt._leitplankenAenderungen?.clear();
     for (let i = cx - R; i <= cx + R; i++) for (let j = cz - R; j <= cz + R; j++) { const d = Math.hypot((i + .5) * G - x, (j + .5) * G - z); if (d > Q.weite) continue;
       const key = i + ',' + j, alt = kacheln.get(key); let lod = d < Q.fein ? 0 : d < Q.mittel ? 1 : 2; if (alt && lod > alt.lod && d < (alt.lod ? Q.mittel : Q.fein) + 25) lod = alt.lod;
       if (!alt || alt.lod !== lod) offen.push({ key, i, j, lod, d: d + (alt ? 200 : 0) }); }
@@ -4664,7 +4622,7 @@ const SPIEL = (() => {
     const lichtWeiter = () => { lichtStufe = { auto: 'an', an: 'aus', aus: 'auto' }[lichtStufe]; sage(S.licht + ': ' + S.lichtArten[lichtStufe], 1.4); };
     const wischerWeiter = () => { wischer = { auto: 'langsam', langsam: 'schnell', schnell: 'aus', aus: 'auto' }[wischer]; sage(S.wischer + ': ' + S.wischerArten[wischer], 1.4); };
     const autoUm = () => { autopilot = !autopilot; if (!autopilot) boxPlan = false; if (autopilot) autopilotBenutzt = true; sage(S.autopilot + ': ' + (autopilot ? S.an : S.aus), 1.6); };
-    const taste = e => { if (tot) return; if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code;
+    const taste = e => { if (tot) return; const target = e.target; if (target instanceof Element && (target.closest('input, textarea, select, [contenteditable="true"]') || target.isContentEditable)) { if (e.type === 'keyup') eingabe.delete(e.code); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code;
       if (angehalten) { if (c === 'Escape' && e.type === 'keydown') { e.preventDefault(); pause(false); } return; }
       if (/^(Arrow|Space|Key[WASD]$)/.test(c) || c === 'Backspace') e.preventDefault();
       if (e.type === 'keyup') { eingabe.delete(c); return; } eingabe.add(c); if (e.repeat) return;
