@@ -108,7 +108,7 @@
     "#r1mp-rooms{display:grid;gap:7px;margin-top:8px}.r1mp-room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#202a34;border-radius:7px}\n" +
     "#r1mp-players{padding-left:20px}.r1mp-code{font-size:20px;letter-spacing:3px;color:#ffbd55}\n" +
     "#r1mp-mode-description{color:#aebdca;font-size:13px}#r1mp-host-config{border:1px solid #394653;border-radius:8px;padding:10px;margin:12px 0}#r1mp-countdown-view{font-size:28px;font-weight:800;text-align:center;color:#ffbd55;padding:12px}" +
-    "#r1mp-vehicle-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0 12px;padding:10px;background:#18222c;border:1px solid #354453;border-radius:8px;font-size:12px;color:#aebdca}#r1mp-vehicle-details strong{display:block;color:#f1f5f8;font-size:13px}#r1mp-vehicle-details .r1mp-spec-title{grid-column:1/-1;color:#ffbd55;font-weight:700;font-size:13px}" +
+    "#r1mp-vehicle-details,#r1mp-room-vehicle-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0 12px;padding:10px;background:#18222c;border:1px solid #354453;border-radius:8px;font-size:12px;color:#aebdca}#r1mp-vehicle-details strong,#r1mp-room-vehicle-details strong{display:block;color:#f1f5f8;font-size:13px}#r1mp-vehicle-details .r1mp-spec-title,#r1mp-room-vehicle-details .r1mp-spec-title{grid-column:1/-1;color:#ffbd55;font-weight:700;font-size:13px}" +
     "#r1mp-start-overlay{position:fixed;z-index:20000;inset:0;display:flex;align-items:center;justify-content:center;background:#071019dd;color:#ffbd55;font:800 clamp(30px,7vw,72px)/1.2 system-ui;text-align:center;padding:24px;pointer-events:all}" +
     "#r1mp-start-overlay[hidden]{display:none}";
   document.head.append(style);
