@@ -137,7 +137,7 @@
     const mapName = mapNames[data.room.map] || data.room.map;
     $("r1mp-mode-description").textContent = (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · Start-Countdown: " + data.room.countdownSeconds + " Sekunden";
     $("r1mp-host-config").hidden = !isHost || !!data.room.started || !!data.room.countdownEndsAt;
-    $("r1mp-config-readonly").hidden = isHost;
+    $("r1mp-config-readonly").hidden = isHost || !!data.room.countdownEndsAt || !!data.room.started;
     $("r1mp-config-readonly").textContent = "Lobby-Einstellungen: " + (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · " + data.room.countdownSeconds + " Sekunden Countdown. Nur der Host kann das ändern.";
     $("r1mp-room-mode").value = data.room.mode;
     $("r1mp-room-map").value = data.room.map;
