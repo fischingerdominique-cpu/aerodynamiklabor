@@ -241,7 +241,15 @@ io.on("connection", (socket) => {
 
   socket.on("room:leave", () => leaveRoom(socket));
 
-  socket.on("player:status", (status = {}) => {\n    const player = socket.data.player;\n    const room = player && rooms.get(player.roomId);\n    if (!player || !room || typeof status.paused !== "boolean") return;\n    player.paused = status.paused;\n    publishRoomState(room);\n  });\n\n  socket.on("player:state", (state) => {
+  socket.on("player:status", (status = {}) => {
+    const player = socket.data.player;
+    const room = player && rooms.get(player.roomId);
+    if (!player || !room || typeof status.paused !== "boolean") return;
+    player.paused = status.paused;
+    publishRoomState(room);
+  });
+
+  socket.on("player:state", (state) => {
     const player = socket.data.player;
     if (!player || !state || typeof state !== "object") return;
     const now = Date.now();
