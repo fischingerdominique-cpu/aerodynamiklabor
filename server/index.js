@@ -2,6 +2,9 @@ import crypto from "node:crypto";
 import express from "express";
 import http from "node:http";
 import { Server } from "socket.io";
+import pg from "pg";
+
+const { Pool } = pg;
 
 const PORT = Number(process.env.PORT || 3001);
 const MAX_PLAYERS = 20;
@@ -17,16 +20,50 @@ const VEHICLES = new Set(["r1", "g9", "s4", "e5", "m8", "l3", "h2", "x1", "fr1"]
 const cleanVehicle = (value) => VEHICLES.has(String(value)) ? String(value) : "r1";
 const cleanColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value).toLowerCase() : "#1f6f8b";
 const rooms = new Map();
+const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
+const databaseReady = pool ? (async () => {
+  try {
+    await pool.query("CREATE TABLE IF NOT EXISTS player_profiles (profile_id TEXT PRIMARY KEY, name TEXT NOT NULL, xp INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, races INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await pool.query("CREATE TABLE IF NOT EXISTS race_results (id BIGSERIAL PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES player_profiles(profile_id), player_name TEXT NOT NULL, map TEXT NOT NULL, laps INTEGER NOT NULL, total_time_ms INTEGER NOT NULL, place INTEGER NOT NULL, xp_earned INTEGER NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    return true;
+  } catch (error) {
+    console.error("R1 database initialization failed:", error.message);
+    return false;
+  }
+})() : Promise.resolve(false);
 
 const app = express();
 app.disable("x-powered-by");
-app.get("/health", (_req, res) => {
-  res.json({ ok: true, service: "r1-multiplayer", rooms: rooms.size });
+app.get("/health", async (_req, res) => {
+  res.json({ ok: true, service: "r1-multiplayer", rooms: rooms.size, database: await databaseReady });
 });
 
 const httpServer = http.createServer(app);
 const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:8000,http://127.0.0.1:8000")
   .split(",").map((value) => value.trim()).filter(Boolean);
+
+app.get("/leaderboard", async (req, res) => {
+  const origin = req.get("origin");
+  if (origin && allowedOrigins.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
+  if (!await databaseReady) return res.status(503).json({ ok: false, error: "Ranglisten-Datenbank ist noch nicht verbunden." });
+  const type = String(req.query.type || "xp");
+  try {
+    let result;
+    if (type === "best-times") {
+      result = await pool.query("SELECT profile_id AS id, player_name AS name, map, laps, MIN(total_time_ms)::INTEGER AS best_time_ms FROM race_results GROUP BY profile_id, player_name, map, laps ORDER BY best_time_ms ASC LIMIT 20");
+    } else if (type === "wins") {
+      result = await pool.query("SELECT profile_id AS id, name, xp, wins, races FROM player_profiles ORDER BY wins DESC, xp DESC, name ASC LIMIT 20");
+    } else if (type === "xp") {
+      result = await pool.query("SELECT profile_id AS id, name, xp, wins, races FROM player_profiles ORDER BY xp DESC, wins DESC, name ASC LIMIT 20");
+    } else {
+      return res.status(400).json({ ok: false, error: "Unbekannte Ranglisten-Kategorie." });
+    }
+    res.json({ ok: true, type, entries: result.rows });
+  } catch (error) {
+    console.error("R1 leaderboard query failed:", error.message);
+    res.status(500).json({ ok: false, error: "Rangliste konnte nicht geladen werden." });
+  }
+});
 const io = new Server(httpServer, {
   cors: { origin: allowedOrigins, methods: ["GET", "POST"] },
   pingInterval: 25000,
