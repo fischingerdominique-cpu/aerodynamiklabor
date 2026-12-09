@@ -104,6 +104,23 @@ figure{margin:0;min-width:0}figure svg{width:100%;height:auto}figure text{font-s
 .sautokarte .skenn{white-space:nowrap;font-size:12px;color:#8b99a8;font-variant-numeric:tabular-nums}
 .profile{display:flex;flex-wrap:wrap;gap:6px}.profile .knopf{flex:1 1 140px}
 .galkopf{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}.galkopf p{margin:0;flex:1 1 320px}.galsort{display:flex;gap:6px;align-items:center;font-size:13px}.galsort select{max-width:100%}
+/* Cohesive motorsport finish for the 3D lab, track overlays and setup panels. */
+:root{--akzent:#ffb23f;--linie:#2b3945;--feld:#131b23;--grund:#090e13;--leise:#9aa8b5}
+header{padding-inline:12px;background:linear-gradient(180deg,#121a22f2,#0a0f14e8);box-shadow:0 6px 24px #0005}
+main{gap:14px;padding:8px 12px 12px}
+aside,#mitte{border-radius:10px;box-shadow:0 12px 30px #0003}
+aside{background:linear-gradient(155deg,#151e27,#10161d)}
+#mitte{background:radial-gradient(ellipse at 50% 35%,#263744 0,#121b23 53%,#080d12 100%)}
+nav button,#ansichten button,.knopf,select{border-radius:7px;transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+nav button:hover,.knopf:hover,#ansichten button:hover{background-color:#25313c;border-color:#536575}
+nav button[aria-current]{color:#ffd18b;text-shadow:0 0 16px #ffae3c45}
+.skarte{background:linear-gradient(145deg,#18232d,#111820);border-radius:11px;box-shadow:0 6px 18px #0002}
+.skarte:hover,.sautokarte:hover{border-color:#526474;transform:translateY(-1px)}
+.sautokarte{background:linear-gradient(145deg,#19242e,#10171e);border-radius:12px;box-shadow:0 7px 20px #0003}
+.sautokarte canvas{background:radial-gradient(ellipse at 50% 40%,#31404b,#111820 80%)}
+#s-karte{box-shadow:0 10px 26px #0008,inset 0 1px #ffffff18}
+.stacho,.smesser,.sleds,.rang,.smeldung{backdrop-filter:blur(8px)}
+@media(max-width:900px){main{padding:6px 8px 10px}header{padding-inline:8px}}
 </style>
 <div id="app">
 <header><h1><b id="marke">R1</b> <span>Aerodynamiklabor</span></h1><select id="autowahl"></select><button type="button" id="spielknopf">Fahren</button><nav id="nav" aria-label="Hauptmenü"></nav></header>
@@ -138,6 +155,7 @@ const SPRACHEN = { de: {
     splitter:'Frontsplitter', schweller:'Seitenschweller', diffusor:'Heckdiffusor', fluegel:'Heckflügel', endplatten:'Flügel-Endplatten', stuetzen:'Flügelstützen', unterboden:'Unterboden', einlass:'Lufteinlässe',
     frontscheibe:'Frontscheibe', heckscheibe:'Heckscheibe', seitenscheiben:'Seitenscheiben', lichtring:'Leuchtenringe', projektor:'Abblendlicht-Linsen', fernlicht:'Fernlicht-Linsen', klarglas:'Scheinwerfer-Abdeckglas', blinkerL:'Blinker links', blinkerR:'Blinker rechts', rueckglas:'Rückleuchtengehäuse', bremsleuchte:'Dritte Bremsleuchte', scheinwerferglas:'Scheinwerfergehäuse', scheinwerfer:'Scheinwerfer', rueckleuchten:'Rückleuchten',
     felgen:'Felgen', fugen:'Fugen, Griffe und Blenden', radlaeufe:'Radlaufkanten', reifen:'Reifen', scheiben:'Bremsscheiben', saettel:'Bremssättel', radhaus:'Radhausschalen', abgas:'Abgasanlage',
+    offroad_fahrwerk:'Langhub-Fahrwerk', offroad_unterfahrschutz:'Unterfahrschutz', offroad_buegel:'Überrollbügel und Schutzrohre', offroad_dachtraeger:'Dachträger', offroad_zusatzlicht:'Zusatzscheinwerfer',
     sitzF:'Fahrersitz', sitzB:'Beifahrersitz', gurte:'Sicherheitsgurte', armatur:'Armaturenbrett', instrumente:'Instrumententafel', lenkrad:'Lenkrad', wippen:'Schaltwippen', konsole:'Mittelkonsole', wahlhebel:'Wählhebel', verkleidung:'Türverkleidungen', boden:'Innenraumboden', pedale:'Pedale'
   },
   funktionen: {
@@ -404,24 +422,24 @@ const AUTOS = {
   AUTOS.v9.kit = { fluegel: 'lippe', splitter: 'serie', diffusor: 'serie' };
   /* Eigenentwurf: Gelände-Rennwagen mit Allradantrieb und erhöhter Bodenfreiheit, stark auf Schnee, Sand und Schotter ausgelegt */
   ableiten('o4', 's4', 'O4', 'O4 Gelände-Rennwagen', '#c9572b', { A: 2.05, cw: .360, ca: .04 }, { bauart: 'v6', hubraum: 2997, drehmoment: .85, grundmasse: 1480, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'strasse' } },
-    f => { f.boden = f.boden.map(([x, y]) => [x, y + .07]); });
+    f => { f.offroad = true; f.boden = f.boden.map(([x, y]) => [x, y + .07]); });
   AUTOS.z9.kit = { fluegel: 'lippe', splitter: 'serie', diffusor: 'serie' };
   ableiten('k8', 's4', 'K8', 'K8 Kombi-Sportler', '#2f4b43', { A: 2.25, cw: .325, ca: .06 }, { bauart: 'v8', hubraum: 3996, drehmoment: .82, grundmasse: 1740, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'sport' } },
     f => { f.dach = f.dach.map(([x, y], i) => i === 0 ? [x - .35, y] : [x, y]); });
   ableiten('g5', 'e5', 'G5', 'G5 Gelände-Sportler', '#b5651d', { A: 2.45, cw: .380, ca: -.02 }, { elektro: { M: 900, n: 5000 }, grundmasse: 2050, schwerpunkt: .52, serie: { antrieb: 'allrad', reifen: 'sport' } },
-    f => { f.boden = f.boden.map(([x, y]) => [x, y + .09]); });
+    f => { f.offroad = true; f.radius = .44; f.boden = f.boden.map(([x, y]) => [x, y + .12]); });
   ableiten('t9', 'r1', 'T9', 'T9 Clubsport-Coupé', '#d84b35', { A: 1.92, cw: .315, ca: .24 }, { bauart: 'v8', hubraum: 3996, drehmoment: .92, grundmasse: 1180, schwerpunkt: .43, heck: .58, serie: { motor: 'sauger', antrieb: 'heck', reifen: 'semislick', bremse: 'keramik' } },
     f => { f.dach = f.dach.map(([x, y]) => [x, Math.min(1.13, y)]); f.boden = f.boden.map(([x, y]) => [x, Math.max(.09, y - .025)]); });
   ableiten('e9', 's4', 'E9', 'E9 Elektro-Touring', '#397b91', { A: 2.18, cw: .285, ca: .10 }, { elektro: { M: 920, n: 4700 }, hubraum: null, drehmoment: 1, grundmasse: 1980, schwerpunkt: .46, heck: .50, serie: { motor: 'elektro', antrieb: 'allrad', reifen: 'sport', bremse: 'keramik' } },
     f => { f.kab.hinten = -1.78; f.kab.dachVon = -1.05; f.kab.heck = -1.62; f.dach = [[-1.6,1.15],[-1.2,1.36],[-.75,1.43],[-.3,1.45],[0,1.42],[.32,1.32],[.68,1.08],[.95,.88]]; });
   ableiten('i7', 'e5', 'I7', 'I7 Eisbrecher', '#a8d7e8', { A: 2.55, cw: .355, ca: -.02 }, { elektro: { M: 980, n: 4400 }, grundmasse: 2260, schwerpunkt: .53, radradius: .44, serie: { motor: 'elektro', antrieb: 'allrad', reifen: 'winter' } },
-    f => { f.radius = .44; f.innenDy += .06; f.flDy += .09; f.boden = f.boden.map(([x, y]) => [x, y + .11]); });
+    f => { f.offroad = true; f.radius = .44; f.innenDy += .06; f.flDy += .09; f.boden = f.boden.map(([x, y]) => [x, y + .11]); });
   ableiten('j7', 'h2', 'J7', 'J7 Dschungel-Kletterer', '#477b3a', { A: 2.25, cw: .385, ca: -.03 }, { bauart: 'v6', hubraum: 3498, drehmoment: .86, grundmasse: 1540, schwerpunkt: .52, radradius: .43, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'allterrain' } },
-    f => { f.radius = .43; f.innenDy += .10; f.flDy += .12; f.boden = f.boden.map(([x, y]) => [x, y + .14]); f.breite = f.breite.map(([x, y]) => [x, y + .035]); });
+    f => { f.offroad = true; f.radius = .43; f.innenDy += .10; f.flDy += .12; f.boden = f.boden.map(([x, y]) => [x, y + .14]); f.breite = f.breite.map(([x, y]) => [x, y + .035]); });
   ableiten('d7', 'l3', 'D7', 'D7 Dünenbuggy', '#ce8c3d', { A: 1.92, cw: .410, ca: .01 }, { bauart: 'v6', hubraum: 2997, drehmoment: 1.02, grundmasse: 1060, schwerpunkt: .48, heck: .60, radradius: .45, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'allterrain' } },
-    f => { f.radius = .45; f.offen = true; f.boden = f.boden.map(([x, y]) => [x, y + .16]); f.schulter = f.schulter.map(([x, y]) => [x, y + .035]); });
+    f => { f.offroad = true; f.radius = .45; f.offen = true; f.boden = f.boden.map(([x, y]) => [x, y + .16]); f.schulter = f.schulter.map(([x, y]) => [x, y + .035]); });
   ableiten('o9', 'e5', 'O9', 'O9 Titan Hochlader', '#d84b27', { A: 2.95, cw: .425, ca: -.06 }, { bauart: 'v8', hubraum: 5200, drehmoment: 1.24, grundmasse: 2680, schwerpunkt: .78, heck: .50, radradius: .57, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'allterrain', feder: 128, stabi: 108 } },
-    f => { f.radius = .57; f.innenDy += .28; f.flDy += .30; for (const k of ['breite', 'schulter', 'mitte', 'boden', 'dach']) f[k] = f[k].map(([x, y]) => [x, y + .28]); f.breite = f.breite.map(([x, y]) => [x, y + .035]); });
+    f => { f.offroad = true; f.radius = .57; f.innenDy += .28; f.flDy += .30; for (const k of ['breite', 'schulter', 'mitte', 'boden', 'dach']) f[k] = f[k].map(([x, y]) => [x, y + .28]); f.breite = f.breite.map(([x, y]) => [x, y + .035]); });
 })();
 /* Gewähltes Fahrzeug; Speicherschlüssel des R1 bleiben unverändert */
 const AUTO = { id: 'r1', key: k => 'aerolabor.' + AUTO.id + '.' + k };
@@ -718,14 +736,15 @@ function baueFahrzeug(id) {
   { const RADIUS=.345, BOGEN=.43;
   ACHSEN.forEach((x,i)=>{ const b=i?.31:.27, zm=i?.84:.82; for(const s of [-1,1]){ const c=[x,RADIUS,s*zm], Z=v=>s*v;
     /* Lauffläche: echte Rillen im Gummi je nach Serienreifen (Straße: 4 Längsrillen + Lamellen, Sport: 3, Semislick: 2 flache, Slick: glatt mit Wölbung) */
-    { const art = (A.antrieb.serie && A.antrieb.serie.reifen) || 'sport', RL = { strasse: [-.30, -.10, .10, .30], sport: [-.22, 0, .22], semislick: [-.16, .16], slick: [] }[art] || [], tief = { strasse: .0085, sport: .007, semislick: .0035, slick: 0 }[art], rb = .0065, lauf = b / 2 - .05, kr = art === 'slick' ? .0025 : .0012;
+    { const art = (A.antrieb.serie && A.antrieb.serie.reifen) || 'sport', RL = { strasse: [-.30, -.10, .10, .30], sport: [-.24, -.08, .08, .24], semislick: [-.18, 0, .18], slick: [], winter: [-.29, -.14, .14, .29], allterrain: [-.34, -.17, 0, .17, .34] }[art] || [], tief = { strasse: .0085, sport: .007, semislick: .0035, slick: 0, winter: .009, allterrain: .012 }[art], rb = art === 'allterrain' ? .009 : .0065, lauf = b / 2 - .05, kr = art === 'slick' ? .0025 : .0012;
       const pr = [[.255, Z(-b / 2)], [.30, Z(-b / 2 - .012)], [.335, Z(-b / 2 + .015)], [RADIUS - .006, Z(-lauf - .006)], [RADIUS - kr * 2, Z(-lauf)]];
       for (let q = -1; q <= 1.0001; q += .125) { const zz = q * lauf; let r = RADIUS - kr * 2 * q * q * 0 + kr * (1 - q * q) - kr; for (const g of RL) { const d = Math.abs(zz / b - g) * b; if (d < rb) r -= tief * (1 - (d / rb) ** 2 * .0) * (d < rb * .7 ? 1 : .4); } pr.push([r, Z(zz)]); }
       /* feinere Abtastung an den Rillen */
       const fein = []; for (let q = -lauf; q <= lauf + 1e-6; q += .0035) { let r = RADIUS + kr * (1 - (q / lauf) ** 2) - kr; for (const g of RL) { const d = Math.abs(q - g * b); if (d < rb) r -= tief * (d < rb * .55 ? 1 : (rb - d) / (rb * .45)); } fein.push([r, Z(q)]); }
       drehkoerper(rf, c, [[.255, Z(-b / 2)], [.30, Z(-b / 2 - .012)], [.335, Z(-b / 2 + .015)], [RADIUS - .008, Z(-lauf - .014)], ...fein, [RADIUS - .008, Z(lauf + .014)], [.335, Z(b / 2 - .015)], [.30, Z(b / 2 + .012)], [.255, Z(b / 2)]], 96);
+      if (art === 'allterrain') for (let k = 0; k < 32; k++) { const a = k / 32 * 6.2832; for (const q of [-.085, 0, .085]) quader(rf, [x + (RADIUS + .008) * Math.cos(a), RADIUS + (RADIUS + .008) * Math.sin(a), s * (zm + q)], [.072, .023, .034], a + Math.PI / 2); }
       /* Quer-Lamellen in den Profilblöcken (dunkel, leicht schräg) */
-      if (art === 'strasse' || art === 'sport') { const N = art === 'strasse' ? 64 : 44, grenzen = [-lauf, ...RL.map(g => g * b), lauf]; for (let k = 0; k < N; k++) { const a = k / N * 6.2832; for (let m = 0; m < grenzen.length - 1; m++) { const z0 = grenzen[m] + (m ? rb + .002 : .004), z1 = grenzen[m + 1] - (m < grenzen.length - 2 ? rb + .002 : .004), sch = (m % 2 ? 1 : -1) * .025; if (z1 - z0 < .01) continue; stab(rh, [x + (RADIUS + .0003) * Math.cos(a), RADIUS + (RADIUS + .0003) * Math.sin(a), s * (zm + (z0 + z1) / 2 - (z1 - z0) / 2)], [x + (RADIUS + .0003) * Math.cos(a + sch), RADIUS + (RADIUS + .0003) * Math.sin(a + sch), s * (zm + (z0 + z1) / 2 + (z1 - z0) / 2)], .0021, 4); } } }
+      if (art === 'strasse' || art === 'sport' || art === 'winter') { const N = art === 'strasse' ? 64 : art === 'sport' ? 44 : 72, grenzen = [-lauf, ...RL.map(g => g * b), lauf]; for (let k = 0; k < N; k++) { const a = k / N * 6.2832; for (let m = 0; m < grenzen.length - 1; m++) { const z0 = grenzen[m] + (m ? rb + .002 : .004), z1 = grenzen[m + 1] - (m < grenzen.length - 2 ? rb + .002 : .004), sch = (m % 2 ? 1 : -1) * (art === 'winter' ? .045 : .025); if (z1 - z0 < .01) continue; stab(rh, [x + (RADIUS + .0003) * Math.cos(a), RADIUS + (RADIUS + .0003) * Math.sin(a), s * (zm + (z0 + z1) / 2 - (z1 - z0) / 2)], [x + (RADIUS + .0003) * Math.cos(a + sch), RADIUS + (RADIUS + .0003) * Math.sin(a + sch), s * (zm + (z0 + z1) / 2 + (z1 - z0) / 2)], .0021, 4); } } }
       /* Verschleißanzeiger-Marken und Lauffläche-Kante bei Slicks */
       if (art === 'slick') for (let k = 0; k < 6; k++) { const a = k / 6 * 6.2832; stab(rh, [x + (RADIUS + .0003) * Math.cos(a), RADIUS + (RADIUS + .0003) * Math.sin(a), s * (zm - .012)], [x + (RADIUS + .0003) * Math.cos(a), RADIUS + (RADIUS + .0003) * Math.sin(a), s * (zm + .012)], .0035, 4); } }
     drehkoerper(fe,c,[[.255,Z(b/2)],[.238,Z(b/2+.008)],[.225,Z(b/2-.03)],[.225,Z(-b/2+.02)],[.255,Z(-b/2)]]);
@@ -753,6 +772,34 @@ function baueFahrzeug(id) {
   }});
   }
   { const k=RADIUS/.345; for(const t of [fe,rf,bs,bz,rh])for(let i=0;i<t.pos.length;i+=3){const a=t.pos[i]>0?1.35:-1.30;t.pos[i]=a+(t.pos[i]-a)*k;t.pos[i+1]=RADIUS+(t.pos[i+1]-.345)*k;} }
+  if (FORM.offroad) {
+    const fahrwerk = teil('offroad_fahrwerk', 'technik', 'titan', '#d2a84f'), schutz = teil('offroad_unterfahrschutz', 'technik', 'edelstahl', '#40464b'),
+      buegel = teil('offroad_buegel', 'technik', 'edelstahl', '#3a4248'), dachtraeger = teil('offroad_dachtraeger', 'aero', 'edelstahl', '#30383e'),
+      zusatzlicht = teil('offroad_zusatzlicht', 'licht', 'klavier', '#dae7ed');
+    const dachY = Math.max(...FORM.dach.map(p => p[1])), spur = Math.max(.78, breite(.4) + .12), frontY = Math.max(.32, bodenY(1.85) + .16), heckY = Math.max(.30, bodenY(-1.9) + .14);
+    for (const s of [-1, 1]) {
+      rohr(buegel, [[2.28, frontY, s * spur], [2.38, frontY + .12, s * spur], [2.38, frontY + .42, s * (spur - .12)], [2.28, frontY + .52, s * (spur - .2)]], .045, 10);
+      rohr(buegel, [[-2.27, heckY, s * spur], [-2.38, heckY + .1, s * spur], [-2.38, heckY + .34, s * (spur - .12)]], .04, 10);
+      rohr(buegel, [[-1.42, bodenY(-1.42) + .07, s * (spur + .03)], [-.48, bodenY(-.48) + .07, s * (spur + .03)], [.52, bodenY(.52) + .07, s * (spur + .03)], [1.30, bodenY(1.30) + .07, s * (spur + .03)]], .04, 10);
+      for (let i = 0; i < ACHSEN.length; i++) { const x = ACHSEN[i], zm = i ? .84 : .82, z = s * (zm - .16), y0 = RADIUS + .04, y1 = RADIUS + .39;
+        stab(fahrwerk, [x + (i ? .02 : -.02), y0, z], [x, y1, z], .026, 10);
+        rohr(fahrwerk, reihe(48, q => { const a = q * 6.2832 * 6, r = .044; return [x + r * Math.cos(a), y0 + (y1 - y0) * q, z + r * Math.sin(a)]; }), .008, 6);
+        rohr(fahrwerk, [[x - .27, y0 + .02, s * .55], [x, y0 + .10, s * (zm - .12)], [x + .24, y0 + .02, s * .55]], .025, 8);
+      }
+      if (!FORM.offen) {
+        rohr(dachtraeger, [[-1.68, dachY + .07, s * .72], [-1.25, dachY + .07, s * .78], [-.3, dachY + .07, s * .78], [.22, dachY + .07, s * .70]], .025, 8);
+        for (const x of [-1.45, -.75, -.05, .18]) stab(dachtraeger, [x, dachY + .035, s * .72], [x, dachY + .10, s * .72], .022, 8);
+      }
+      rohr(buegel, [[1.45, schulter(1.45) + .06, s * (breite(1.45) + .06)], [1.18, schulter(1.18) + .11, s * (breite(1.18) + .08)], [.92, dachY - .08, s * .79], [.86, dachY + .19, s * .79], [.68, dachY + .19, s * .79]], .035, 8);
+    }
+    quader(schutz, [.02, Math.max(.12, bodenY(.02) - .025), 0], [2.15, .055, 1.34]);
+    rohr(buegel, [[2.39, frontY + .18, -spur + .14], [2.39, frontY + .18, spur - .14]], .035, 10);
+    rohr(buegel, [[-2.39, heckY + .13, -spur + .12], [-2.39, heckY + .13, spur - .12]], .032, 10);
+    quader(buegel, [2.405, frontY + .20, 0], [.075, .14, .26]);
+    for (const s of [-1, 1]) { ellipsoid(zusatzlicht, [2.34, frontY + .47, s * .43], [.045, .045, .045], 12); ellipsoid(zusatzlicht, [2.34, frontY + .47, s * .62], [.045, .045, .045], 12); }
+    quader(zusatzlicht, [.30, dachY + .15, 0], [.08, .045, 1.18]);
+    for (let i = -2; i <= 2; i++) ellipsoid(zusatzlicht, [.35, dachY + .15, i * .22], [.035, .035, .07], 12);
+  }
   const ab=teil('abgas','technik','titan','#8a7f74'); for(const z of [-.13,.13]){ drehkoerper2(ab,[-2.29,vy(-2.29,.36),z]); }
   function drehkoerper2(t,c){ stab(t,[c[0]+.35,c[1],c[2]],c,.065,24); const k=teile.find(q=>q.id==='einlass'); if(!A.antrieb.elektro)stab(k,[c[0],c[1],c[2]],[c[0]-.004,c[1],c[2]],.05,24); }
   /* Innenraum */
@@ -2691,14 +2738,16 @@ const SPIELWELT = (() => {
         W._leitplankenAenderungen.add(Math.floor((a.x + b.x) / 2 / GROESSE) + ',' + Math.floor((a.z + b.z) / 2 / GROESSE)); }
     };
     W.objekte = (cx, cz) => { const key = cx + ',' + cz; let l = merk.get(key); if (l) return l; l = [];
-      for (let i = 0; i < 38; i++) { const x = (cx + zufall(cx, cz, i * 3)) * GROESSE, z = (cz + zufall(cx, cz, i * 3 + 1)) * GROESSE, w = zufall(cx, cz, i * 3 + 2);
+      const anzahl = W.thema === 'dschungel' ? 56 : W.thema === 'wueste' ? 44 : 46;
+      for (let i = 0; i < anzahl; i++) { const x = (cx + zufall(cx, cz, i * 3)) * GROESSE, z = (cz + zufall(cx, cz, i * 3 + 1)) * GROESSE, w = zufall(cx, cz, i * 3 + 2);
         if (fbm(x / 170 + 71, z / 170) < (W.thema === 'wueste' ? .9 : .62 - .22 * W.wald)) continue;
         if (W.eissee && Math.hypot(x - W.eissee.x, z - W.eissee.z) < W.eissee.radius) continue;
         const r = W.strasse(x, z), frei = r.breite / 2 + (W.geschlossen ? W.auslauf + 4 : 5.5) + (W.thema === 'stadt' ? 13 : 0); if (r.abstand < frei) continue;
         if (W.boxen && r.q > -2 && r.q < W.boxen.hb + 30 && W.boxen.naehe(r.s)) continue;
         const y = W.hoehe(x, z, r); if (y < W.WASSER + 3) continue;
-        const art = W.thema === 'stadt' ? 'haus' : W.thema === 'wueste' ? (w < .78 ? 'fels' : 'laub') : W.thema === 'dschungel' ? (w < .9 ? 'laub' : 'fels') : w < .52 ? 'tanne' : w < .93 ? 'laub' : 'fels', gr = W.thema === 'stadt' ? 1 + zufall(cz, cx, i) * .8 : .75 + zufall(cz, cx, i) * .75;
-        l.push({ x, y, z, art, gr, dreh: zufall(i, cx, cz) * 6.28, r: art === 'haus' ? 6.5 * gr : art === 'fels' ? .9 * gr : .32 * gr }); }
+        const art = W.thema === 'stadt' ? 'haus' : W.thema === 'wueste' ? (w < .66 ? 'fels' : w < .91 ? 'strauch' : 'laub') : W.thema === 'dschungel' ? (w < .16 ? 'fels' : w < .60 ? 'laub' : w < .87 ? 'strauch' : 'tanne') : w < .43 ? 'tanne' : w < .82 ? 'laub' : w < .93 ? 'strauch' : 'fels',
+          gr = W.thema === 'stadt' ? 1 + zufall(cz, cx, i) * .8 : art === 'strauch' ? .65 + zufall(cz, cx, i) * .65 : .75 + zufall(cz, cx, i) * .75;
+        l.push({ x, y, z, art, gr, dreh: zufall(i, cx, cz) * 6.28, r: art === 'haus' ? 6.5 * gr : art === 'fels' ? .9 * gr : art === 'strauch' ? .9 * gr : .32 * gr }); }
       merk.set(key, l); if (merk.size > 600) merk.delete(merk.keys().next().value); return l; };
     W.hindernisse = (x, z, weite = 4) => { const aus = [], c = GROESSE; for (let i = Math.floor((x - weite) / c); i <= Math.floor((x + weite) / c); i++) for (let j = Math.floor((z - weite) / c); j <= Math.floor((z + weite) / c); j++) for (const o of W.objekte(i, j)) if (Math.hypot(o.x - x, o.z - z) < weite + o.r) aus.push(o); return aus; };
     return W;
@@ -2730,7 +2779,7 @@ const GELAENDE = (() => {
 
   /* ---------- Vorlagen für Bäume und Felsen (Einheitsgröße) ---------- */
   function vorlagen(welt) {
-    const S = W_(), liste = { tanne: [], laub: [], fels: [] };
+    const S = W_(), liste = { tanne: [], laub: [], fels: [], strauch: [] };
     for (let v = 0; v < 4; v++) {
       const z = i => S.zufall(v, i, 99);
       /* Nadelbaum: Stamm und gestufte, ausgefranste Kronen */
@@ -2750,6 +2799,11 @@ const GELAENDE = (() => {
       const laub = welt?.thema === 'dschungel' ? [.055 + .08 * z(3), .20 + .09 * z(4), .035 + .025 * z(8)] : [.045 + .08 * z(3), .105 + .05 * z(4), .022];
       kugel([0, 4.3, 0], 2.0, laub, v * 13 + 1); kugel([1.1 * (z(5) - .2), 3.5, 1.0 * (z(6) - .2)], 1.35, laub, v * 13 + 2); kugel([-1.0 * z(7), 3.8, -1.1 * z(8)], 1.25, laub, v * 13 + 3);
       liste.laub.push(u);
+      const busch = [], B = (p, n, c, m) => busch.push([p, n, c, m]), bushFarbe = welt?.thema === 'dschungel' ? [.055 + .035 * z(5), .24 + .12 * z(6), .035 + .025 * z(7)] : welt?.thema === 'wueste' ? [.31 + .07 * z(4), .25 + .055 * z(5), .095 + .025 * z(6)] : [.035 + .025 * z(5), .16 + .07 * z(6), .03 + .02 * z(7)];
+      for (let k = 0; k < 4; k++) { const c = [(z(40 + k) - .5) * .75, .28 + z(50 + k) * .18, (z(60 + k) - .5) * .75], r = [.42 + z(70 + k) * .24, .38 + z(80 + k) * .22, .42 + z(90 + k) * .22], A = 8, D = 5,
+          p = (i, j) => { const a = i / A * 6.2832, b = j / D * Math.PI - Math.PI / 2, n = norm([Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)]); return [[c[0] + r[0] * n[0], c[1] + r[1] * n[1], c[2] + r[2] * n[2]], n]; };
+        for (let i = 0; i < A; i++) for (let j = 0; j < D; j++) for (const q of [[[i,j],[i+1,j],[i+1,j+1]],[[i,j],[i+1,j+1],[i,j+1]]]) { const e = q.map(([x, y]) => p(x, y)), shade = .72 + .52 * z(100 + k * 20 + i * 5 + j); for (const [vtx, n] of e) B(vtx, n, bushFarbe.map(x => x * shade), 3); } }
+      liste.strauch.push(busch);
       const f = [], F = (p, n, c, m) => f.push([p, n, c, m]), A = 7, p = (i, j) => { const a = i / A * 6.2832, b = j / 4 * Math.PI / 1.6, k = .7 + .6 * S.zufall(v + 31, i % A, j); return j === 4 ? [0, .95, 0] : [Math.cos(b) * Math.cos(a) * 1.15 * k, Math.sin(b) * .95 * k - .15, Math.cos(b) * Math.sin(a) * k]; };
       for (let i = 0; i < A; i++) for (let j = 0; j < 4; j++) for (const q of [[[i,j],[i+1,j+1],[i+1,j]],[[i,j],[i,j+1],[i+1,j+1]]]) { const e = q.map(([x, y]) => p(x, y)), n = norm(kreuz(sub(e[1], e[0]), sub(e[2], e[0]))); for (const x of e) F(x, n[1] < 0 ? [-n[0], -n[1], -n[2]] : n, [.12, .115, .105], 4); }
       liste.fels.push(f);
