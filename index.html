@@ -4212,7 +4212,7 @@ const SPIEL = (() => {
         start = multiplayerCountdownEndsAt ? Math.max(0, (multiplayerCountdownEndsAt - Date.now()) / 1000) : 0;
         angehalten = true;
       };
-      window.R1Multiplayer.releaseCountdown = () => { angehalten = false; };
+      window.R1Multiplayer.releaseCountdown = () => { angehalten = false; eingabe.clear(); vorher = performance.now(); if (ton) ton.laut(wahl.ton); gl3d.focus(); };
     }
     const tore = zeitfahren ? [welt.L / 3, welt.L * 2 / 3] : [];
     /* Richtzeit aus einem Punktmassenmodell mit den Fahrzeugdaten */
@@ -4532,7 +4532,7 @@ const SPIEL = (() => {
     addEventListener('keydown', taste); addEventListener('keyup', taste);
     const weg = () => { eingabe.clear(); if (document.hidden) pause(true); }; addEventListener('blur', weg); document.addEventListener('visibilitychange', weg);
     let ziehen = null; gl3d.onpointerdown = e => { ziehen = [e.clientX, e.clientY]; try { gl3d.setPointerCapture(e.pointerId); } catch (x) {} }; gl3d.onpointermove = e => { if (!ziehen) return; blick.w = klemme(blick.w + (e.clientX - ziehen[0]) * .005, -2.6, 2.6); blick.h = klemme(blick.h - (e.clientY - ziehen[1]) * .004, -.6, .7); ziehen = [e.clientX, e.clientY]; }; gl3d.onpointerup = gl3d.onpointercancel = () => ziehen = null;
-    function pause(an) { if (tot) return; angehalten = an; tafel.hidden = !an; eingabe.clear(); if (ton) ton.laut(!an && wahl.ton);
+    function pause(an) { if (tot) return; angehalten = an; if (window.R1Multiplayer?.setPaused) window.R1Multiplayer.setPaused(an); tafel.hidden = !an; eingabe.clear(); if (ton) ton.laut(!an && wahl.ton);
       if (an) { const box = el('div', { class: 'smenue' }, el('h2', {}, S.pause)); einstellungen(box, true);
         box.append(el('div', { class: 'reihe' }, knopf('s-weiter', S.weiter, () => pause(false)), zeitfahren ? knopf('s-pneu', S.neustart, () => { neustart(); pause(false); }) : '', knopf('s-menue', S.menue, () => menue())), tasten()); tafel.replaceChildren(box); box.querySelector('#s-weiter').focus();
       } else { vorher = performance.now(); gl3d.focus(); } }
