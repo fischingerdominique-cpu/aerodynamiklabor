@@ -75,6 +75,25 @@ const randomId = (bytes = 9) => crypto.randomBytes(bytes).toString("base64url");
 const makeCode = () => crypto.randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
 const cleanName = (value) => String(value || "Fahrer").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 20) || "Fahrer";
 const cleanProfileId = (value) => /^[a-zA-Z0-9_-]{12,64}$/.test(String(value || "")) ? String(value) : randomId();
+
+function chatSensitiveReason(value) {
+  const text = String(value || "");
+  const compact = text.replace(/[\s().-]/g, "");
+  const checks = [
+    [/[\w.+-]+@[\w.-]+\.[A-Z]{2,}/i, "E-Mail-Adressen sind im Lobby-Chat nicht erlaubt."],
+    [/(?:\+|00)?(?:\d[\s()./-]*){9,15}/, "Telefonnummern sind im Lobby-Chat nicht erlaubt."],
+    [/(?:https?:\/\/|www\.)\S+/i, "Links sind im Lobby-Chat nicht erlaubt."],
+    [/\b(passwort|password|kennwort|login|zugangsdaten|api[- ]?key|secret|token)\b\s*[:=]?/i, "Zugangsdaten oder Passwörter dürfen nicht geteilt werden."],
+    [/\b(iban|bic|kreditkarte|kreditkartennummer|kontonummer|cvv|cvc|pin)\b/i, "Bank- und Kreditkartendaten dürfen nicht geteilt werden."],
+    [/\b(wohnhaft|meine adresse|straße|strasse|plz|postleitzahl|hausnummer|wohne in)\b/i, "Persönliche Adressen dürfen nicht geteilt werden."],
+    [/\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b/i, "Bankdaten dürfen nicht geteilt werden."],
+    [/\b[\p{L}.-]*(?:straße|strasse|weg|allee|platz|gasse)\s+\d+[a-z]?\b/iu, "Persönliche Adressen dürfen nicht geteilt werden."]
+  ];
+  for (const [pattern, reason] of checks) if (pattern.test(text)) return reason;
+  if (/^\d{13,19}$/.test(compact)) return "Lange Nummernfolgen wie Karten- oder Kontonummern dürfen nicht geteilt werden.";
+  return "";
+}
+
 const cleanConfig = (input = {}, fallbackMode = "free") => {
   const mode = input.mode === "race" ? "race" : input.mode === "free" ? "free" : fallbackMode;
   const fallbackMap = mode === "race" ? "waldring" : "offen";
@@ -331,6 +350,8 @@ io.on("connection", (socket) => {
     if (now - (socket.data.lastChatAt || 0) < 700) return ack({ ok: false, error: "Bitte kurz warten, bevor du erneut schreibst." });
     const text = String(input.text || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 240);
     if (!text) return ack({ ok: false, error: "Deine Nachricht ist leer." });
+    const blockedReason = chatSensitiveReason(text);
+    if (blockedReason) return ack({ ok: false, error: blockedReason + " Bitte entferne diese Angaben und versuche es erneut." });
     socket.data.lastChatAt = now;
     const message = { id: randomId(6), playerId: socket.id, name: player.name, text, sentAt: now };
     room.chatMessages.push(message);
