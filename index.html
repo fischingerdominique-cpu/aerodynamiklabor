@@ -4200,7 +4200,6 @@ const SPIEL = (() => {
     let wischPhase = 0, wischStellung = 0, wischWinkel = null, tropfen = [], spuren = new Float32Array(900 * 42), spurN = 0, spurAlt = [null, null], teilchen = [], meldungUhr = 0, strecke = 0;
     const eingabe = new Set(), ein = { gas: 0, bremse: 0, lenk: 0, handbremse: false, hoch: false, runter: false };
     const sage = (text, dauer = 2.4) => { meldung.textContent = text; meldungUhr = dauer; };
-    if (window.R1Multiplayer?.isMultiplayer) sage("Warte auf andere Spieler …", 999);
     const erfolgMeldung = liste => { if (liste.length) sage(liste.map(e => T.karr.erfolgeNeu.replace('{n}', T.karr.erfolge[e.id][0]).replace('{p}', e.preis.toLocaleString('de-DE'))).join(' · '), 5); };
     let rundeSchaden0 = 0;
     /* ----- Zeitfahren ----- */
@@ -4718,6 +4717,7 @@ const SPIEL = (() => {
       ende() { tot = true; cancelAnimationFrame(rahmen); removeEventListener('keydown', taste); removeEventListener('keyup', taste); removeEventListener('blur', weg); document.removeEventListener('visibilitychange', weg); if (ton) ton.ende(); G.ende(); } };
     for (let i = 0; i < 30 && G.pflege(f.x, f.z, 60); i++) if (i > 18) break;
     if (zeitfahren) neustart(); else sage(S.freiStart, 4);
+    if (window.R1Multiplayer?.isMultiplayer) sage("Warte auf andere Spieler …", 999);
     gl3d.focus(); rahmen = requestAnimationFrame(bild);
     return lauf2;
   }
