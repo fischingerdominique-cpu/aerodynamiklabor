@@ -4258,7 +4258,7 @@ const SPIEL = (() => {
     /* ----- Gegner und Rennen ----- */
     const rennen = zeitfahren && wahl.rennen !== 'zeit' ? +wahl.rennen : 0, nGegner = zeitfahren ? +wahl.gegner : 0;
     const GEGNERFARBEN = [[.82, .1, .08], [.95, .76, .08], [.12, .38, .88], [.93, .93, .9], [.14, .68, .3]], gegnerKw = {};
-    let gegnerFeld = null, rennZeit = 0, ergebnis = null, meineRunden = [];
+    let gegnerFeld = null, rennZeit = 0, ergebnis = null, meineRunden = [], mpRaceElapsed = 0, mpRaceLastSent = 0, mpRaceFinished = false, mpRaceResultsShown = false;
     const spielerSlot = () => wahl.platz === 'vorn' ? 0 : nGegner;
     const slotLage = j => { const q = j % 2 ? 2 : -2, p = welt.punkt(welt.L - 9 - 8 * j, q); return { x: p.x, z: p.z, psi: p.psi, weg: welt.L - 9 - 8 * j, q }; };
     function gegnerNeu() {
@@ -4313,8 +4313,39 @@ const SPIEL = (() => {
         const zb = box.lastElementChild; if (zb) zb.append(knopf('s-zukarriere', K.weiter, () => karriereMenue())); }
       tafel.replaceChildren(box); tafel.hidden = false; if (ton) ton.laut(false);
     }
-    /* Live-Tafel: Reihenfolge, Abstand zum Führenden (aus Wegdifferenz und Tempo geschätzt), Reifen, Box */
+    /* Live-Tafel: lokale Gegner oder serverseitig synchronisierte Multiplayer-Platzierung */
+    function multiplayerRennenEnde(players) {
+      if (mpRaceResultsShown) return;
+      mpRaceResultsShown = true;
+      const kopf = el('tr', {}, el('th', {}, 'Platz'), el('th', {}, 'Fahrer'), el('th', {}, 'Rennzeit'));
+      const reihen = players.map((p, i) => el('tr', { class: i === 0 ? 'p1' : '' },
+        el('td', {}, String(i + 1)),
+        el('td', {}, el('span', { class: 'farbchip', style: 'background:' + (p.color || '#1f6f8b') }), p.name || 'Fahrer'),
+        el('td', {}, zeitText(p.race?.totalTime || 0))));
+      const box = el('div', { class: 'smenue', id: 's-ergebnis' }, el('h2', {}, 'Rennen beendet'),
+        el('div', { class: 'rollen' }, el('table', { class: 'rangtafel' }, el('thead', {}, kopf), el('tbody', {}, ...reihen))),
+        el('p', { class: 'leise' }, 'Alle Fahrer haben das Ziel erreicht.'));
+      tafel.replaceChildren(box); tafel.hidden = false;
+      if (ton) ton.laut(false);
+    }
     function ranglisteBauen() {
+      if (window.R1Multiplayer?.isMultiplayer && rennen) {
+        const players = window.R1Multiplayer.getRaceStandings?.() || [];
+        if (!players.length) { tafelLive.hidden = true; return; }
+        tafelLive.hidden = false; tafelLive.style.top = (info.offsetTop + info.offsetHeight + 8) + 'px';
+        const ownId = window.R1Multiplayer.getLocalPlayerId?.();
+        tafelLive.replaceChildren(...players.map((p, i) => {
+          const race = p.race || {};
+          const label = race.finished ? 'ZIEL' : 'Runde ' + Math.min(rennen, (race.lap || 0) + 1) + '/' + rennen + ' · ' + Math.round((race.progress || 0) * 100) + '%';
+          return el('div', { class: 'rang' + (p.id === ownId ? ' ich' : '') },
+            el('b', {}, String(i + 1)),
+            el('i', { style: 'background:' + (p.color || '#1f6f8b') }),
+            el('span', { class: 'rname' }, p.name || 'Fahrer'),
+            el('span', { class: 'rgap' }, label));
+        }));
+        if (players.every(p => p.race?.finished)) multiplayerRennenEnde(players);
+        return;
+      }
       if (!gegnerFeld) { tafelLive.hidden = true; return; } tafelLive.hidden = false; tafelLive.style.top = (info.offsetTop + info.offsetHeight + 8) + 'px';
       const mein = fortschritt(), zeilen = gegnerFeld.autos.map(a => ({ name: a.name, farbe: a.farbe, weg: a.weg, v: a.v, reifen: a.reifen, box: a.pit && a.pit.ph !== 'aus', fertig: a.fertig, stopps: a.stopps }));
       zeilen.push({ name: S.du, farbe: null, weg: mein, v: Math.hypot(f.vx, f.vy), reifen: zu.reifen, box: !!zu.box || inBoxLane(), fertig: rennen && runde >= rennen, ich: true, stopps: boxStopps });
@@ -4514,6 +4545,7 @@ const SPIEL = (() => {
       const r = welt.strasse(f.x, f.z), s = r.s, L = welt.L, vorwaerts = ((s - sVor + L * 1.5) % L) - L / 2;
       if (start > 0) { sVor = s; return; }
       rundeZeit += dt;
+      if (window.R1Multiplayer?.isMultiplayer && rennen && !mpRaceFinished) mpRaceElapsed += dt;
       if (!aufnahme.length || rundeZeit - aufnahme[aufnahme.length - 1][0] >= .1) { const ss = !rundeGueltig ? 0 : s; aufnahme.push([+rundeZeit.toFixed(2), +f.x.toFixed(2), +f.y.toFixed(2), +f.z.toFixed(2), +f.psi.toFixed(3), +ss.toFixed(1)]); }
       /* Startlinie liegt kurz vor dem Startplatz: erstes Überfahren zählt zur ersten Runde */
       if (sVor > L - 30 && s < 30 && vorwaerts > 0) {
@@ -4526,6 +4558,13 @@ const SPIEL = (() => {
         else sage(S.torFehlt);
       }
       if (tor < tore.length && vorwaerts > 0 && sVor < tore[tor] && s >= tore[tor] && s - sVor < 60) { const b = bestBei(tore[tor]); sage(S.sektor + ' ' + (tor + 1) + ': ' + zeitText(rundeZeit) + (b === null ? '' : ' (' + (rundeZeit > b ? '+' : '−') + Math.abs(rundeZeit - b).toFixed(2).replace('.', ',') + ' s)'), 2.2); tor++; if (ton) ton.piep(990); }
+      if (window.R1Multiplayer?.isMultiplayer && rennen) {
+        if (runde >= rennen && !mpRaceFinished) { mpRaceFinished = true; angehalten = true; eingabe.clear(); sage("ZIEL ERREICHT – warte auf andere Fahrer …", 999); }
+        if (mpRaceFinished || mpRaceElapsed - mpRaceLastSent >= .12) {
+          mpRaceLastSent = mpRaceElapsed;
+          window.R1Multiplayer.sendRaceProgress?.({ lap: runde, progress: s / L, lapTime: rundeZeit, totalTime: mpRaceElapsed, finished: mpRaceFinished });
+        }
+      }
       sVor = s;
     }
     /* ----- Aktive Aero ----- */
