@@ -53,7 +53,7 @@ function publicRoom(room) {
   return {
     id: room.id, name: room.name, mode: room.mode, map: room.map,
     laps: room.laps, countdownSeconds: room.countdownSeconds,
-    countdownEndsAt: room.countdownEndsAt, started: room.started,
+    countdownEndsAt: room.countdownEndsAt, preparing: room.preparing, started: room.started,
     visibility: room.visibility, playerCount: room.players.size,
     maxPlayers: room.maxPlayers, hostId: room.hostId
   };
@@ -68,6 +68,25 @@ function publishRoomState(room) {
     room: publicRoom(room),
     players: [...room.players.values()].map(publicPlayer)
   });
+}
+function maybeBeginCountdown(room) {
+  if (!room.preparing || room.readyPlayers.size < room.players.size || room.players.size === 0) return;
+  room.preparing = false;
+  room.countdownActive = true;
+  const endsAt = Date.now() + room.countdownSeconds * 1000;
+  room.countdownEndsAt = endsAt;
+  io.to(room.id).emit("room:countdown", { endsAt, seconds: room.countdownSeconds, config: publicRoom(room) });
+  publishRoomState(room);
+  room.countdownTimer = setTimeout(() => {
+    if (rooms.get(room.id) !== room || !room.countdownActive || room.countdownEndsAt !== endsAt) return;
+    room.countdownActive = false;
+    room.countdownEndsAt = null;
+    room.countdownTimer = null;
+    room.started = true;
+    io.to(room.id).emit("room:started", { config: publicRoom(room), startedAt: Date.now() });
+    publishRoomState(room);
+    publishRooms();
+  }, room.countdownSeconds * 1000);
 }
 function cancelCountdown(room, reason = "Der Countdown wurde abgebrochen.") {
   if (room.countdownTimer) clearTimeout(room.countdownTimer);
@@ -89,12 +108,14 @@ function leaveRoom(socket) {
   const wasHost = room.hostId === socket.id;
   room.players.delete(socket.id);
   if (room.countdownActive) cancelCountdown(room, "Ein Spieler hat die Lobby verlassen. Der Host kann erneut starten.");
+  if (room.preparing) room.readyPlayers.delete(socket.id);
   io.to(room.id).emit("player:left", { playerId: socket.id });
   if (room.players.size === 0) {
     if (room.countdownTimer) clearTimeout(room.countdownTimer);
     rooms.delete(room.id);
   } else {
     if (wasHost) room.hostId = room.players.keys().next().value;
+    if (room.preparing) maybeBeginCountdown(room);
     publishRoomState(room);
   }
   publishRooms();
@@ -117,7 +138,7 @@ io.on("connection", (socket) => {
       ...config, visibility,
       maxPlayers: Math.min(MAX_PLAYERS, Math.max(2, Number(input.maxPlayers) || MAX_PLAYERS)),
       hostId: socket.id, players: new Map(),
-      countdownTimer: null, countdownEndsAt: null, countdownActive: false, started: false
+      countdownTimer: null, countdownEndsAt: null, countdownActive: false, preparing: false, readyPlayers: new Set(), started: false
     };
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
@@ -140,7 +161,7 @@ io.on("connection", (socket) => {
     if (!room || (room.visibility === "private" && room.code !== code)) {
       return ack({ ok: false, error: "Lobby nicht gefunden oder Einladungscode falsch." });
     }
-    if (room.countdownActive || room.started) return ack({ ok: false, error: "Das Spiel wird bereits gestartet." });
+    if (room.preparing || room.countdownActive || room.started) return ack({ ok: false, error: "Das Spiel wird bereits gestartet." });
     if (room.players.size >= room.maxPlayers) return ack({ ok: false, error: "Diese Lobby ist voll." });
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
@@ -160,12 +181,32 @@ io.on("connection", (socket) => {
     const room = player && rooms.get(player.roomId);
     if (!room) return ack({ ok: false, error: "Du bist in keiner Lobby." });
     if (room.hostId !== socket.id) return ack({ ok: false, error: "Nur der Host darf die Lobby-Einstellungen ändern." });
-    if (room.countdownActive || room.started) return ack({ ok: false, error: "Während des Starts sind Änderungen gesperrt." });
+    if (room.preparing || room.countdownActive || room.started) return ack({ ok: false, error: "Während des Starts sind Änderungen gesperrt." });
     const config = cleanConfig(input, room.mode);
     Object.assign(room, config);
     ack({ ok: true, room: publicRoom(room) });
     publishRoomState(room);
     publishRooms();
+  });
+
+  socket.on("player:update-vehicle", (input = {}, ack = () => {}) => {
+    const player = socket.data.player;
+    const room = player && rooms.get(player.roomId);
+    if (!room) return ack({ ok: false, error: "Du bist in keiner Lobby." });
+    if (room.preparing || room.countdownActive || room.started) return ack({ ok: false, error: "Die Fahrzeugauswahl ist bereits gesperrt." });
+    player.vehicle = cleanVehicle(input.vehicle);
+    player.color = cleanColor(input.color);
+    ack({ ok: true, player: publicPlayer(player) });
+    publishRoomState(room);
+  });
+
+  socket.on("room:ready", (_input = {}, ack = () => {}) => {
+    const player = socket.data.player;
+    const room = player && rooms.get(player.roomId);
+    if (!room || !room.preparing) return ack({ ok: false, error: "Es läuft keine Spielvorbereitung." });
+    room.readyPlayers.add(socket.id);
+    ack({ ok: true });
+    maybeBeginCountdown(room);
   });
 
   socket.on("room:start", (_input = {}, ack = () => {}) => {
@@ -174,23 +215,12 @@ io.on("connection", (socket) => {
     if (!room) return ack({ ok: false, error: "Du bist in keiner Lobby." });
     if (room.hostId !== socket.id) return ack({ ok: false, error: "Nur der Host kann das Spiel starten." });
     if (room.players.size < 1) return ack({ ok: false, error: "Die Lobby ist leer." });
-    if (room.countdownActive || room.started) return ack({ ok: false, error: "Der Start wurde bereits ausgelöst." });
-    const endsAt = Date.now() + room.countdownSeconds * 1000;
-    room.countdownActive = true;
-    room.countdownEndsAt = endsAt;
-    io.to(room.id).emit("room:countdown", { endsAt, seconds: room.countdownSeconds, config: publicRoom(room) });
+    if (room.preparing || room.countdownActive || room.started) return ack({ ok: false, error: "Der Start wurde bereits ausgelöst." });
+    room.preparing = true;
+    room.readyPlayers.clear();
+    io.to(room.id).emit("room:preparing", { config: publicRoom(room) });
     publishRoomState(room);
-    ack({ ok: true, endsAt });
-    room.countdownTimer = setTimeout(() => {
-      if (rooms.get(room.id) !== room || !room.countdownActive || room.countdownEndsAt !== endsAt) return;
-      room.countdownActive = false;
-      room.countdownEndsAt = null;
-      room.countdownTimer = null;
-      room.started = true;
-      io.to(room.id).emit("room:started", { config: publicRoom(room), startedAt: Date.now() });
-      publishRoomState(room);
-      publishRooms();
-    }, room.countdownSeconds * 1000);
+    ack({ ok: true });
   });
 
   socket.on("room:leave", () => leaveRoom(socket));
