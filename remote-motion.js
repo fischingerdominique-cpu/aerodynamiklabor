@@ -35,6 +35,8 @@ export function sampleSnapshots(snapshots, renderAt) {
     y: from.y + (to.y - from.y) * t,
     z: from.z + (to.z - from.z) * t,
     yaw: from.yaw + wrapAngle(to.yaw - from.yaw) * t,
-    speed: from.speed + (to.speed - from.speed) * t
+    speed: from.speed + (to.speed - from.speed) * t,
+    rpm: (from.rpm ?? 900) + ((to.rpm ?? 900) - (from.rpm ?? 900)) * t,
+    throttle: (from.throttle ?? 0) + ((to.throttle ?? 0) - (from.throttle ?? 0)) * t
   };
 }

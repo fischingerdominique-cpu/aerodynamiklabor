@@ -53,11 +53,15 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
     if (!id || id === socket?.id || !state) return;
     const fields = ["x", "y", "z", "yaw", "speed"];
     if (!fields.every(key => Number.isFinite(state[key]))) return;
+    if (state.rpm != null && (!Number.isFinite(state.rpm) || state.rpm < 0 || state.rpm > 20000)) return;
+    if (state.throttle != null && (!Number.isFinite(state.throttle) || state.throttle < 0 || state.throttle > 1)) return;
     const player = upsertPlayer({ id });
     if (!player) return;
     const snapshot = {
       x: state.x, y: state.y, z: state.z,
-      yaw: state.yaw, speed: Math.max(0, state.speed)
+      yaw: state.yaw, speed: Math.max(0, state.speed),
+      rpm: state.rpm == null ? 900 : state.rpm,
+      throttle: state.throttle == null ? 0 : state.throttle
     };
     appendSnapshot(player, snapshot, performance.now());
   }
@@ -98,9 +102,13 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
       player.lastFrame = now;
       player.wheel = (player.wheel + a.speed * elapsed / 1000 / .34) % (Math.PI * 2);
       cars.push({
+        id,
         x: a.x, y: a.y, z: a.z, psi: a.yaw,
         ...motion, speed: a.speed,
+        rpm: a.rpm ?? 900, throttle: a.throttle ?? 0,
         mass: catalog.details?.[player.vehicle]?.mass || 1400,
+        electric: catalog.details?.[player.vehicle]?.engine === "Elektro",
+        paused: player.paused,
         dreh: player.wheel, lenk: 0,
         vehicle: player.vehicle,
         farbe: [1,3,5].map(i => parseInt(player.color.slice(i,i+2),16)/255)
