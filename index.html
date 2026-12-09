@@ -210,7 +210,7 @@ Object.assign(SPRACHEN.de, { tun: {
     namen:{ strasse:'Straße komfortabel', runde:'Rundstrecke', sprint:'Beschleunigung', spitze:'Höchstgeschwindigkeit', leicht:'Alles leichter' },
     tips:{ strasse:'Weicher, höher, Straßenreifen', runde:'Sportreifen, Keramikbremse, straffes Fahrwerk', sprint:'Starker Lader, Allrad, kurze Übersetzung (nur mit Verbrennungsmotor)', spitze:'Lange Übersetzung, tief, wenig Luftwiderstand im Modell', leicht:'Alle Leichtbauteile an' } },
   felder:{ lader:'Turbolader', kraftstoff:'Kraftstoff', getriebe:'Getriebesteuerung', bauart:'Motorbauart (Zylinder)', motor:'Motorkonzept', ladedruck:'Ladedruck', kennfeld:'Motorkennfeld', abgas:'Abgasanlage', drehzahl:'Drehzahlgrenze', achse:'Achsübersetzung', antrieb:'Antrieb', feder:'Federsteifigkeit', stabi:'Stabilisatoren', hoehe:'Fahrzeughöhe', sperre:'Differenzialsperre', druck:'Reifendruck', sturz:'Sturz (Betrag)', bremsbalance:'Bremsbalance', reifen:'Reifentyp', bremse:'Bremsscheiben' },
-  werte:{ lader:{ klein:'Kleiner Lader (früh, weniger Spitze)', serie:'Serie', gross:'Großer Lader (Spitze, träger, +10 kg)' }, kraftstoff:{ normal:'Superbenzin', e85:'E85 (+4 % Drehmoment)', rennen:'Rennbenzin (+6 % Drehmoment)' }, getriebe:{ serie:'Serie (0,12 s Schaltzeit)', sport:'Sport (0,08 s)', dct:'Doppelkupplung (0,04 s, +25 kg)' }, motor:{ elektro:'Elektromotor', sauger:'Saugmotor', turbo:'Turboaufladung', kompressor:'Kompressor' }, kennfeld:{ serie:'Serie', sport:'Sport' }, abgas:{ serie:'Serie', sport:'Sportanlage (−8 kg)', xpipe:'X-Rohr-Anlage (−10 kg)', gerade:'Gerades Rohr ohne Dämpfer (−14 kg)' }, bauart:{ r4:'Reihen-Vierzylinder', r6:'Reihen-Sechszylinder', v6:'V6', v8:'V8', v10:'V10', v12:'V12', w12:'W12', w16:'W16', elektro:'Elektro (keine Zylinder)' }, achse:{ kurz:'Kurz', serie:'Serie', lang:'Lang' }, antrieb:{ heck:'Heckantrieb', allrad:'Allradantrieb (+65 kg)' }, reifen:{ strasse:'Straßenreifen', sport:'Sportreifen', semislick:'Semislick', slick:'Slick', winter:'Winterreifen (im Schnee viel Grip, trocken weniger)' }, bremse:{ stahl:'Stahl', keramik:'Carbon-Keramik (−16 kg)' } },
+  werte:{ lader:{ klein:'Kleiner Lader (früh, weniger Spitze)', serie:'Serie', gross:'Großer Lader (Spitze, träger, +10 kg)' }, kraftstoff:{ normal:'Superbenzin', e85:'E85 (+4 % Drehmoment)', rennen:'Rennbenzin (+6 % Drehmoment)' }, getriebe:{ serie:'Serie (0,12 s Schaltzeit)', sport:'Sport (0,08 s)', dct:'Doppelkupplung (0,04 s, +25 kg)' }, motor:{ elektro:'Elektromotor', sauger:'Saugmotor', turbo:'Turboaufladung', kompressor:'Kompressor' }, kennfeld:{ serie:'Serie', sport:'Sport' }, abgas:{ serie:'Serie', sport:'Sportanlage (−8 kg)', xpipe:'X-Rohr-Anlage (−10 kg)', gerade:'Gerades Rohr ohne Dämpfer (−14 kg)' }, bauart:{ r4:'Reihen-Vierzylinder', r6:'Reihen-Sechszylinder', v6:'V6', v8:'V8', v10:'V10', v12:'V12', w12:'W12', w16:'W16', elektro:'Elektro (keine Zylinder)' }, achse:{ kurz:'Kurz', serie:'Serie', lang:'Lang' }, antrieb:{ heck:'Heckantrieb', allrad:'Allradantrieb (+65 kg)' }, reifen:{ strasse:'Straßenreifen', sport:'Sportreifen', semislick:'Semislick', slick:'Slick', winter:'Winterreifen (im Schnee viel Grip, trocken weniger)', allterrain:'All-Terrain-Reifen (mehr Grip auf losem Untergrund)' }, bremse:{ stahl:'Stahl', keramik:'Carbon-Keramik (−16 kg)' } },
   leicht:{ dach:'Carbondach', haube:'Carbonhaube', tueren:'Carbontüren', sitze:'Leichte Schalensitze', interieur:'Carbon-Innenraumteile', raeder:'Carbonfelgen', batterie:'Leichtbaubatterie' },
   fahrwerkText:'Federn, Stabilisatoren und Fahrzeughöhe wirken auf Wankneigung und Schwerpunkt, nicht auf die Aerodynamik. Bauart und Abgasanlage: Hubraum, Gewicht und Reibung wachsen mit der Zylinderzahl, die Rohrformen verschieben das Drehmoment nur leicht (alles Annahmen). Sperre, Reifendruck, Sturz und Bremsbalance sind einfache Modelle mit angenommenen Optima (2,2 bar, 2,5°, 66 % vorn). Dämpfer, Spur und Bremsbeläge sind noch nicht modelliert.',
   reset:'Technik auf Serie', ergebnis:'Auswirkung', groesse:'Größe', serie:'Serie', deine:'Deine Technik', ps:'Leistung', kw:'Leistung in kW', bei:'Höchstleistung bei', nm:'Drehmoment', hubraum:'Hubraum', drehzahl:'Drehzahlgrenze', gewicht:'Fahrzeuggewicht', schwerpunkt:'Schwerpunkthöhe', verhaeltnis:'Leistungsgewicht', vmax:'Höchstgeschwindigkeit', wank:'Wankneigung',
@@ -246,7 +246,7 @@ SPRACHEN.de.renn.live.abstand = 'Abstand zum Vergleich';
 Object.assign(SPRACHEN.de, { spiel: {
   knopf:'▶ Fahren', titel:'Fahren', zurueck:'Zurück zum Labor', einleitung:'Fahre dein Fahrzeug selbst: frei über die offene Karte oder gegen die Zeit auf der Rennstrecke.', start:'Losfahren', laedt:'Welt wird aufgebaut …', fehler:'Das Spiel konnte nicht starten:', sicht:'Fahransicht',
   einstGruppen:{ welt:'Wetter und Tageszeit', rennen:'Rennen und Gegner', fahren:'Fahrverhalten und Fahrhilfen', autopilot:'Autopilot', darstellung:'Grafik und Ton' },
-  modiGruppen:{ freie:'Freie Fahrt', strecken:'Rennstrecken gegen die Uhr', schnell:'Technisch und schnell', landschaft:'Landschaften und Nacht' },
+  modiGruppen:{ freie:'Freie Fahrt', strecken:'Rennstrecken gegen die Uhr', schnell:'Technisch und schnell', landschaft:'Landschaften und Nacht', offroad:'Offroad-Rallyes' },
   modi:{ offen:['Freie Fahrt','Endlose Landstraße durch Hügel, Wälder und Seen. Abseits der Straße darfst du überall hin. Mit Autopilot zum Zurücklehnen.'], waldring:['Zeitfahren: Waldring','2,3 km, flüssig, mit Randsteinen, Tribüne und Flutlicht. Gegen deine beste Runde als Geisterauto.'], bergkurs:['Zeitfahren: Bergkurs','3,2 km mit Kuppen und Senken, schmaler und anspruchsvoller. Gegen die Uhr und dein Geisterauto.'],
     autobahn:['Freie Fahrt: Hochgeschwindigkeitsstrecke','Endlose, breite und sehr gleichmäßige Autobahn mit Kurvenradien von mehreren Kilometern und flachem Gelände. Zum Ausfahren von Höchsttempo und Aero.'],
     speedring:['Hochgeschwindigkeit: Speedring','6,8 km langes Oval aus zwei 1,5-km-Geraden und weiten Kurven. Für Höchsttempo, Abtrieb gegen Luftwiderstand und Reifenbelastung.'],
@@ -259,7 +259,10 @@ Object.assign(SPRACHEN.de, { spiel: {
     hochland:['Langstrecke: Hochland','6,3 km mit starken Höhenunterschieden, schmalerer Fahrbahn und engeren Kurven.'],
     grossring:['Langstrecke: Großer Ring','8,4 km, der längste Kurs: lange Geraden, schnelle Kurven und Spitzen für Aero und Bremsen.'],
     waldsprint:['Technisch: Waldsprint','Kurzer, enger Kurs durch den Wald mit schnellen Richtungswechseln und wenig Auslauf.'],
-    kuestenring:['Landstraße: Küstenring','Kurvenreicher Rundkurs an der Steilküste mit Höhenwechseln und Meerblick.'] },
+    kuestenring:['Landstraße: Küstenring','Kurvenreicher Rundkurs an der Steilküste mit Höhenwechseln und Meerblick.'],
+    eissee:['Eissee-Rallye','Breite Eisbahn über einen gefrorenen See, mit langen Drifts und schmalen Ausfahrten.'],
+    dschungelpfad:['Dschungelpfad','Enge Offroad-Runde durch dichtes Grün mit schnellen Wechseln und wenig Sicht.'],
+    duenenrallye:['Dünenrallye','Weite Sandetappe über Kämme, Senken und schnelle Bögen.'] },
   fahrzeug:'Fahrzeug', farbhinweis:'Lackierung, Bauteile, Flügel und Leistungstuning werden aus dem Labor übernommen.', tageszeit:'Tageszeit', zeiten:{ morgen:['Morgen',6.8], mittag:['Mittag',13], abend:['Abend',17.7], nacht:['Nacht',23.2] }, zeitlauf:'Zeit vergeht (1 Minute = 1 Stunde)', grafik:'Grafikqualität', grafikArten:{ niedrig:'Niedrig (flüssig)', mittel:'Mittel', hoch:'Hoch (starker Rechner)' },
   abs:'Antiblockiersystem', asr:'Traktionskontrolle', esp:'Stabilitätshilfe', automatik:'Automatikgetriebe', ton:'Ton', aero:'Aktive Aero', aeroArten:{ auto:'Automatik', abtrieb:'Maximaler Abtrieb', sparen:'Wenig Widerstand', fest:'Fest (Wert aus dem Labor)' }, aeroFluegel:'Flügel {w}°', aeroSpoiler:'Spoiler {p} %', aeroBremse:'Luftbremse', aeroSparen:'Flügel flach', linie:'Ideallinie', linieArten:{ voll:'Ganze Linie', bremsen:'Nur Bremszonen', aus:'Aus' }, bremshilfe:'Bremshilfe', bremsArten:{ auto:'Bremst mit', hinweis:'Nur Hinweis', aus:'Aus' }, bremsen:'▼ BREMSEN', bremstMit:'▼ Bremshilfe bremst', kurveIn:'Kurve in {m} m · {v} km/h', lenkung:'Lenkung', lenkungArten:{ direkt:'Direkt (mit Lenkhilfe)', real:'Realistischer (ohne Lenkhilfe)' }, bestzeit:'Bestzeit', keineBestzeit:'Noch keine Bestzeit für diese Strecke, dieses Auto und dieses Wetter.',
   rennen:'Rennen', rennenArten:{ zeit:'Zeitfahren (Runden gegen die Uhr)', '3':'Rennen über 3 Runden', '5':'Rennen über 5 Runden', '10':'Rennen über 10 Runden', '20':'Langstrecke über 20 Runden (Boxenstrategie)' }, gegner:'Gegner', gegnerArten:{ '0':'Keine', '1':'1 Gegner', '2':'2 Gegner', '3':'3 Gegner', '4':'4 Gegner', '5':'5 Gegner' }, staerke:'Stärke der Gegner', staerkeArten:{ leicht:'Leicht', mittel:'Mittel', schwer:'Schwer' }, rang:'Platz', platz:'Startplatz', platzArten:{ hinten:'Letzter Platz', vorn:'Pole-Position' }, platzText:'Platz {p} von {n}', du:'Du', imRennen:'noch unterwegs', ergebnisHinweis:'Gegner fahren vereinfacht die Ideallinie mit dem Tempoprofil ihres Fahrzeugs (Punktmassenmodell, Annahmen) und sehen wie dein Auto aus, nur in anderer Farbe. Die Rennzeit schließt den Start aus dem Stand ein.', 
@@ -411,6 +414,12 @@ const AUTOS = {
     f => { f.dach = f.dach.map(([x, y]) => [x, Math.min(1.13, y)]); f.boden = f.boden.map(([x, y]) => [x, Math.max(.09, y - .025)]); });
   ableiten('e9', 's4', 'E9', 'E9 Elektro-Touring', '#397b91', { A: 2.18, cw: .285, ca: .10 }, { elektro: { M: 920, n: 4700 }, hubraum: null, drehmoment: 1, grundmasse: 1980, schwerpunkt: .46, heck: .50, serie: { motor: 'elektro', antrieb: 'allrad', reifen: 'sport', bremse: 'keramik' } },
     f => { f.kab.hinten = -1.78; f.kab.dachVon = -1.05; f.kab.heck = -1.62; f.dach = [[-1.6,1.15],[-1.2,1.36],[-.75,1.43],[-.3,1.45],[0,1.42],[.32,1.32],[.68,1.08],[.95,.88]]; });
+  ableiten('i7', 'e5', 'I7', 'I7 Eisbrecher', '#a8d7e8', { A: 2.55, cw: .355, ca: -.02 }, { elektro: { M: 980, n: 4400 }, grundmasse: 2260, schwerpunkt: .53, radradius: .44, serie: { motor: 'elektro', antrieb: 'allrad', reifen: 'winter' } },
+    f => { f.radius = .44; f.innenDy += .06; f.flDy += .09; f.boden = f.boden.map(([x, y]) => [x, y + .11]); });
+  ableiten('j7', 'h2', 'J7', 'J7 Dschungel-Kletterer', '#477b3a', { A: 2.25, cw: .385, ca: -.03 }, { bauart: 'v6', hubraum: 3498, drehmoment: .86, grundmasse: 1540, schwerpunkt: .52, radradius: .43, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'allterrain' } },
+    f => { f.radius = .43; f.innenDy += .10; f.flDy += .12; f.boden = f.boden.map(([x, y]) => [x, y + .14]); f.breite = f.breite.map(([x, y]) => [x, y + .035]); });
+  ableiten('d7', 'l3', 'D7', 'D7 Dünenbuggy', '#ce8c3d', { A: 1.92, cw: .410, ca: .01 }, { bauart: 'v6', hubraum: 2997, drehmoment: 1.02, grundmasse: 1060, schwerpunkt: .48, heck: .60, radradius: .45, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'allterrain' } },
+    f => { f.radius = .45; f.offen = true; f.boden = f.boden.map(([x, y]) => [x, y + .16]); f.schulter = f.schulter.map(([x, y]) => [x, y + .035]); });
 })();
 /* Gewähltes Fahrzeug; Speicherschlüssel des R1 bleiben unverändert */
 const AUTO = { id: 'r1', key: k => 'aerolabor.' + AUTO.id + '.' + k };
@@ -465,7 +474,7 @@ window.R1VehicleCatalog = {
         mass,
         gearbox: ({ serie: "Serie", sport: "Sport", dct: "Doppelkupplung" })[t.getriebe] || t.getriebe,
         drivetrain: t.antrieb === "allrad" ? "Allrad" : "Heckantrieb",
-        tires: ({ strasse: "Straße", sport: "Sport", semislick: "Semislick", slick: "Slick", winter: "Winter" })[t.reifen] || t.reifen,
+        tires: ({ strasse: "Straße", sport: "Sport", semislick: "Semislick", slick: "Slick", winter: "Winter", allterrain: "All-Terrain" })[t.reifen] || t.reifen,
         suspension: "Feder " + t.feder + " % · Stabi " + t.stabi + " %",
         rideHeight: (t.hoehe > 0 ? "+" : "") + t.hoehe + " mm",
         tirePressure: t.druck.toFixed(1).replace(".", ",") + " bar",
@@ -1460,7 +1469,7 @@ const ANTRIEB = (() => {
   /* Saugmotor, volle Last: [Drehzahl, Nm] */
   const BASIS = [[1000, 300], [2000, 345], [3000, 380], [4000, 405], [5000, 430], [6000, 460], [6300, 465], [7000, 455], [8000, 430], [8500, 410], [9000, 375], [9500, 325]];
   const ACHSE = { kurz: 1.107, serie: 1, lang: .902 }; /* Faktor auf die Achsübersetzung */
-  const REIFEN = { strasse: 1.1, sport: 1.3, semislick: 1.45, slick: 1.65, winter: 1.0 }; /* Winterreifen (Annahme): trocken etwas weniger Grip, im Schnee deutlich besser (siehe spiel.js) */
+  const REIFEN = { strasse: 1.1, sport: 1.3, semislick: 1.45, slick: 1.65, winter: 1.0, allterrain: 1.18 }; /* Winterreifen (Annahme): trocken etwas weniger Grip, im Schnee deutlich besser (siehe spiel.js) */
   /* Gewichtsänderung in kg und Höhe des betroffenen Bauteils in m */
   const LEICHTBAU = { dach: [-8, 1.25], haube: [-10, .75], tueren: [-16, .65], sitze: [-18, .50], interieur: [-6, .65], raeder: [-14, .345], batterie: [-12, .45], keramik: [-16, .345] };
   const SERIE = { lader: 'serie', kraftstoff: 'normal', getriebe: 'serie', bauart: 'v6', motor: 'sauger', ladedruck: .6, kennfeld: 'serie', abgas: 'serie', drehzahl: 8800, achse: 'serie', antrieb: 'heck', reifen: 'sport', bremse: 'stahl', feder: 100, stabi: 100, hoehe: 0, sperre: 25, bremsbalance: 66, druck: 2.2, sturz: 1.5,
@@ -2570,6 +2579,9 @@ const SPIELWELT = (() => {
     flugfeld: { breite: 14, auslauf: 25, massstab: 1, relief: 1, wald: .05, punkte: [[0,0],[150,0],[300,0],[420,25],[470,100],[420,175],[320,200],[240,260],[260,350],[360,390],[460,370],[540,420],[530,520],[430,570],[300,555],[200,500],[100,520],[20,590],[-90,610],[-170,550],[-160,450],[-80,390],[-90,300],[-250,260],[-380,200],[-420,100],[-390,25],[-320,3],[-200,0],[-100,0]] },
     waldsprint: { breite: 10, auslauf: 5, massstab: 1.15, relief: 8, wald: 1.15, punkte: [[0,0],[85,0],[165,12],[215,72],[192,142],[116,174],[35,144],[-35,204],[-130,188],[-186,118],[-153,36],[-220,-24],[-166,-94],[-80,-55],[-20,-112],[72,-92],[112,-34]] },
     kuestenring: { wasser: { kueste: { z0: -205, stg: .22, x0: 700 } }, breite: 13, auslauf: 9, massstab: 1, relief: 17, wald: .5, punkte: [[-220,-180],[-40,-190],[160,-175],[360,-130],[500,-20],[520,130],[420,250],[250,285],[80,220],[-50,280],[-180,230],[-260,90],[-310,-50],[-280,-145]] },
+    eissee: { thema: 'eis', offroad: true, eissee: { x: 0, z: 0, radius: 690 }, tempo: .78, breite: 18, auslauf: 17, massstab: 1, relief: 1.2, wald: .12, punkte: [[0,-610],[220,-570],[410,-420],[520,-190],[500,80],[390,310],[180,470],[-70,510],[-310,410],[-490,220],[-535,-50],[-430,-320],[-230,-520]] },
+    dschungelpfad: { thema: 'dschungel', offroad: true, tempo: .72, breite: 9, auslauf: 7, massstab: 1.15, relief: 9, wald: 1.72, punkte: [[0,0],[105,15],[180,92],[160,185],[55,220],[-45,185],[-100,275],[-205,315],[-300,245],[-275,130],[-365,42],[-320,-70],[-205,-94],[-145,-185],[-20,-160],[95,-220],[190,-165],[255,-65],[170,-8]] },
+    duenenrallye: { thema: 'wueste', offroad: true, tempo: .86, breite: 15, auslauf: 13, massstab: 1.65, relief: 13, wald: .02, punkte: [[0,0],[210,-20],[390,-125],[540,-60],[600,115],[520,285],[350,390],[170,350],[55,465],[-130,510],[-300,395],[-350,210],[-515,100],[-485,-100],[-315,-225],[-130,-165]] },
   };
 
   /* Geschlossene Catmull-Rom-Kurve, in gleich lange Abschnitte (~2 m) neu geteilt */
@@ -2640,7 +2652,7 @@ const SPIELWELT = (() => {
     const punkt = (s, spur = 0) => { const u = ((s % M.L) + M.L) % M.L, k = Math.min(n - 1, Math.floor(u / M.ds)), a = P[k], b = P[(k + 1) % n], t = u / M.ds - k, psi = Math.atan2(b.z - a.z, b.x - a.x), x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
       return { x: x - Math.sin(psi) * spur, z: z + Math.cos(psi) * spur, psi, y: grund(x, z), kruemmung: a.kruemmung }; };
     const st = punkt(M.L - 9, -2);
-    return { id, thema: def.thema || null, stunde: def.stunde ?? null, geschlossen: true, tempo: def.tempo || 1, breite: W, auslauf: def.auslauf, wald: def.wald, WASSER, wasserFarbe: wd ? [.07, .34, .48] : null, linie: M, L: M.L, grund, strasse, hoehe, punkt, weiter: (s, m) => (s + m) % M.L, start: { x: st.x, z: st.z, psi: st.psi } };
+    return { id, thema: def.thema || null, offroad: !!def.offroad, eissee: def.eissee || null, stunde: def.stunde ?? null, geschlossen: true, tempo: def.tempo || 1, breite: W, auslauf: def.auslauf, wald: def.wald, WASSER, wasserFarbe: wd ? [.07, .34, .48] : null, linie: M, L: M.L, grund, strasse, hoehe, punkt, weiter: (s, m) => (s + m) % M.L, start: { x: st.x, z: st.z, psi: st.psi } };
   }
 
   function erzeuge(id) {
@@ -2648,7 +2660,7 @@ const SPIELWELT = (() => {
     /* Untergrund an einer Stelle: Höhe, Art und Haftfaktor */
     /* Boxengasse (vereinfacht, alle Maße Annahmen): eigene Straße rechts der Start-Ziel-Geraden. Zwischen Strecke und Gasse steht eine
        Boxenmauer; Einfahrt und Ausfahrt sind je 60 m lange Verbindungen. Schnellspur (Limiter 80 km/h), Arbeitsspur, dahinter die Garagen. */
-    if (W.geschlossen) { const L = W.L, hb = W.breite / 2, LAENGE = 500, TAP = 60, BREITE = 9.4;
+    if (W.geschlossen && !W.offroad) { const L = W.L, hb = W.breite / 2, LAENGE = 500, TAP = 60, BREITE = 9.4;
       W.boxen = { s0: L - 170, laenge: LAENGE, breite: BREITE, tap: TAP, hb, mauer: hb + 1.4, schnell: hb + 3.8, arbeit: hb + 7.4, garage: hb + 10.2, tiefe: 6, plaetze: 20, tempo: 80 / 3.6, slot: k => 100 + 18 * k,
         rel: s => ((s - (L - 170)) % L + L) % L,
         naehe: s => ((s - (L - 170) + 40) % L + L) % L < LAENGE + 80,
@@ -2657,18 +2669,18 @@ const SPIELWELT = (() => {
           return { rel, bw, innen, limiter: innen && q > hb + 2.2 && rel > 5 && rel < LAENGE - 20 }; } };
       /* Gelände rund um die Boxengasse eben, damit Garagen und Gasse nicht im Hang stehen */
       const hoehe0 = W.hoehe; W.hoehe = (x, z, r = W.strasse(x, z)) => { const B = W.boxen; if (r.q > -1 && r.q < hb + 30 && B.naehe(r.s)) { const t = glatt(hb + 17, hb + 30, r.q); return r.y * (1 - t) + hoehe0(x, z, r) * t; } return hoehe0(x, z, r); }; }
-    W.boden = (x, z) => { const r = W.strasse(x, z), a = Math.abs(r.q), halb = r.breite / 2;
-      if (W.boxen && r.q > halb - .2 && r.q < halb + W.boxen.breiteBei(W.boxen.rel(r.s))) return { y: r.y, art: 'asphalt', haft: W.thema === 'schnee' ? .88 : 1, r };
-      if (r.abstand < halb + .15) return { y: r.y, art: 'asphalt', haft: W.thema === 'schnee' ? .88 : 1, r };
-      if (W.geschlossen && r.abstand < halb + 1.3 && Math.abs(r.kruemmung) > .008) return { y: r.y + .015, art: 'randstein', haft: .9, r };
-      return { y: W.hoehe(x, z, r), art: 'gras', haft: W.thema === 'schnee' ? .42 : W.thema === 'wueste' ? .5 : W.thema === 'stadt' ? .75 : .58, r }; };
+    W.boden = (x, z) => { const r = W.strasse(x, z), a = Math.abs(r.q), halb = r.breite / 2, eis = W.thema === 'eis', schnee = W.thema === 'schnee', lose = W.thema === 'wueste' || W.thema === 'dschungel';
+      if (W.boxen && r.q > halb - .2 && r.q < halb + W.boxen.breiteBei(W.boxen.rel(r.s))) return { y: r.y, art: 'asphalt', haft: schnee ? .88 : 1, r };
+      if (r.abstand < halb + .15) return { y: r.y, art: lose ? 'gras' : 'asphalt', haft: eis ? .68 : schnee ? .88 : W.thema === 'wueste' ? .78 : W.thema === 'dschungel' ? .84 : 1, r };
+      if (W.geschlossen && !W.offroad && r.abstand < halb + 1.3 && Math.abs(r.kruemmung) > .008) return { y: r.y + .015, art: 'randstein', haft: .9, r };
+      return { y: W.hoehe(x, z, r), art: 'gras', haft: eis ? .34 : schnee ? .42 : W.thema === 'wueste' ? .46 : W.thema === 'dschungel' ? .5 : W.thema === 'stadt' ? .75 : .58, r }; };
     /* Bäume und Felsen je Kachel (64 m), immer gleich für dieselbe Kachel */
     const GROESSE = 64, merk = new Map();
     W.GROESSE = GROESSE;
     W.leitplankenschaden = new Map();
     W._leitplankenAenderungen = new Set();
     W.delleLeitplanke = (s, side, impact) => {
-      if (!W.geschlossen || !W.linie?.p?.length || !Number.isFinite(s) || impact <= 8) return;
+      if (!W.geschlossen || W.offroad || !W.linie?.p?.length || !Number.isFinite(s) || impact <= 8) return;
       const points = W.linie.p, index = Math.floor((((s % W.L) + W.L) % W.L) / W.linie.ds) % points.length;
       const key = index + ':' + (side < 0 ? -1 : 1), depth = Math.min(.95, (impact - 7) / 28), previous = W.leitplankenschaden.get(key) || 0;
       if (depth < previous + .06) return;
@@ -2678,11 +2690,12 @@ const SPIELWELT = (() => {
     };
     W.objekte = (cx, cz) => { const key = cx + ',' + cz; let l = merk.get(key); if (l) return l; l = [];
       for (let i = 0; i < 38; i++) { const x = (cx + zufall(cx, cz, i * 3)) * GROESSE, z = (cz + zufall(cx, cz, i * 3 + 1)) * GROESSE, w = zufall(cx, cz, i * 3 + 2);
-        if (fbm(x / 170 + 71, z / 170) < .62 - .22 * W.wald) continue;
+        if (fbm(x / 170 + 71, z / 170) < (W.thema === 'wueste' ? .9 : .62 - .22 * W.wald)) continue;
+        if (W.eissee && Math.hypot(x - W.eissee.x, z - W.eissee.z) < W.eissee.radius) continue;
         const r = W.strasse(x, z), frei = r.breite / 2 + (W.geschlossen ? W.auslauf + 4 : 5.5) + (W.thema === 'stadt' ? 13 : 0); if (r.abstand < frei) continue;
         if (W.boxen && r.q > -2 && r.q < W.boxen.hb + 30 && W.boxen.naehe(r.s)) continue;
         const y = W.hoehe(x, z, r); if (y < W.WASSER + 3) continue;
-        const art = W.thema === 'stadt' ? 'haus' : w < .52 ? 'tanne' : w < .93 ? 'laub' : 'fels', gr = W.thema === 'stadt' ? 1 + zufall(cz, cx, i) * .8 : .75 + zufall(cz, cx, i) * .75;
+        const art = W.thema === 'stadt' ? 'haus' : W.thema === 'wueste' ? (w < .78 ? 'fels' : 'laub') : W.thema === 'dschungel' ? (w < .9 ? 'laub' : 'fels') : w < .52 ? 'tanne' : w < .93 ? 'laub' : 'fels', gr = W.thema === 'stadt' ? 1 + zufall(cz, cx, i) * .8 : .75 + zufall(cz, cx, i) * .75;
         l.push({ x, y, z, art, gr, dreh: zufall(i, cx, cz) * 6.28, r: art === 'haus' ? 6.5 * gr : art === 'fels' ? .9 * gr : .32 * gr }); }
       merk.set(key, l); if (merk.size > 600) merk.delete(merk.keys().next().value); return l; };
     W.hindernisse = (x, z, weite = 4) => { const aus = [], c = GROESSE; for (let i = Math.floor((x - weite) / c); i <= Math.floor((x + weite) / c); i++) for (let j = Math.floor((z - weite) / c); j <= Math.floor((z + weite) / c); j++) for (const o of W.objekte(i, j)) if (Math.hypot(o.x - x, o.z - z) < weite + o.r) aus.push(o); return aus; };
@@ -2714,7 +2727,7 @@ const GELAENDE = (() => {
   }
 
   /* ---------- Vorlagen für Bäume und Felsen (Einheitsgröße) ---------- */
-  function vorlagen() {
+  function vorlagen(welt) {
     const S = W_(), liste = { tanne: [], laub: [], fels: [] };
     for (let v = 0; v < 4; v++) {
       const z = i => S.zufall(v, i, 99);
@@ -2724,7 +2737,7 @@ const GELAENDE = (() => {
         for (let i = 0; i < seiten; i++) { const a = ring[i], c = ring[(i + 1) % seiten], s = [0, y1, 0], n = p => norm([p[0], r * r / (y1 - y0), p[2]]); T(a, n(a), farbe.map(x => x * .75), mat); T(s, [0, 1, 0], farbe.map(x => x * 1.25), mat); T(c, n(c), farbe.map(x => x * .75), mat); } };
       const stamm = (h, r) => { for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, b = (i + 1) / 6 * 6.2832, p = (w, y, k) => [Math.cos(w) * r * k, y, Math.sin(w) * r * k], n = w => [Math.cos(w), 0, Math.sin(w)], f = [.065, .042, .028];
         for (const [w, y, k] of [[a,-.3,1],[b,-.3,1],[b,h,.7],[a,-.3,1],[b,h,.7],[a,h,.7]]) T(p(w, y, k), n(w), f, 4); } };
-      const gruen = [.022 + .02 * z(1), .075 + .035 * z(2), .028];
+      const gruen = welt?.thema === 'dschungel' ? [.025 + .025 * z(1), .16 + .07 * z(2), .035 + .015 * z(3)] : [.022 + .02 * z(1), .075 + .035 * z(2), .028];
       stamm(2.2, .22); for (let k = 0; k < 5; k++) kegel(k * 11, 1.2 + k * 1.15, 3.4 + k * 1.2, 2.1 - k * .34, 11, gruen, 3, .5);
       liste.tanne.push(t);
       /* Laubbaum: Stamm und unregelmäßige Kronenballen */
@@ -2732,7 +2745,7 @@ const GELAENDE = (() => {
       { const T2 = U; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, b = (i + 1) / 6 * 6.2832, p = (w, y, k) => [Math.cos(w) * .24 * k, y, Math.sin(w) * .24 * k], n = w => [Math.cos(w), 0, Math.sin(w)], f = [.09, .065, .045]; for (const [w, y, k] of [[a,-.3,1],[b,-.3,1],[b,3,.7],[a,-.3,1],[b,3,.7],[a,3,.7]]) T2(p(w, y, k), n(w), f, 4); } }
       const kugel = (m, r, farbe, saat) => { const A = 9, B = 6, p = (i, j) => { const a = i / A * 6.2832, b = j / B * Math.PI - Math.PI / 2, k = 1 + (j > 0 && j < B ? (S.zufall(saat, i % A, j) - .5) * .55 : 0); return [m[0] + Math.cos(b) * Math.cos(a) * r * k, m[1] + Math.sin(b) * r * .85 * k, m[2] + Math.cos(b) * Math.sin(a) * r * k]; };
         for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) for (const q of [[[i,j],[i+1,j],[i+1,j+1]],[[i,j],[i+1,j+1],[i,j+1]]]) for (const [x, y] of q) { const e = p(x, y), hell = .65 + .55 * (y / B) + (S.zufall(saat + 5, x % A, y) - .5) * .35; U(e, norm([e[0] - m[0], (e[1] - m[1]) * 1.2, e[2] - m[2]]), farbe.map(c => c * hell), 3); } };
-      const laub = [.045 + .08 * z(3), .105 + .05 * z(4), .022];
+      const laub = welt?.thema === 'dschungel' ? [.055 + .08 * z(3), .20 + .09 * z(4), .035 + .025 * z(8)] : [.045 + .08 * z(3), .105 + .05 * z(4), .022];
       kugel([0, 4.3, 0], 2.0, laub, v * 13 + 1); kugel([1.1 * (z(5) - .2), 3.5, 1.0 * (z(6) - .2)], 1.35, laub, v * 13 + 2); kugel([-1.0 * z(7), 3.8, -1.1 * z(8)], 1.25, laub, v * 13 + 3);
       liste.laub.push(u);
       const f = [], F = (p, n, c, m) => f.push([p, n, c, m]), A = 7, p = (i, j) => { const a = i / A * 6.2832, b = j / 4 * Math.PI / 1.6, k = .7 + .6 * S.zufall(v + 31, i % A, j); return j === 4 ? [0, .95, 0] : [Math.cos(b) * Math.cos(a) * 1.15 * k, Math.sin(b) * .95 * k - .15, Math.cos(b) * Math.sin(a) * k]; };
@@ -2744,7 +2757,7 @@ const GELAENDE = (() => {
 
   /* Rechengrößen je Welt: Straßenstücke je Kachel (nur für Rennstrecken vorberechnet) */
   function Gelaende(welt) {
-    const S = W_(), VOR = vorlagen(), G = welt.GROESSE, halb = welt.breite / 2, stuecke = new Map();
+    const S = W_(), VOR = vorlagen(welt), G = welt.GROESSE, halb = welt.breite / 2, stuecke = new Map();
     const kachelVon = (x, z) => Math.floor(x / G) + ',' + Math.floor(z / G);
     if (welt.geschlossen) { const P = welt.linie.p; P.forEach((p, i) => { const q = P[(i + 1) % P.length], k = kachelVon((p.x + q.x) / 2, (p.z + q.z) / 2); if (!stuecke.has(k)) stuecke.set(k, []); stuecke.get(k).push(i); }); }
     /* Straßenstücke einer Kachel als Paare von Querschnitten */
@@ -2760,8 +2773,8 @@ const GELAENDE = (() => {
     function strasse(B, cx, cz, lod) {
       for (const st of abschnitte(cx, cz)) {
         const { a, b, i } = st, band = (q0, q1, h, farbe, mat) => B.viereck(quer(a, q0, h), quer(b, q0, h), quer(b, q1, h), quer(a, q1, h), farbe, mat, [0, 1, 0]);
-        const grau = .043 + .006 * S.zufall(i, 7);
-        for (const [q0, q1, k] of [[-halb, -halb * .55, 1], [-halb * .55, -halb * .15, .82], [-halb * .15, halb * .15, 1.05], [halb * .15, halb * .55, .82], [halb * .55, halb, 1]]) band(q0, q1, .035, [grau * k, grau * k * 1.01, grau * k * 1.06], 1);
+        const grau = .043 + .006 * S.zufall(i, 7), grundfarbe = welt.thema === 'eis' ? [.34, .58, .66] : welt.thema === 'wueste' ? [.31, .19, .085] : welt.thema === 'dschungel' ? [.105, .16, .075] : [grau, grau * 1.01, grau * 1.06];
+        for (const [q0, q1, k] of [[-halb, -halb * .55, 1], [-halb * .55, -halb * .15, .82], [-halb * .15, halb * .15, 1.05], [halb * .15, halb * .55, .82], [halb * .55, halb, 1]]) band(q0, q1, .035, grundfarbe.map(c => c * k), 1);
         /* Boxengasse: eigener Asphaltstreifen rechts der Strecke, an den Enden verjüngt */
         const bx = welt.boxen; let bra = 0, brb = 0, rel = 0;
         if (bx) { rel = bx.rel(st.s); const ds = welt.linie.ds; bra = bx.breiteBei(rel); brb = bx.breiteBei(rel + ds); }
@@ -2791,32 +2804,32 @@ const GELAENDE = (() => {
         }
         /* Bankett aus Schotter, außen leicht abfallend */
         for (const v of [-1, 1]) B.viereck(quer(a, v * halb, .03), quer(b, v * halb, .03), quer(b, v * (halb + 1.4), -.12), quer(a, v * (halb + 1.4), -.12), [.12, .105, .085], 0, [0, 1, 0]);
-        for (const v of [-1, 1]) band(v * (halb - .42), v * (halb - .24), .047, [.62, .63, .62], 2);
+        if (!welt.offroad) for (const v of [-1, 1]) band(v * (halb - .42), v * (halb - .24), .047, [.62, .63, .62], 2);
         if (!welt.geschlossen && welt.id === 'autobahn') { band(-.2, -.1, .047, [.8, .8, .78], 2); band(.1, .2, .047, [.8, .8, .78], 2); if (((i % 8) + 8) % 8 < 3) for (const m of [-2, -1, 1, 2]) band(m * halb / 3 - .08, m * halb / 3 + .08, .047, [.62, .63, .62], 2); }
         else if (!welt.geschlossen && ((i % 8) + 8) % 8 < 3) band(-.08, .08, .047, [.62, .63, .62], 2);
         if (welt.geschlossen) {
           const kurve = Math.abs(st.k) > .008;
-          if (kurve) for (const v of [-1, 1]) { const rot = Math.floor(i / 1) % 2 === 0, f = rot ? [.45, .025, .02] : [.7, .7, .68]; B.viereck(quer(a, v * halb, .05), quer(b, v * halb, .05), quer(b, v * (halb + 1.15), .075), quer(a, v * (halb + 1.15), .075), f, 2, [0, 1, 0]); }
-          if (i === 0) for (let k = 0; k < 12; k++) for (let r = 0; r < 2; r++) { const q0 = -halb + k * welt.breite / 12, psi = a.psi, p = o => ({ ...a, x: a.x + Math.cos(psi) * o, z: a.z + Math.sin(psi) * o }); B.viereck(quer(p(r * .9), q0, .05), quer(p((r + 1) * .9), q0, .05), quer(p((r + 1) * .9), q0 + welt.breite / 12, .05), quer(p(r * .9), q0 + welt.breite / 12, .05), (k + r) % 2 ? [.02, .02, .02] : [.75, .75, .75], 2, [0, 1, 0]); }
+          if (kurve && !welt.offroad) for (const v of [-1, 1]) { const rot = Math.floor(i / 1) % 2 === 0, f = rot ? [.45, .025, .02] : [.7, .7, .68]; B.viereck(quer(a, v * halb, .05), quer(b, v * halb, .05), quer(b, v * (halb + 1.15), .075), quer(a, v * (halb + 1.15), .075), f, 2, [0, 1, 0]); }
+          if (i === 0 && !welt.offroad) for (let k = 0; k < 12; k++) for (let r = 0; r < 2; r++) { const q0 = -halb + k * welt.breite / 12, psi = a.psi, p = o => ({ ...a, x: a.x + Math.cos(psi) * o, z: a.z + Math.sin(psi) * o }); B.viereck(quer(p(r * .9), q0, .05), quer(p((r + 1) * .9), q0, .05), quer(p((r + 1) * .9), q0 + welt.breite / 12, .05), quer(p(r * .9), q0 + welt.breite / 12, .05), (k + r) % 2 ? [.02, .02, .02] : [.75, .75, .75], 2, [0, 1, 0]); }
           /* Reifenstapel an der Außenseite von Kurven (Schutzwand), farbige Bänder abwechselnd */
-          if (kurve && i % 3 === 1 && !globalThis.R1CollisionPhysics?.reifenstapelAuslassen(bx, st.s, welt.L, st.k > 0 ? -1 : 1)) { const v = st.k > 0 ? -1 : 1, o = v * (halb + 3.4), c = quer(a, o), y = a.y, farb = (i / 3 | 0) % 4 === 0 ? [.75, .06, .04] : (i / 3 | 0) % 4 === 2 ? [.05, .12, .5] : [.9, .9, .88], ds2 = welt.linie.ds;
+          if (!welt.offroad && kurve && i % 3 === 1 && !globalThis.R1CollisionPhysics?.reifenstapelAuslassen(bx, st.s, welt.L, st.k > 0 ? -1 : 1)) { const v = st.k > 0 ? -1 : 1, o = v * (halb + 3.4), c = quer(a, o), y = a.y, farb = (i / 3 | 0) % 4 === 0 ? [.75, .06, .04] : (i / 3 | 0) % 4 === 2 ? [.05, .12, .5] : [.9, .9, .88], ds2 = welt.linie.ds;
             for (let h = 0; h < 3; h++) B.kasten([c[0], y + .19 + h * .38, c[2]], ds2 * 3.1, .37, 1.0, a.psi, [.035, .035, .04], 5);
             B.kasten([c[0], y + .46, c[2]], ds2 * 3.15, .05, 1.02, a.psi, farb, 6); B.kasten([c[0], y + .84, c[2]], ds2 * 3.15, .05, 1.02, a.psi, farb, 6); }
           /* Bremstafeln: 150, 100 und 50 m vor Kurvenbeginn rechts der Strecke, 3/2/1 rote Balken auf weißem Grund (ohne Zahlen) */
-          { const P = welt.linie.p, N = P.length, ds3 = welt.linie.ds;
+          if (!welt.offroad) { const P = welt.linie.p, N = P.length, ds3 = welt.linie.ds;
             if (!welt._bremsStart) { welt._bremsStart = new Set(); let gerade = 99; for (let m = 0; m < N * 2; m++) { const kk = Math.abs(P[m % N].kruemmung); if (kk > .008) { if (gerade > 40 && m >= N) welt._bremsStart.add(m % N); gerade = 0; } else gerade++; } }
             for (const [dist, anz] of [[150, 3], [100, 2], [50, 1]]) { const nI = Math.round(dist / ds3); if (!welt._bremsStart.has((i + nI) % N)) continue;
               const v = 1, c = quer(a, v * (halb + 2.3)), y = a.y;
               B.kasten([c[0], y + .55, c[2]], .08, 1.1, .08, a.psi, [.2, .2, .21], 5); B.kasten([c[0], y + 1.35, c[2]], .05, .75, .95, a.psi, [.92, .92, .9], 6);
               for (let k = 0; k < anz; k++) { const q = c.slice(), off = (k - (anz - 1) / 2) * .27; B.kasten([q[0] - Math.cos(a.psi) * .03 - Math.sin(a.psi) * off, y + 1.35, q[2] - Math.sin(a.psi) * .03 + Math.cos(a.psi) * off], .05, .62, .1, a.psi, [.85, .04, .03], 7); } } }
           /* Leitplanken am Ende des Auslaufs */
-          for (const v of [-1, 1]) { if (v > 0 && bx && rel >= -2 && rel <= bx.laenge + 2) continue; const o = v * (halb + welt.auslauf), g = p => welt.hoehe(...[quer(p, o)[0], quer(p, o)[2]]) - p.y, ha = g(a), hb = g(b), count = welt.linie.p.length;
+          if (!welt.offroad) for (const v of [-1, 1]) { if (v > 0 && bx && rel >= -2 && rel <= bx.laenge + 2) continue; const o = v * (halb + welt.auslauf), g = p => welt.hoehe(...[quer(p, o)[0], quer(p, o)[2]]) - p.y, ha = g(a), hb = g(b), count = welt.linie.p.length;
             const da = welt.leitplankenschaden?.get(i + ':' + v) || 0, db = welt.leitplankenschaden?.get(((i + 1) % count) + ':' + v) || 0;
             const qa = o + v * .55 * da, qb = o + v * .55 * db, ya = .28 * da, yb = .28 * db;
             for (const [u, h] of [[.42, .24], [.74, .2]]) B.viereck(quer(a, qa, ha + u - ya), quer(b, qb, hb + u - yb), quer(b, qb, hb + u + h - yb), quer(a, qa, ha + u + h - ya), [.34, .36, .38], 5, norm([Math.sin(a.psi) * v, .15, -Math.cos(a.psi) * v]));
             if (i % 2 === 0) { const p = quer(a, o + v * .1, ha + .45); B.kasten(p, .1, 1.0, .12, a.psi, [.2, .21, .22], 5); if (i % 6 === 0) B.kasten(quer(a, o - v * .04, ha + .98), .14, .1, .03, a.psi, v > 0 ? [.9, .35, .02] : [.85, .86, .9], 6); } }
           /* Flutlichtmasten */
-          if (i % 28 === 7 && !(((i / 28 | 0) % 2) && bx && bx.naehe(st.s))) { const o = halb + welt.auslauf + 2.2, v = (i / 28 | 0) % 2 ? 1 : -1, fuss = quer(a, v * o), y = welt.hoehe(fuss[0], fuss[2]); B.kasten([fuss[0], y + 4.2, fuss[2]], .22, 8.4, .22, a.psi, [.16, .17, .18], 5);
+          if (!welt.offroad && i % 28 === 7 && !(((i / 28 | 0) % 2) && bx && bx.naehe(st.s))) { const o = halb + welt.auslauf + 2.2, v = (i / 28 | 0) % 2 ? 1 : -1, fuss = quer(a, v * o), y = welt.hoehe(fuss[0], fuss[2]); B.kasten([fuss[0], y + 4.2, fuss[2]], .22, 8.4, .22, a.psi, [.16, .17, .18], 5);
             const kopf = quer(a, v * (o - .9)); B.kasten([kopf[0], y + 8.45, kopf[2]], .5, .22, 1.9, a.psi, [.1, .1, .11], 4); B.kasten([kopf[0], y + 8.31, kopf[2]], .38, .06, 1.6, a.psi, [1, .93, .78], 8); }
         } else {
           /* Leitpfosten alle 25 m, Kurvenschilder an engen Stellen */
@@ -2831,7 +2844,7 @@ const GELAENDE = (() => {
     }
     /* Start-Ziel-Bogen und Tribüne */
     function bauwerke(B, cx, cz) {
-      if (!welt.geschlossen) return;
+      if (!welt.geschlossen || welt.offroad) return;
       const P = welt.linie.p, s = P[0]; if (Math.floor(s.x / G) !== cx || Math.floor(s.z / G) !== cz) return;
       const a = { ...s, y: welt.grund(s.x, s.z) }, aussen = halb + welt.auslauf + .8;
       for (const v of [-1, 1]) B.kasten(quer(a, v * aussen, 3), .5, 6.4, .5, a.psi, [.09, .1, .11], 5);
@@ -2854,7 +2867,8 @@ const GELAENDE = (() => {
       const normale = (i, j) => norm([H[i][j + 1] - H[i + 2][j + 1], 2 * w, H[i + 1][j] - H[i + 1][j + 2]]);
       const farbe = (i, j) => { const x = cx * G + i * w, z = cz * G + j * w, h = H[i + 1][j + 1], n = normale(i, j), a = S.fbm(x / 47, z / 47), b = S.fbm(x / 13 + 8, z / 13);
         let c = [.045 + .1 * a * a, .105 + .075 * b, .018 + .02 * a];
-        if (welt.thema === 'stadt') c = [.085 + .03 * b, .088 + .03 * b, .095 + .03 * b]; else if (welt.thema === 'wueste') c = [.46 + .1 * a, .36 + .08 * a + .03 * b, .2 + .04 * b]; else if (welt.thema === 'schnee') c = [.72 + .08 * b, .76 + .07 * b, .8 + .05 * b];
+        if (welt.thema === 'stadt') c = [.085 + .03 * b, .088 + .03 * b, .095 + .03 * b]; else if (welt.thema === 'wueste') c = [.46 + .1 * a, .36 + .08 * a + .03 * b, .2 + .04 * b]; else if (welt.thema === 'schnee' || welt.thema === 'eis') c = [.72 + .08 * b, .76 + .07 * b, .8 + .05 * b]; else if (welt.thema === 'dschungel') c = [.025 + .025 * a, .12 + .07 * b, .035 + .025 * a];
+        if (welt.eissee && Math.hypot(x - welt.eissee.x, z - welt.eissee.z) < welt.eissee.radius) { const riss = Math.min(Math.abs(Math.sin((x + z * .61) * .026)), Math.abs(Math.sin((z - x * .47) * .031))); c = riss < .022 ? [.24, .45, .54] : [.40 + .05 * b, .66 + .035 * a, .74 + .04 * a]; }
         if (a > .6 && !welt.thema) { const t = S.glatt(.6, .75, a); c = c.map((v, k) => v * (1 - t) + [.2, .165, .055][k] * t); }
         const fels = S.glatt(.86, .7, n[1]); c = c.map((v, k) => v * (1 - fels) + [.13, .12, .105][k] * fels * (.7 + .6 * b));
         if (RA[i + 1][j + 1] < halb + 2.2 || BG[i + 1][j + 1]) c = [.11 + .03 * b, .095 + .025 * b, .07];
@@ -2884,7 +2898,7 @@ const GELAENDE = (() => {
       return { daten, mitte: [(cx + .5) * G, (hoch + tief) / 2, (cz + .5) * G], radius: Math.hypot(G * .75, (hoch - tief) / 2) };
     }
     /* Flutlichter in der Nähe (nur Rennstrecken) */
-    const lampen = welt.geschlossen ? welt.linie.p.map((p, i) => { if (i % 28 !== 7) return null; const v = (i / 28 | 0) % 2 ? 1 : -1; if (v > 0 && welt.boxen && welt.boxen.naehe(p.s)) return null; const q = v * (halb + welt.auslauf + 1.3), x = p.x - Math.sin(p.psi) * q, z = p.z + Math.cos(p.psi) * q; return [x, welt.hoehe(x, z) + 8.2, z]; }).filter(Boolean).concat(welt.boxen ? [0, 2, 4].map(k => { const p = welt.punkt(welt.boxen.s0 + welt.boxen.slot(k), welt.boxen.arbeit); return [p.x, p.y + 4.6, p.z]; }) : []) : [];
+    const lampen = welt.geschlossen && !welt.offroad ? welt.linie.p.map((p, i) => { if (i % 28 !== 7) return null; const v = (i / 28 | 0) % 2 ? 1 : -1; if (v > 0 && welt.boxen && welt.boxen.naehe(p.s)) return null; const q = v * (halb + welt.auslauf + 1.3), x = p.x - Math.sin(p.psi) * q, z = p.z + Math.cos(p.psi) * q; return [x, welt.hoehe(x, z) + 8.2, z]; }).filter(Boolean).concat(welt.boxen ? [0, 2, 4].map(k => { const p = welt.punkt(welt.boxen.s0 + welt.boxen.slot(k), welt.boxen.arbeit); return [p.x, p.y + 4.6, p.z]; }) : []) : [];
     return { kachel, lampen };
   }
   return { Gelaende };
@@ -3517,7 +3531,8 @@ const HIMMEL = (() => {
     /* Landschaftsthemen (gestalterisch): Wüste mit warmem Staubdunst, Schnee mit kaltem, hellem Horizont und starker Bodenaufhellung */
     let dunstF = 1, bodenF = 1;
     if (thema === 'wueste') { horizont = misch(horizont, [.78, .6, .4].map(v => v * (.25 + .75 * tag)), .45); zenit = misch(zenit, [.2, .3, .5].map(v => v * (.2 + .8 * tag)), .25); dunstF = 1.6; }
-    if (thema === 'schnee') { horizont = misch(horizont, [.62, .68, .78].map(v => v * (.2 + .8 * tag)), .5); zenit = misch(zenit, [.3, .38, .55].map(v => v * (.2 + .8 * tag)), .3); dunstF = 1.35; bodenF = 2.2; }
+    if (thema === 'schnee' || thema === 'eis') { horizont = misch(horizont, [.62, .68, .78].map(v => v * (.2 + .8 * tag)), .5); zenit = misch(zenit, [.3, .38, .55].map(v => v * (.2 + .8 * tag)), .3); dunstF = 1.35; bodenF = 2.2; }
+    if (thema === 'dschungel') { horizont = misch(horizont, [.20, .34, .18].map(v => v * (.35 + .65 * tag)), .35); dunstF = 1.2; }
     if (wetter === 'sand') { const n = [.62, .46, .28].map(v => v * (.15 + .85 * tag)); horizont = misch(horizont, n, .8); zenit = misch(zenit, n.map(v => v * .85), .55); sonnenFarbe = sonnenFarbe.map(v => v * .55); }
     const bodenlicht = misch([.005, .006, .008], [.12, .115, .09], tag).map(v => v * (1 + grau * .25) * bodenF);
     return { stunde, sonne: licht, sonnenFarbe, zenit, horizont, bodenlicht, wolken, nacht, abend, tag, dunst: (DUNST[wetter] ?? .0017) * dunstF, nebel: wetter === 'nebel' ? 1 : 0 };
@@ -4135,7 +4150,7 @@ const SPIEL = (() => {
   }
   const tasten = () => el('details', { class: 'stasten' }, el('summary', {}, S_().steuerung), el('dl', {}, ...S_().tasten.flatMap(([t, n]) => [el('dt', {}, t), el('dd', {}, n)])));
   /* Nasse Fahrbahn: Reifentypen verlieren unterschiedlich viel Haftung (Annahme), relativ zur Serienbereifung */
-  const NASS_REIFEN = { strasse: 1, sport: .95, semislick: .82, slick: .65, winter: 1.08 }, SCHNEE_REIFEN = { strasse: 1, sport: .8, semislick: .55, slick: .4, winter: 1.6 }; /* ANNAHMEN, keine Messwerte */
+  const NASS_REIFEN = { strasse: 1, sport: .95, semislick: .82, slick: .65, winter: 1.08, allterrain: 1.04 }, SCHNEE_REIFEN = { strasse: 1, sport: .8, semislick: .55, slick: .4, winter: 1.6, allterrain: 1.25 }; /* ANNAHMEN, keine Messwerte */
   const nassFaktor = (t, wetter) => { if (wetter === 'trocken') return 1; const T = wetter === 'schnee' ? SCHNEE_REIFEN : NASS_REIFEN; return (T[t.reifen] || 1) / (T[ANTRIEB.SERIE.reifen] || 1); };
   /* Rundenzeit aus einem Punktmassenmodell (Haftkreis, Zugkraftkurve, Luftwiderstand, Abtrieb). Annahmen, keine Messung. */
   function rundenmodell(linie, ds, t, aero, wetter, direkt) {
@@ -4166,7 +4181,7 @@ const SPIEL = (() => {
     stoppe(); karriereEvent = null; const S = S_();
     const kartenKnopf = ([k, [name, text]]) => el('button', { type: 'button', class: 'skarte', id: 's-modus-' + k, 'aria-pressed': wahl.modus === k, onclick: () => { wahl.modus = k; merke(); karten.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 's-modus-' + k)); bestzeile(); vorschau(); } }, el('b', {}, name), el('span', {}, text));
     /* Spielarten nach Art geordnet */
-    const GRUPPEN = [['freie', ['offen', 'autobahn']], ['strecken', ['waldring', 'bergkurs', 'seenschleife', 'hochland', 'grossring', 'waldsprint', 'kuestenring']], ['schnell', ['flugfeld', 'speedring']], ['landschaft', ['kuestenpass', 'wuestenpiste', 'schneepass', 'stadtkurs']]], bekannt = new Set(GRUPPEN.flatMap(g => g[1]));
+    const GRUPPEN = [['freie', ['offen', 'autobahn']], ['strecken', ['waldring', 'bergkurs', 'seenschleife', 'hochland', 'grossring', 'waldsprint', 'kuestenring']], ['schnell', ['flugfeld', 'speedring']], ['landschaft', ['kuestenpass', 'wuestenpiste', 'schneepass', 'stadtkurs']], ['offroad', ['eissee', 'dschungelpfad', 'duenenrallye']]], bekannt = new Set(GRUPPEN.flatMap(g => g[1]));
     const karten = el('div', { class: 'skartengruppen' }, ...GRUPPEN.map(([g, ids], gi) => { const eintraege = Object.entries(S.modi).filter(([k]) => ids.includes(k) || (gi === GRUPPEN.length - 1 && !bekannt.has(k))); return eintraege.length ? el('section', { class: 'sgruppe' }, el('h3', {}, S.modiGruppen[g]), el('div', { class: 'skarten' }, ...eintraege.map(kartenKnopf))) : null; }).filter(Boolean));
     const best = el('p', { class: 'leise', id: 's-best' });
     /* Streckenvorschau: Verlauf, Länge, Höhenprofil, engste Kurve (aus den Streckendaten berechnet) */
@@ -4749,14 +4764,14 @@ const SPIEL = (() => {
     function effekte(dt, nass) {
       const L = M.lage(f.x, f.y, f.z, f.psi), v = Math.hypot(f.vx, f.vy);
       if (dt && f.gang !== 0) { const g = fahrBefehl.gas || 0, an = f.drehzahl / (f.k.nmax || 8000); auspuffUhr += dt * (7 + 45 * g * an); if (auspuffUhr > 1) { auspuffUhr = 0; auspuff(g > .9 && v < 14 && an < .7 ? 'russ' : 'rauch', Math.max(.2, g * an)); } if (g < .05 && an > .55 && v > 8 && Math.random() < dt * 5 * an) auspuff('flamme', .25); }
-      [-.82, .82].forEach((q, i) => { const p = radpunkt(L, -1.3, q), stark = (f.schlupfH > .3 || f.schlupfV > .42) && f.boden !== 'gras' && !f.luft, abdruck = f.boden === 'gras' && (welt.thema === 'schnee' || welt.thema === 'wueste') && !f.luft && v > 2.5, sFarbe = welt.thema === 'schnee' ? [.30, .32, .38] : welt.thema === 'wueste' ? [.22, .16, .09] : [.008, .008, .009];
+      [-.82, .82].forEach((q, i) => { const p = radpunkt(L, -1.3, q), stark = (f.schlupfH > .3 || f.schlupfV > .42) && f.boden !== 'gras' && !f.luft, abdruck = f.boden === 'gras' && (welt.thema === 'schnee' || welt.thema === 'eis' || welt.thema === 'wueste' || welt.thema === 'dschungel') && !f.luft && v > 2.5, sFarbe = welt.thema === 'schnee' || welt.thema === 'eis' ? [.30, .32, .38] : welt.thema === 'wueste' ? [.22, .16, .09] : [.008, .008, .009];
         if (stark || abdruck) { const re = [-Math.sin(f.psi) * .15, 0, Math.cos(f.psi) * .15], neu = [[p[0] - re[0], p[1] + .052, p[2] - re[2]], [p[0] + re[0], p[1] + .052, p[2] + re[2]]], alt = spurAlt[i];
           if (alt && Math.hypot(neu[0][0] - alt[0][0], neu[0][2] - alt[0][2]) > .25) { const al = abdruck ? .5 : klemme(f.schlupfH * .5, .15, .62) * (1 - nass * .75), o = (spurN % 900) * 42; let j = o; for (const e of [alt[0], alt[1], neu[1], alt[0], neu[1], neu[0]]) { spuren.set([e[0], e[1] + (abdruck ? .02 : 0), e[2], ...sFarbe, al], j); j += 7; } spurN++; spurAlt[i] = neu; } else if (!alt) spurAlt[i] = neu; } else spurAlt[i] = null;
         const rauch = stark && nass < .4 && (f.schlupfH > .55 || f.schlupfV > .55) || (zu.temp > 128 && v > 8 && Math.random() < dt * 6), gischt = nass > .35 && v > 6 && !f.luft, staub = f.boden === 'gras' && v > 7 && nass < .4, schneeSpr = wahl.wetter === 'schnee' && v > 8 && !f.luft && f.boden === 'asphalt', sandSpr = wahl.wetter === 'sand' && v > 10 && !f.luft;
         if (teilchen.length < 700) { const neuT = (farbe, a, gr, wachs, leben, hoch, mit) => teilchen.push({ p: [p[0] + (Math.random() - .5) * .35, p[1] + .12, p[2] + (Math.random() - .5) * .35], v: [(Math.cos(f.psi) * f.vx - Math.sin(f.psi) * f.vy) * mit + (Math.random() - .5) * 1.4, hoch * (.4 + Math.random()), (Math.sin(f.psi) * f.vx + Math.cos(f.psi) * f.vy) * mit + (Math.random() - .5) * 1.4], farbe, a, gr, wachs, leben, alter: 0 });
           if (rauch) neuT([.75, .76, .78], .34, .35, 2.2, 1.3, .8, .15);
           if (gischt && Math.random() < dt * 70 * nass) neuT([.62, .68, .76], .2 * Math.min(1, v / 25), .3, 3.2, .85, 1.6, .45);
-          if (staub && Math.random() < dt * (welt.thema ? 55 : 40)) neuT(welt.thema === 'schnee' ? [.9, .93, .97] : welt.thema === 'wueste' ? [.62, .5, .32] : [.33, .27, .18], .3, .3, 1.8, 1.0, .9, .25);
+          if (staub && Math.random() < dt * (welt.thema ? 55 : 40)) neuT(welt.thema === 'schnee' || welt.thema === 'eis' ? [.9, .93, .97] : welt.thema === 'wueste' ? [.62, .5, .32] : welt.thema === 'dschungel' ? [.28, .34, .20] : [.33, .27, .18], .3, .3, 1.8, 1.0, .9, .25);
           if (schneeSpr && Math.random() < dt * 45) neuT([.9, .92, .96], .22 * Math.min(1, v / 30), .3, 3, .9, 1.3, .35);
           if (sandSpr && Math.random() < dt * 30) neuT([.6, .48, .3], .15, .3, 2.4, .9, .6, .2); } });
       for (const t of teilchen) { t.alter += dt; const dm = t.d == null ? 2.2 : t.d; if (t.g) t.v[1] -= t.g * dt; for (let i = 0; i < 3; i++) { t.p[i] += t.v[i] * dt; t.v[i] *= Math.max(0, 1 - dt * dm); } t.gr += t.wachs * dt; if (t.g > 0) { const gy = welt.boden(t.p[0], t.p[2]).y + .04; if (t.p[1] < gy) { t.p[1] = gy; t.v[1] *= -.3; t.v[0] *= .6; t.v[2] *= .6; } } } teilchen = teilchen.filter(t => t.alter < t.leben);
