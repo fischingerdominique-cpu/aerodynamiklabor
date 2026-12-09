@@ -4336,7 +4336,7 @@ const SPIEL = (() => {
         const ownId = window.R1Multiplayer.getLocalPlayerId?.();
         tafelLive.replaceChildren(...players.map((p, i) => {
           const race = p.race || {};
-          const label = race.finished ? 'ZIEL' : 'Runde ' + Math.min(rennen, (race.lap || 0) + 1) + '/' + rennen + ' · ' + Math.round((race.progress || 0) * 100) + '%';
+          const label = race.finished ? 'ZIEL' : (race.lap ? 'Runde ' + Math.min(rennen, race.lap) + '/' + rennen : 'Startbereit') + ' · ' + Math.round((race.progress || 0) * 100) + '%';
           return el('div', { class: 'rang' + (p.id === ownId ? ' ich' : '') },
             el('b', {}, String(i + 1)),
             el('i', { style: 'background:' + (p.color || '#1f6f8b') }),
@@ -4562,7 +4562,7 @@ const SPIEL = (() => {
         if (runde >= rennen && !mpRaceFinished) { mpRaceFinished = true; angehalten = true; eingabe.clear(); sage("ZIEL ERREICHT – warte auf andere Fahrer …", 999); }
         if (mpRaceFinished || mpRaceElapsed - mpRaceLastSent >= .12) {
           mpRaceLastSent = mpRaceElapsed;
-          window.R1Multiplayer.sendRaceProgress?.({ lap: runde, progress: s / L, lapTime: rundeZeit, totalTime: mpRaceElapsed, finished: mpRaceFinished });
+          window.R1Multiplayer.sendRaceProgress?.({ lap: runde + (rundeGueltig ? 1 : 0), progress: rundeGueltig ? s / L : 0, lapTime: rundeZeit, totalTime: mpRaceElapsed, finished: mpRaceFinished });
         }
       }
       sVor = s;
