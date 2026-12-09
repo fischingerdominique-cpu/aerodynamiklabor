@@ -24,6 +24,8 @@
       };
     }
     player.name = meta.name || player.name;
+    player.vehicle = meta.vehicle || player.vehicle || "r1";
+    player.color = /^#[0-9a-f]{6}$/i.test(meta.color || "") ? meta.color : (player.color || "#1f6f8b");
     remotePlayers.set(meta.id, player);
     if (meta.state) setRemoteState(meta.id, meta.state);
     return player;
@@ -68,7 +70,9 @@
       player.wheel = (player.wheel + a.speed * elapsed / 1000 / .34) % (Math.PI * 2);
       cars.push({
         x: a.x, y: a.y, z: a.z, psi: a.yaw,
-        dreh: player.wheel, lenk: 0, farbe: player.color
+        dreh: player.wheel, lenk: 0,
+        vehicle: player.vehicle,
+        farbe: [1,3,5].map(i => parseInt(player.color.slice(i,i+2),16)/255)
       });
     }
     return cars;
@@ -147,7 +151,12 @@
     $("r1mp-players").replaceChildren();
     (data.players || []).forEach(p => {
       const li = document.createElement("li");
-      li.textContent = p.name + (p.id === data.room.hostId ? " (Host)" : "");
+      const color = /^#[0-9a-f]{6}$/i.test(p.color || "") ? p.color : "#1f6f8b";
+      const swatch = document.createElement("span");
+      swatch.style.cssText = "display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;background:" + color + ";border:1px solid #fff8";
+      const name = document.createElement("span");
+      name.textContent = p.name + (p.id === data.room.hostId ? " (Host)" : "") + " · " + (vehicleNames[p.vehicle] || "R1");
+      li.append(swatch, name);
       $("r1mp-players").append(li);
     });
     const isPrivate = data.room.visibility === "private";
@@ -239,7 +248,7 @@
   }
   function join(args) {
     if (!socket?.connected) return status("Noch nicht mit dem Server verbunden.");
-    socket.emit("room:join", { ...args, playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: "r1" }, res => {
+    socket.emit("room:join", { ...args, playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: $("r1mp-vehicle").value, color: localColor }, res => {
       if (!res?.ok) status(res?.error || "Beitritt fehlgeschlagen.");
       else {
         currentRoom = res.room; inviteCode = args.code || "";
@@ -250,6 +259,22 @@
 
   const header = document.querySelector("header");
   if (header) { const btn = document.createElement("button"); btn.id = "r1mp-open"; btn.type = "button"; btn.textContent = "Multiplayer"; header.append(btn); }
+  const vehicleSelect = $("r1mp-vehicle");
+  Object.entries(vehicleNames).forEach(([id, name]) => {
+    const option = document.createElement("option"); option.value = id; option.textContent = name; vehicleSelect.append(option);
+  });
+  vehicleSelect.value = localVehicle;
+  $("r1mp-color").value = localColor;
+  vehicleSelect.addEventListener("change", () => {
+    if (currentRoom || socket?.connected) { status("Bitte Lobby zuerst verlassen, um das Auto zu wechseln."); vehicleSelect.value = catalog.current; return; }
+    localStorage.setItem("aerolabor.fahrzeug", vehicleSelect.value);
+    status("Auto wird übernommen … die Seite lädt einmal neu.");
+    window.location.reload();
+  });
+  $("r1mp-color").addEventListener("input", () => {
+    localColor = $("r1mp-color").value;
+    localStorage.setItem("r1mp.color", localColor);
+  });
   $("r1mp-open").addEventListener("click", () => { panel.hidden = false; connect(); });
   $("r1mp-close").addEventListener("click", () => panel.hidden = true);
   $("r1mp-create").addEventListener("click", () => {
@@ -257,7 +282,8 @@
     socket.emit("room:create", {
       mode: $("r1mp-mode").value, map: $("r1mp-map").value, laps: $("r1mp-laps").value,
       countdownSeconds: Number($("r1mp-countdown").value), visibility: $("r1mp-visibility").value,
-      playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: "r1", maxPlayers: 20
+      playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: $("r1mp-vehicle").value,
+      color: localColor, maxPlayers: 20
     }, res => {
       if (!res?.ok) status(res?.error || "Lobby konnte nicht erstellt werden.");
       else {
