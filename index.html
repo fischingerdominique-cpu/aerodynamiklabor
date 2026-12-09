@@ -4590,13 +4590,13 @@ const SPIEL = (() => {
         if ((!welt.geschlossen || welt.WASSER > -50) && f.y < welt.WASSER + .1) { sage(S.wasser); zurSpur(); }
         if (zeitfahren) { if (um.direkt) direktBenutzt = true; if (wahl.bremshilfe === 'auto') bremsBenutzt = true; if (wahl.aero !== 'fest' && aeroAn) aeroBenutzt = true; zeitnahme(dt); }
         bremsZeigen(); aeroSchritt(dt, befehl.gas, befehl.bremse);
-        strecke = f.weg; effekte(dt, w.nass); wischen(dt, w.regen);
+        strecke = f.weg; if (window.R1Multiplayer?.sendState) window.R1Multiplayer.sendState({ x: f.x, y: f.y, z: f.z, yaw: f.psi, speed: Math.hypot(f.vx, f.vy) }); effekte(dt, w.nass); wischen(dt, w.regen);
       }
       const L = M.lage(f.x, f.y, f.z, f.psi, f.nick, f.wank), aufbau = M.aufbau(L, f.karNick, -f.karWank), licht = lichtZustand(H), geist = zeitfahren && !rennen && start <= 0 ? geistBei(rundeZeit) : null;
       const K = kameraBild(Math.max(dt, .001), L, aufbau); if (schlag > .02) { const sk = schlag * .2; K.auge = K.auge.map(c => c + (Math.random() - .5) * sk); K.ziel = K.ziel.map(c => c + (Math.random() - .5) * sk * .6); }
       const cockpit = kamera === 2, v = Math.hypot(f.vx, f.vy);
       wurzel.classList.toggle('imcockpit', cockpit);
-      tempoFx(dt || 0, v); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3] }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, wischer: wischStellung, geist, gegner: gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : null, markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
+      tempoFx(dt || 0, v); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3] }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...(window.R1Multiplayer?.getRemoteCars?.() || [])], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
       scheibeZeichnen(res, cockpit, H); dashAnker(res, cockpit);
       if (ton && dt) ton.stand({ drehzahl: f.drehzahl, nmax: f.k.nmax, gas: autopilot ? Math.max(.25, f.ax > .5 ? .8 : 0) : ein.gas, tempo: v, schlupf: Math.max(f.schlupfH, f.schlupfV * .7), gras: f.boden === 'gras', randstein: f.boden === 'randstein', nass: w.nass, regen: w.regen, innen: cockpit, schalt: f.schalt > 0, servo, gang: Math.abs(f.gang), aero: aeroAn ? aeroT : 0 });
       { const ph = blinker !== 'aus' && Math.floor(zeit / .38) % 2 === 0; if (ph !== blinkAlt) { if (blinkAlt !== null && ton && dt) ton.tick(ph); blinkAlt = ph; } }
@@ -4623,6 +4623,7 @@ const SPIEL = (() => {
     gl3d.focus(); rahmen = requestAnimationFrame(bild);
     return lauf2;
   }
+  window.r1MultiplayerPrepareGame = mode => { stoppe(); wahl.modus = mode === 'race' ? 'waldring' : 'offen'; wahl.rennen = mode === 'race' ? '3' : 'zeit'; wahl.gegner = '0'; merke(); if (!wurzel) oeffne(); else menue(); };
   return { oeffne, schliesse, get lauf() { return lauf; }, zeitText };
 })();
 const URTEXT=T;
@@ -4819,5 +4820,6 @@ stelleUm();
 if(AUTO.id!==FAHRZEUG.id)FAHRZEUG=baueFahrzeug(AUTO.id);
 starte();
 </script>
+<script src="./multiplayer.js" defer></script>
 
 </body></html>
