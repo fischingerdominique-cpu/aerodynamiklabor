@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import express from "express";
 import http from "node:http";
 import { Server } from "socket.io";
+import { cleanName } from "./validation.js";
 import pg from "pg";
 
 const { Pool } = pg;
@@ -73,7 +74,6 @@ const io = new Server(httpServer, {
 
 const randomId = (bytes = 9) => crypto.randomBytes(bytes).toString("base64url");
 const makeCode = () => crypto.randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
-const cleanName = (value) => String(value || "Fahrer").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 20) || "Fahrer";
 const cleanProfileId = (value) => /^[a-zA-Z0-9_-]{12,64}$/.test(String(value || "")) ? String(value) : randomId();
 
 function chatSensitiveReason(value) {
