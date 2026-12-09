@@ -12,6 +12,9 @@ const MAPS = new Set([
   "hochland", "grossring", "flugfeld", "speedring",
   "kuestenpass", "wuestenpiste", "schneepass", "stadtkurs"
 ]);
+const VEHICLES = new Set(["r1", "g9", "s4", "e5", "m8", "l3", "h2", "x1", "fr1"]);
+const cleanVehicle = (value) => VEHICLES.has(String(value)) ? String(value) : "r1";
+const cleanColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value).toLowerCase() : "#1f6f8b";
 const rooms = new Map();
 
 const app = express();
@@ -44,7 +47,7 @@ const cleanConfig = (input = {}, fallbackMode = "free") => {
 };
 
 function publicPlayer(player) {
-  return { id: player.id, name: player.name, vehicle: player.vehicle, state: player.state };
+  return { id: player.id, name: player.name, vehicle: player.vehicle, color: player.color, state: player.state };
 }
 function publicRoom(room) {
   return {
@@ -118,7 +121,7 @@ io.on("connection", (socket) => {
     };
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
-      vehicle: String(input.vehicle || "r1").slice(0, 24), state: null
+      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null
     };
     room.players.set(socket.id, player);
     rooms.set(room.id, room);
@@ -141,7 +144,7 @@ io.on("connection", (socket) => {
     if (room.players.size >= room.maxPlayers) return ack({ ok: false, error: "Diese Lobby ist voll." });
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
-      vehicle: String(input.vehicle || "r1").slice(0, 24), state: null
+      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null
     };
     room.players.set(socket.id, player);
     socket.data.player = player;
