@@ -4071,7 +4071,7 @@ const SPIEL = (() => {
   function oeffne() {
     if (wurzel) return; wurzel = el('div', { id: 'spiel', role: 'application', 'aria-label': S_().titel }); document.body.append(wurzel); document.getElementById('app').hidden = true; window.SPIEL_OFFEN = true; menue();
   }
-  function schliesse() { stoppe(); if (wurzel) wurzel.remove(); wurzel = null; document.getElementById('app').hidden = false; window.SPIEL_OFFEN = false; window.dispatchEvent(new Event('resize')); }
+  function schliesse() { stoppe(); if (window.R1Multiplayer) window.R1Multiplayer.isMultiplayer = false; if (wurzel) wurzel.remove(); wurzel = null; document.getElementById('app').hidden = false; window.SPIEL_OFFEN = false; window.dispatchEvent(new Event('resize')); }
 
   /* ---------- Menü ---------- */
   const einstOffen = new Set(['welt', 'rennen']);
@@ -4150,7 +4150,7 @@ const SPIEL = (() => {
     einstellungen(box); box.querySelector('#s-wetter').addEventListener('change', bestzeile); box.querySelector('#s-lenkung').addEventListener('change', bestzeile); box.querySelector('#s-bremshilfe').addEventListener('change', bestzeile); box.querySelector('#s-aero').addEventListener('change', bestzeile);
     const setupAus = el('div', { id: 's-setup-aus' }), setupHaken = el('input', { type: 'checkbox', id: 's-setup-nutzen', onchange: () => { setupNutzen = setupHaken.checked; } }); setupHaken.checked = setupNutzen && !!setupEmpfehlung;
     const setupBox = el('details', { class: 'stasten', id: 's-setup' }, el('summary', {}, S.setup), el('p', { class: 'leise' }, S.setupText), el('div', { class: 'reihe' }, el('button', { type: 'button', class: 'knopf', id: 's-setup-rechnen', onclick: e => { if (wahl.modus === 'offen') { setupAus.textContent = S.setupNurStrecke; return; } setupAus.textContent = S.setupRechnet; setTimeout(() => { try { setupBerechnen(setupAus); setupHaken.checked = setupNutzen = true; } catch (x) { setupAus.textContent = x.message; } }, 30); } }, S.setupRechnen)), setupAus, el('label', { class: 'haken' }, setupHaken, S.setupNutzen));
-    box.append(best, setupBox, el('button', { type: 'button', class: 'sstart', id: 's-start', onclick: () => { karriereEvent = null; starte(); } }, S.start), el('button', { type: 'button', class: 'knopf', id: 's-karriere', onclick: () => karriereMenue() }, T.karr.knopf), tasten(), el('p', { class: 'leise' }, S.ehrlich));
+    box.append(best, setupBox, el('button', { type: 'button', class: 'sstart', id: 's-start', onclick: () => { if (window.R1Multiplayer) window.R1Multiplayer.isMultiplayer = false; karriereEvent = null; starte(); } }, S.start), el('button', { type: 'button', class: 'knopf', id: 's-karriere', onclick: () => karriereMenue() }, T.karr.knopf), tasten(), el('p', { class: 'leise' }, S.ehrlich));
     wurzel.replaceChildren(box); bestzeile(); vorschau();
   }
 
@@ -4179,6 +4179,7 @@ const SPIEL = (() => {
     wurzel.replaceChildren(el('div', { class: 'smenue', id: 's-karriere-menue' }, kopf, el('p', { class: 'leise' }, K.einleitung), konto, el('h3', {}, K.rennen), ...ereignisse, el('h3', {}, K.garage), el('div', { class: 'kgarage' }, ...garage), el('h3', {}, K.erfolgeTitel), el('div', { class: 'kgarage', id: 'k-erfolge' }, ...KARRIERE.ERFOLGE.map(e => el('div', { class: 'kauto', id: 'k-erfolg-' + e.id }, el('span', {}, el('b', {}, K.erfolge[e.id][0]), el('br'), el('span', { class: 'leise' }, K.erfolge[e.id][1])), el('span', { class: st.erfolge[e.id] ? 'ksterne' : 'leise' }, st.erfolge[e.id] ? '✓ ' + K.erledigt : zahl(e.preis) + ' Cr')))), el('p', { class: 'leise' }, K.regel), reset));
   }
   function karriereStart(e, auto) {
+    if (window.R1Multiplayer) window.R1Multiplayer.isMultiplayer = false;
     if (auto !== AUTO.id) window.wechsleFahrzeug(auto);
     Object.assign(wahl, { modus: e.modus, rennen: e.runden, gegner: e.gegner, staerke: e.staerke, wetter: e.wetter, verschleiss: e.verschleiss, platz: 'hinten' });
     setupNutzen = false; karriereEvent = e; starte();
