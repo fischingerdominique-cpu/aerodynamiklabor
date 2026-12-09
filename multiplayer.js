@@ -156,7 +156,7 @@
     $("r1mp-room-map").value = data.room.map;
     $("r1mp-room-laps").value = String(data.room.laps || 3);
     $("r1mp-room-countdown").value = String(data.room.countdownSeconds || 5);
-    $("r1mp-start").hidden = !isHost;
+    $("r1mp-start").hidden = !isHost || !!data.room.started || !!data.room.countdownEndsAt;
     $("r1mp-players").replaceChildren();
     (data.players || []).forEach(p => {
       const li = document.createElement("li");
@@ -209,6 +209,7 @@
       panel.hidden = false;
       $("r1mp-host-config").hidden = true;
       $("r1mp-config-readonly").hidden = true;
+      $("r1mp-start").hidden = true;
       $("r1mp-countdown-view").hidden = false;
       if (countdownInterval) clearInterval(countdownInterval);
       const update = () => {
