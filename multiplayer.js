@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const SERVER = "https://aerodynamiklabor.onrender.com";
-  let socket = null, currentRoom = null, inviteCode = "", lastSentAt = 0, countdownInterval = null, isPreparing = false, pendingCountdownEndsAt = null, startOverlay = null;
+  let socket = null, currentRoom = null, inviteCode = "", lastSentAt = 0, countdownInterval = null, isPreparing = false, pendingCountdownEndsAt = null, startOverlay = null, raceStandings = [];
   const catalog = window.R1VehicleCatalog || { current: "r1", options: { r1: "R1 Rennstrecke" } };
   const vehicleNames = catalog.options || {};
   const storedVehicle = localStorage.getItem("aerolabor.fahrzeug");
@@ -94,7 +94,7 @@
     lastSentAt = now;
     socket.volatile.emit("player:state", state);
   }
-  window.R1Multiplayer = { sendState, getRemoteCars, getPitSlot: () => { const i = playerOrder.indexOf(socket?.id); return i < 0 ? 0 : Math.min(19, i); }, isMultiplayer: false, beginCountdown: null, releaseCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) { if (pendingCountdownEndsAt) window.R1Multiplayer.beginCountdown?.(pendingCountdownEndsAt); socket.emit("room:ready"); } }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255), setPaused: paused => { if (socket?.connected && currentRoom) socket.emit("player:status", { paused: !!paused }); } };
+  window.R1Multiplayer = { sendState, getRemoteCars, sendRaceProgress: data => { if (socket?.connected && currentRoom) socket.emit("player:race-progress", data); }, getRaceStandings: () => raceStandings.slice(), getPitSlot: () => { const i = playerOrder.indexOf(socket?.id); return i < 0 ? 0 : Math.min(19, i); }, isMultiplayer: false, beginCountdown: null, releaseCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) { if (pendingCountdownEndsAt) window.R1Multiplayer.beginCountdown?.(pendingCountdownEndsAt); socket.emit("room:ready"); } }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255), setPaused: paused => { if (socket?.connected && currentRoom) socket.emit("player:status", { paused: !!paused }); } };
 
   const style = document.createElement("style");
   style.textContent =
@@ -149,6 +149,7 @@
   function showRoom(data) {
     if (!data?.room) return;
     currentRoom = data.room;
+    raceStandings = (data.players || []).map(p => ({ ...p, race: p.race || { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false } }));
     syncPlayers(data.players || []);
     $("r1mp-setup").hidden = true; $("r1mp-inside").hidden = false;
     $("r1mp-count").textContent = data.room.playerCount + "/" + data.room.maxPlayers;
@@ -202,7 +203,7 @@
     socket = window.io(SERVER, { transports: ["websocket", "polling"], reconnection: true });
     socket.on("connect", () => {
       if (currentRoom) {
-        currentRoom = null; inviteCode = ""; remotePlayers.clear();
+        currentRoom = null; inviteCode = ""; remotePlayers.clear(); raceStandings = [];
         $("r1mp-setup").hidden = false; $("r1mp-inside").hidden = true;
         status("Wieder verbunden. Bitte tritt deiner Lobby erneut bei.");
       } else status("Verbunden. Öffentliche Lobbys werden geladen.");
@@ -210,11 +211,12 @@
     });
     socket.on("connect_error", e => status("Verbindung fehlgeschlagen: " + e.message));
     socket.on("disconnect", () => {
-      remotePlayers.clear();
+      remotePlayers.clear(); raceStandings = [];
       status("Verbindung unterbrochen – bitte nach dem Wiederverbinden erneut beitreten.");
     });
     socket.on("rooms:list", renderRooms);
     socket.on("room:state", showRoom);
+    socket.on("room:race-state", data => { raceStandings = data?.players || []; });
     socket.on("room:preparing", data => {
       if (!currentRoom || !data?.config || typeof window.r1MultiplayerPrepareGame !== "function") return;
       isPreparing = true;
