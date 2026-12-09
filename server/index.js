@@ -259,7 +259,7 @@ io.on("connection", (socket) => {
     if (room.preparing || room.countdownActive || room.started) return ack({ ok: false, error: "Das Spiel wird bereits gestartet." });
     if (room.players.size >= room.maxPlayers) return ack({ ok: false, error: "Diese Lobby ist voll." });
     const player = {
-      id: socket.id, roomId: room.id, name: cleanName(input.playerName),
+      id: socket.id, roomId: room.id, profileId: cleanProfileId(input.profileId), name: cleanName(input.playerName),
       vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null,
       race: { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false }
     };
