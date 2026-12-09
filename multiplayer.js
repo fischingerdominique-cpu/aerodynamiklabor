@@ -182,11 +182,11 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
       item.append(heading, strong);
       root.append(item);
     }
-    const tune = catalog.tuning;
-    if (tune && id === catalog.current) {
+    const tune = catalog.getTuning?.(id) || (id === catalog.current ? catalog.tuning : null);
+    if (tune) {
       const heading = document.createElement("div");
       heading.className = "r1mp-spec-title";
-      heading.textContent = "Dein aktuelles Setup";
+      heading.textContent = tune.customized ? "Dein Setup für dieses Auto" : "Serien-Setup";
       root.append(heading);
       const tuneSpecs = [
         ["Leistung", tune.power.toLocaleString("de-DE") + " PS"],

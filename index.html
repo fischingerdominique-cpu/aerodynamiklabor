@@ -419,13 +419,17 @@ window.R1VehicleCatalog = {
       drivetrain: serie.antrieb || ""
     }];
   })),
-  get tuning() {
+  getTuning(id = AUTO.id) {
+    const vehicleId = Object.hasOwn(AUTOS, id) ? id : AUTO.id;
+    const activeId = AUTO.id;
     try {
-      ANTRIEB.waehle(AUTOS[AUTO.id]);
-      const t = ANTRIEB.pruefe(JSON.parse(localStorage.getItem(AUTO.key('tuning.v1')) || "null"));
+      ANTRIEB.waehle(AUTOS[vehicleId]);
+      const saved = JSON.parse(localStorage.getItem('aerolabor.' + vehicleId + '.tuning.v1') || "null");
+      const t = ANTRIEB.pruefe(saved);
       const power = Math.round(ANTRIEB.spitzen(t).ps);
       const mass = Math.round(ANTRIEB.masse(t).m);
       return {
+        customized: !!saved && typeof saved === 'object',
         engine: t.motor === "elektro" ? "Elektro" : (t.motor === "sauger" ? "Saugmotor" : (t.motor === "turbo" ? "Turbolader" : "Kompressor")),
         engineType: t.bauart.toUpperCase(),
         power, mass,
@@ -439,6 +443,10 @@ window.R1VehicleCatalog = {
         differential: t.sperre + " %"
       };
     } catch (e) { return null; }
+    finally { ANTRIEB.waehle(AUTOS[activeId]); }
+  },
+  get tuning() {
+    return this.getTuning(AUTO.id);
   }
 };
 if (typeof module !== 'undefined') module.exports = { AUTOS, AUTO };
