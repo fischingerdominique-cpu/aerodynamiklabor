@@ -116,6 +116,7 @@ figure{margin:0;min-width:0}figure svg{width:100%;height:auto}figure text{font-s
 <script type="module" src="./collision-physics.js"></script>
 <script type="module" src="./remote-engine-audio.js"></script>
 <script type="module" src="./minimap-orientation.js"></script>
+<script type="module" src="./adaptive-resolution.js"></script>
 <script>
 /* Sprachpaket Deutsch (Standard). Weitere Sprachen: SPRACHEN.en = {...} mit denselben Schlüsseln. */
 const SPRACHEN = { de: {
@@ -256,7 +257,9 @@ Object.assign(SPRACHEN.de, { spiel: {
     flugfeld:['Technisch: Flugfeld','3,3 km breit und flach mit engen Schikanen und Spitzkehren. Misst Handling, Wendigkeit und Beschleunigung.'],
     seenschleife:['Langstrecke: Seenschleife','4,6 km, breit und flüssig mit langen Kurven. Gut zum Einfahren und für lange Runden.'],
     hochland:['Langstrecke: Hochland','6,3 km mit starken Höhenunterschieden, schmalerer Fahrbahn und engeren Kurven.'],
-    grossring:['Langstrecke: Großer Ring','8,4 km, der längste Kurs: lange Geraden, schnelle Kurven und Spitzen für Aero und Bremsen.'] },
+    grossring:['Langstrecke: Großer Ring','8,4 km, der längste Kurs: lange Geraden, schnelle Kurven und Spitzen für Aero und Bremsen.'],
+    waldsprint:['Technisch: Waldsprint','Kurzer, enger Kurs durch den Wald mit schnellen Richtungswechseln und wenig Auslauf.'],
+    kuestenring:['Landstraße: Küstenring','Kurvenreicher Rundkurs an der Steilküste mit Höhenwechseln und Meerblick.'] },
   fahrzeug:'Fahrzeug', farbhinweis:'Lackierung, Bauteile, Flügel und Leistungstuning werden aus dem Labor übernommen.', tageszeit:'Tageszeit', zeiten:{ morgen:['Morgen',6.8], mittag:['Mittag',13], abend:['Abend',17.7], nacht:['Nacht',23.2] }, zeitlauf:'Zeit vergeht (1 Minute = 1 Stunde)', grafik:'Grafikqualität', grafikArten:{ niedrig:'Niedrig (flüssig)', mittel:'Mittel', hoch:'Hoch (starker Rechner)' },
   abs:'Antiblockiersystem', asr:'Traktionskontrolle', esp:'Stabilitätshilfe', automatik:'Automatikgetriebe', ton:'Ton', aero:'Aktive Aero', aeroArten:{ auto:'Automatik', abtrieb:'Maximaler Abtrieb', sparen:'Wenig Widerstand', fest:'Fest (Wert aus dem Labor)' }, aeroFluegel:'Flügel {w}°', aeroSpoiler:'Spoiler {p} %', aeroBremse:'Luftbremse', aeroSparen:'Flügel flach', linie:'Ideallinie', linieArten:{ voll:'Ganze Linie', bremsen:'Nur Bremszonen', aus:'Aus' }, bremshilfe:'Bremshilfe', bremsArten:{ auto:'Bremst mit', hinweis:'Nur Hinweis', aus:'Aus' }, bremsen:'▼ BREMSEN', bremstMit:'▼ Bremshilfe bremst', kurveIn:'Kurve in {m} m · {v} km/h', lenkung:'Lenkung', lenkungArten:{ direkt:'Direkt (mit Lenkhilfe)', real:'Realistischer (ohne Lenkhilfe)' }, bestzeit:'Bestzeit', keineBestzeit:'Noch keine Bestzeit für diese Strecke, dieses Auto und dieses Wetter.',
   rennen:'Rennen', rennenArten:{ zeit:'Zeitfahren (Runden gegen die Uhr)', '3':'Rennen über 3 Runden', '5':'Rennen über 5 Runden', '10':'Rennen über 10 Runden', '20':'Langstrecke über 20 Runden (Boxenstrategie)' }, gegner:'Gegner', gegnerArten:{ '0':'Keine', '1':'1 Gegner', '2':'2 Gegner', '3':'3 Gegner', '4':'4 Gegner', '5':'5 Gegner' }, staerke:'Stärke der Gegner', staerkeArten:{ leicht:'Leicht', mittel:'Mittel', schwer:'Schwer' }, rang:'Platz', platz:'Startplatz', platzArten:{ hinten:'Letzter Platz', vorn:'Pole-Position' }, platzText:'Platz {p} von {n}', du:'Du', imRennen:'noch unterwegs', ergebnisHinweis:'Gegner fahren vereinfacht die Ideallinie mit dem Tempoprofil ihres Fahrzeugs (Punktmassenmodell, Annahmen) und sehen wie dein Auto aus, nur in anderer Farbe. Die Rennzeit schließt den Start aus dem Stand ein.', 
@@ -404,6 +407,10 @@ const AUTOS = {
     f => { f.dach = f.dach.map(([x, y], i) => i === 0 ? [x - .35, y] : [x, y]); });
   ableiten('g5', 'e5', 'G5', 'G5 Gelände-Sportler', '#b5651d', { A: 2.45, cw: .380, ca: -.02 }, { elektro: { M: 900, n: 5000 }, grundmasse: 2050, schwerpunkt: .52, serie: { antrieb: 'allrad', reifen: 'sport' } },
     f => { f.boden = f.boden.map(([x, y]) => [x, y + .09]); });
+  ableiten('t9', 'r1', 'T9', 'T9 Clubsport-Coupé', '#d84b35', { A: 1.92, cw: .315, ca: .24 }, { bauart: 'v8', hubraum: 3996, drehmoment: .92, grundmasse: 1180, schwerpunkt: .43, heck: .58, serie: { motor: 'sauger', antrieb: 'heck', reifen: 'semislick', bremse: 'keramik' } },
+    f => { f.dach = f.dach.map(([x, y]) => [x, Math.min(1.13, y)]); f.boden = f.boden.map(([x, y]) => [x, Math.max(.09, y - .025)]); });
+  ableiten('e9', 's4', 'E9', 'E9 Elektro-Touring', '#397b91', { A: 2.18, cw: .285, ca: .10 }, { elektro: { M: 920, n: 4700 }, hubraum: null, drehmoment: 1, grundmasse: 1980, schwerpunkt: .46, heck: .50, serie: { motor: 'elektro', antrieb: 'allrad', reifen: 'sport', bremse: 'keramik' } },
+    f => { f.kab.hinten = -1.78; f.kab.dachVon = -1.05; f.kab.heck = -1.62; f.dach = [[-1.6,1.15],[-1.2,1.36],[-.75,1.43],[-.3,1.45],[0,1.42],[.32,1.32],[.68,1.08],[.95,.88]]; });
 })();
 /* Gewähltes Fahrzeug; Speicherschlüssel des R1 bleiben unverändert */
 const AUTO = { id: 'r1', key: k => 'aerolabor.' + AUTO.id + '.' + k };
@@ -2561,6 +2568,8 @@ const SPIELWELT = (() => {
     speedring: { breite: 16, auslauf: 20, massstab: 1, relief: 2, wald: .15, punkte: [[0,0],[750,0],[1500,0],[1800,80],[2020,300],[2100,600],[2020,900],[1800,1120],[1500,1200],[750,1200],[0,1200],[-300,1120],[-520,900],[-600,600],[-520,300],[-300,80],[-150,4]] },
     kuestenpass: { wasser: { kueste: { z0: -520, stg: .25, x0: 960 } }, tempo: .9, breite: 11, auslauf: 6, massstab: 1, relief: 30, wald: .45, punkte: [[0,0],[150,0],[300,0],[480,-5],[600,-70],[640,-180],[560,-280],[430,-320],[340,-380],[350,-450],[450,-470],[560,-430],[620,-330],[700,-250],[820,-230],[900,-150],[880,-40],[800,40],[690,110],[700,220],[790,290],[780,400],[650,460],[500,430],[380,480],[270,560],[130,570],[10,520],[-70,430],[-60,320],[-150,250],[-270,260],[-360,190],[-410,100],[-380,25],[-310,3],[-200,0],[-100,0]] },
     flugfeld: { breite: 14, auslauf: 25, massstab: 1, relief: 1, wald: .05, punkte: [[0,0],[150,0],[300,0],[420,25],[470,100],[420,175],[320,200],[240,260],[260,350],[360,390],[460,370],[540,420],[530,520],[430,570],[300,555],[200,500],[100,520],[20,590],[-90,610],[-170,550],[-160,450],[-80,390],[-90,300],[-250,260],[-380,200],[-420,100],[-390,25],[-320,3],[-200,0],[-100,0]] },
+    waldsprint: { breite: 10, auslauf: 5, massstab: 1.15, relief: 8, wald: 1.15, punkte: [[0,0],[85,0],[165,12],[215,72],[192,142],[116,174],[35,144],[-35,204],[-130,188],[-186,118],[-153,36],[-220,-24],[-166,-94],[-80,-55],[-20,-112],[72,-92],[112,-34]] },
+    kuestenring: { wasser: { kueste: { z0: -205, stg: .22, x0: 700 } }, breite: 13, auslauf: 9, massstab: 1, relief: 17, wald: .5, punkte: [[-220,-180],[-40,-190],[160,-175],[360,-130],[500,-20],[520,130],[420,250],[250,285],[80,220],[-50,280],[-180,230],[-260,90],[-310,-50],[-280,-145]] },
   };
 
   /* Geschlossene Catmull-Rom-Kurve, in gleich lange Abschnitte (~2 m) neu geteilt */
@@ -3553,7 +3562,8 @@ const SPIELMATHE = (() => {
 function SpielGrafik(canvas, { welt, gelaende, teile, zustand, qualitaet }) {
   const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
   if (!gl) return null;
-  const M = SPIELMATHE, Q = { niedrig: { skala: .66, weite: 270, fein: 90, mittel: 160, schatten: 0, spiegel: [192, 96], regen: .45 }, mittel: { skala: 1, weite: 390, fein: 120, mittel: 210, schatten: 1024, spiegel: [320, 160], regen: .75 }, hoch: { skala: 1.5, weite: 520, fein: 150, mittel: 270, schatten: 2048, spiegel: [512, 256], regen: 1 } }[qualitaet] ;
+  const M = SPIELMATHE, Q = { niedrig: { skala: .66, weite: 270, fein: 90, mittel: 160, schatten: 0, spiegel: [192, 96], regen: .45 }, mittel: { skala: 1, weite: 390, fein: 120, mittel: 210, schatten: 1024, spiegel: [320, 160], regen: .75 }, hoch: { skala: 1.5, weite: 520, fein: 150, mittel: 270, schatten: 2048, spiegel: [512, 256], regen: 1 } }[qualitaet];
+  const adaptiveResolution = globalThis.R1AdaptiveResolution.createAdaptiveResolution({ min: qualitaet === 'niedrig' ? 1 : .68 });
   /* ---------- Gemeinsame Beleuchtung ---------- */
   const LICHT = `precision highp float;
 uniform vec3 uSonne,uSonneF,uZenit,uHorizont,uBodenF,uAuge;uniform float uWolken,uNacht,uDunst,uNass,uZeit,uSchattenAn,uSchattenPx,uFlut;
@@ -3750,7 +3760,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
     return aus.sort((a, b) => a[0] - b[0]).map(a => a[1]); }
 
   let W = 1, Hh = 1;
-  function groesse() { const d = Math.min(devicePixelRatio || 1, 2) * Math.min(1, Q.skala) * (Q.skala > 1 ? 1 : 1), f = Q.skala > 1 ? Math.min(devicePixelRatio || 1, Q.skala) : d;
+  function groesse() { const d = Math.min(devicePixelRatio || 1, 2) * Math.min(1, Q.skala), f = (Q.skala > 1 ? Math.min(devicePixelRatio || 1, Q.skala) : d) * adaptiveResolution.value;
     let w = Math.round(canvas.clientWidth * f), h = Math.round(canvas.clientHeight * f); const max = qualitaet === 'hoch' ? 2600000 : qualitaet === 'mittel' ? 1500000 : 700000; if (w * h > max) { const k = Math.sqrt(max / (w * h)); w = Math.round(w * k); h = Math.round(h * k); }
     w = Math.max(2, w); h = Math.max(2, h); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } W = w; Hh = h; }
 
@@ -3811,7 +3821,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
   let bildNr = 0;
   /* S: { fahrzeug, kamera:{auge,ziel,hoch,fov}, himmel, licht, zeit, nass, regen, cockpit, wischer, geist, spuren, wolken, schein, tempoV } */
   function zeichne(S) {
-    groesse(); bildNr++;
+    const frameStart = performance.now(); groesse(); bildNr++;
     const f = S.fahrzeug, L = M.lage(f.x, f.y, f.z, f.psi, f.nick, f.wank), aufbau = M.aufbau(L, f.karNick, -f.karWank);
     S.aufbau = aufbau; const lampen = gelaende.lampen.map(l => [(l[0] - f.x) ** 2 + (l[2] - f.z) ** 2, l]).sort((a, b) => a[0] - b[0]).slice(0, 4).map(a => a[1]); while (lampen.length < 4) lampen.push([0, -900, 0]);
     S.lampen = new Float32Array(lampen.flat()); S.flut = gelaende.lampen.length ? Math.max(S.himmel.nacht, S.himmel.abend * .5) : 0;
@@ -3880,6 +3890,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); punkte(vp, S.cockpit ? null : S.schein, 1, Hh * P[5] / 2); gl.enable(gl.DEPTH_TEST);
     punkte(vp, flutschein(S, K.auge), 1, Hh * P[5] / 2);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true);
+    adaptiveResolution.observe(Number.isFinite(S.frameMs) ? S.frameMs : performance.now() - frameStart);
     return { vp, L, aufbau, bildschirm: q => { const r = M.projiziere(vp, M.welt(aufbau, q)); return r ? [r[0] * .5 + .5, 1 - (r[1] * .5 + .5), r[2]] : null; } };
   }
   function flutschein(S, auge) { if (!S.flut) return null; const a = []; for (const l of gelaende.lampen) { const d = Math.hypot(l[0] - auge[0], l[2] - auge[2]); if (d < Q.weite) a.push(l[0], l[1] - .1, l[2], 1, .9, .72, .75 * S.flut * (1 + S.himmel.nebel), 3.4 * (1 + S.himmel.nebel * 1.5)); } return new Float32Array(a); }
@@ -4155,7 +4166,7 @@ const SPIEL = (() => {
     stoppe(); karriereEvent = null; const S = S_();
     const kartenKnopf = ([k, [name, text]]) => el('button', { type: 'button', class: 'skarte', id: 's-modus-' + k, 'aria-pressed': wahl.modus === k, onclick: () => { wahl.modus = k; merke(); karten.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 's-modus-' + k)); bestzeile(); vorschau(); } }, el('b', {}, name), el('span', {}, text));
     /* Spielarten nach Art geordnet */
-    const GRUPPEN = [['freie', ['offen', 'autobahn']], ['strecken', ['waldring', 'bergkurs', 'seenschleife', 'hochland', 'grossring']], ['schnell', ['flugfeld', 'speedring']], ['landschaft', ['kuestenpass', 'wuestenpiste', 'schneepass', 'stadtkurs']]], bekannt = new Set(GRUPPEN.flatMap(g => g[1]));
+    const GRUPPEN = [['freie', ['offen', 'autobahn']], ['strecken', ['waldring', 'bergkurs', 'seenschleife', 'hochland', 'grossring', 'waldsprint', 'kuestenring']], ['schnell', ['flugfeld', 'speedring']], ['landschaft', ['kuestenpass', 'wuestenpiste', 'schneepass', 'stadtkurs']]], bekannt = new Set(GRUPPEN.flatMap(g => g[1]));
     const karten = el('div', { class: 'skartengruppen' }, ...GRUPPEN.map(([g, ids], gi) => { const eintraege = Object.entries(S.modi).filter(([k]) => ids.includes(k) || (gi === GRUPPEN.length - 1 && !bekannt.has(k))); return eintraege.length ? el('section', { class: 'sgruppe' }, el('h3', {}, S.modiGruppen[g]), el('div', { class: 'skarten' }, ...eintraege.map(kartenKnopf))) : null; }).filter(Boolean));
     const best = el('p', { class: 'leise', id: 's-best' });
     /* Streckenvorschau: Verlauf, Länge, Höhenprofil, engste Kurve (aus den Streckendaten berechnet) */
@@ -4882,7 +4893,7 @@ const SPIEL = (() => {
       const K = kameraBild(Math.max(dt, .001), L, aufbau); if (boe > .03 && kamera !== 3) { const bk = boe * (kamera === 2 ? .006 : .012); K.auge = K.auge.map(c => c + (Math.random() - .5) * bk); K.ziel = K.ziel.map(c => c + (Math.random() - .5) * bk * .5); } if (schlag > .02) { const sk = schlag * .2; K.auge = K.auge.map(c => c + (Math.random() - .5) * sk); K.ziel = K.ziel.map(c => c + (Math.random() - .5) * sk * .6); }
       const cockpit = kamera === 2, v = Math.hypot(f.vx, f.vy);
       wurzel.classList.toggle('imcockpit', cockpit);
-      tempoFx(dt || 0, v, cockpit); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3] }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, kombi: cockpit ? kombiDaten : null, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...remoteCars], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
+      tempoFx(dt || 0, v, cockpit); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ frameMs: bildzeit, glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3] }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, kombi: cockpit ? kombiDaten : null, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...remoteCars], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
       scheibeZeichnen(res, cockpit, H); dashAnker(res, cockpit);
       if (ton && dt) ton.stand({ drehzahl: f.drehzahl, nmax: f.k.nmax, gas: autopilot ? Math.max(.25, f.ax > .5 ? .8 : 0) : ein.gas, tempo: v, schlupf: Math.max(f.schlupfH, f.schlupfV * .7), gras: f.boden === 'gras', randstein: f.boden === 'randstein', nass: w.nass, regen: w.regen, innen: cockpit, schalt: f.schalt > 0, servo, gang: Math.abs(f.gang), aero: aeroAn ? aeroT : 0, boe });
       { const ph = blinker !== 'aus' && Math.floor(zeit / .38) % 2 === 0; if (ph !== blinkAlt) { if (blinkAlt !== null && ton && dt) ton.tick(ph); blinkAlt = ph; } }

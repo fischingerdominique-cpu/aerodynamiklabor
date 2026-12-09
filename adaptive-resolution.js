@@ -1,0 +1,25 @@
+export function createAdaptiveResolution({ initial = 1, min = .68, max = 1, slowMs = 23, fastMs = 14, slowFrames = 10, fastFrames = 180, step = .08 } = {}) {
+  let scale = Math.max(min, Math.min(max, initial));
+  let slow = 0, fast = 0;
+  return Object.freeze({
+    get value() { return scale; },
+    observe(frameMs) {
+      if (!Number.isFinite(frameMs) || frameMs < 0) return scale;
+      if (frameMs > slowMs) {
+        slow++;
+        fast = 0;
+        if (slow >= slowFrames) { scale = Math.max(min, scale - step); slow = 0; }
+      } else if (frameMs < fastMs) {
+        fast++;
+        slow = 0;
+        if (fast >= fastFrames) { scale = Math.min(max, scale + step * .5); fast = 0; }
+      } else {
+        slow = 0;
+        fast = 0;
+      }
+      return scale;
+    }
+  });
+}
+
+globalThis.R1AdaptiveResolution = Object.freeze({ createAdaptiveResolution });
