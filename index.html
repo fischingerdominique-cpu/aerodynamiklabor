@@ -17,7 +17,7 @@ header{display:flex;align-items:center;gap:20px;border-bottom:1px solid var(--li
 .sband{grid-column:1/-1;height:6px;background:#ffffff1c;border-radius:3px;overflow:hidden}.sband i{display:block;height:100%;background:var(--akzent)}.sband i.rot{background:#ff3b28}.szustand{grid-column:1/-1;font-size:12px;color:var(--leise);text-align:center;min-height:17px;white-space:nowrap}
 .szeiten{position:absolute;left:12px;top:10px;display:grid;gap:2px;min-width:190px;background:#0a0e12a8;border-radius:8px;padding:8px 12px;font-variant-numeric:tabular-nums}.szeiten div{display:flex;justify-content:space-between;gap:16px}.szeiten span{color:var(--leise)}.szeiten b{font-weight:500}#s-rundenzeit{font:600 22px var(--titel)}
 .med{font-size:12px}.med.gold span,.med.gold b{color:#ffd24a}.med.silber span,.med.silber b{color:#d5dde6}.med.bronze span,.med.bronze b{color:#d99a66}
-#s-karte{position:absolute;inset:10px 12px auto auto;width:170px;height:170px;background:#0a0e1270;border-radius:50%}
+#s-karte{position:absolute;inset:10px 12px auto auto;width:190px;height:190px;background:#071019e8;border:1px solid #91a7bb55;border-radius:16px;box-shadow:0 8px 28px #0008, inset 0 1px #ffffff12;backdrop-filter:blur(8px)}
 .sleiste{position:absolute;right:12px;top:190px;display:flex;flex-direction:column;gap:5px;align-items:flex-end}.sleiste .knopf{background:#0a0e12b8;font-size:13px;padding:5px 10px}
 .sdash{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;max-width:calc(100% - 16px)}
 .sdash .stacho{position:static;transform:none;left:auto;bottom:auto}.sdreihe{display:flex;align-items:flex-end;gap:8px}.smgruppe{display:flex;flex-direction:column;gap:5px;min-width:112px}
@@ -40,7 +40,7 @@ header{display:flex;align-items:center;gap:20px;border-bottom:1px solid var(--li
 .skopf{display:flex;justify-content:space-between;align-items:center;gap:12px}.skarten{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.skarte{display:grid;gap:6px;align-content:start;text-align:left;padding:12px 14px;background:var(--feld);border:1px solid var(--linie);border-radius:8px}.skartengruppen{display:grid;gap:16px}.sgruppe h3{margin:0 0 8px;font:600 12px var(--titel);letter-spacing:.08em;text-transform:uppercase;color:var(--leise)}.skarte{min-width:0}.skarte b{font:600 20px var(--titel);overflow-wrap:anywhere;hyphens:auto}.skarte span{overflow-wrap:anywhere}.tabschnitt{border-top:1px solid var(--linie);padding:6px 0;margin-top:6px}.tinhalt{display:flex;flex-direction:column;gap:8px}.tinhalt>*{flex-shrink:0}.tinhalt select{width:100%}.tabschnitt>summary{margin-bottom:2px}.tabschnitt>summary{cursor:pointer;font:600 14px var(--titel);padding:6px 0;list-style-position:inside}.skarte span{color:var(--leise);font-size:13px}.skarte[aria-pressed=true]{border-color:var(--akzent);box-shadow:inset 0 0 0 1px var(--akzent)}
 .sauto,.sgitter label{display:grid;gap:4px;margin:0}.sgitter{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.sgitter select,.sauto select{width:100%}.szeit{display:grid;gap:4px}.szeit .knopf{font-size:12px;padding:3px 8px}.sgitter .shaken{display:flex;flex-wrap:wrap;gap:6px 16px;grid-column:1/-1}.sgitter label.haken{display:flex;align-items:center;gap:6px}
 .sstart{background:var(--akzent);color:#14100a;font:600 22px var(--titel);padding:12px;border-radius:6px}.stasten dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;border:0}.stasten dt{margin:0;font-weight:500;color:var(--text)}.stasten dd{color:var(--leise)}
-@media(max-width:700px),(max-height:520px){#s-karte{width:104px;height:104px}.sleiste{top:122px}.sleiste .knopf{font-size:11px;padding:3px 7px}.szeiten{min-width:0;font-size:11px;padding:5px 8px}.szeiten .med{display:none}#s-rundenzeit{font-size:17px}.stacho{padding:3px 10px}.stacho b{font-size:30px}.spad{width:62px;height:62px}.spads{bottom:84px}.smeldung{font-size:19px}.spad{font-size:14px}}
+@media(max-width:700px),(max-height:520px){#s-karte{width:132px;height:132px;border-radius:12px}.sleiste{top:122px}.sleiste .knopf{font-size:11px;padding:3px 7px}.szeiten{min-width:0;font-size:11px;padding:5px 8px}.szeiten .med{display:none}#s-rundenzeit{font-size:17px}.stacho{padding:3px 10px}.stacho b{font-size:30px}.spad{width:62px;height:62px}.spads{bottom:84px}.smeldung{font-size:19px}.spad{font-size:14px}}
 @media(max-height:520px){.sbrems{top:36%}.sleiste{top:8px;left:128px;right:128px;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:flex-start}.spads{bottom:14px}.smeldung{top:24%}}
 h1{font:600 20px var(--titel);margin:0;white-space:nowrap}h1 span{color:var(--akzent)}h1 b{font:inherit}#autowahl{width:auto;flex:none}
 nav{display:flex;gap:4px;overflow-x:auto;min-width:0}
@@ -4694,14 +4694,48 @@ const SPIEL = (() => {
     }
     /* ----- Karte ----- */
     function kartenbild(geist) {
-      const w = karte.width; kg.clearRect(0, 0, w, w); kg.lineJoin = kg.lineCap = 'round';
-      const punktM = (x, y, farbe, r = 8) => { kg.fillStyle = farbe; kg.beginPath(); kg.arc(x, y, r, 0, 6.29); kg.fill(); };
-      if (zeitfahren) { const l = welt.linie.p; if (!kartenbild.m) { const xs = l.map(p => p.x), zs = l.map(p => p.z), x0 = Math.min(...xs), z0 = Math.min(...zs), s = (w - 40) / Math.max(Math.max(...xs) - x0, Math.max(...zs) - z0); kartenbild.m = (x, z) => [20 + (x - x0) * s, 20 + (z - z0) * s]; }
-        const P2 = kartenbild.m; kg.beginPath(); l.forEach((p, i) => { const [x, y] = P2(p.x, p.z); i ? kg.lineTo(x, y) : kg.moveTo(x, y); }); kg.closePath(); kg.strokeStyle = '#0008'; kg.lineWidth = 16; kg.stroke(); kg.strokeStyle = '#dfe6ec'; kg.lineWidth = 7; kg.stroke();
-        for (const s of [0, ...tore]) { const p = welt.punkt(s), [x, y] = P2(p.x, p.z); punktM(x, y, s ? '#40bfff' : '#ffab24', 7); }
-        if (geist) punktM(...P2(geist.x, geist.z), '#7fd4ff', 9); if (gegnerFeld) for (const a of gegnerFeld.autos) punktM(...P2(a.x, a.z), 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 8); punktM(...P2(f.x, f.z), '#ff4433', 10);
-      } else { const s = w / 520, c = Math.cos(-f.psi - Math.PI / 2), si = Math.sin(-f.psi - Math.PI / 2), P2 = (x, z) => { const dx = x - f.x, dz = z - f.z; return [w / 2 + (dx * c - dz * si) * s, w * .62 + (dx * si + dz * c) * s]; };
-        kg.beginPath(); const r = welt.strasse(f.x, f.z); for (let x = r.s - 520; x <= r.s + 520; x += 12) { const [a, b] = P2(x, welt.f(x)); x === r.s - 520 ? kg.moveTo(a, b) : kg.lineTo(a, b); } kg.strokeStyle = '#0008'; kg.lineWidth = 14; kg.stroke(); kg.strokeStyle = '#dfe6ec'; kg.lineWidth = 6; kg.stroke(); punktM(w / 2, w * .62, '#ff4433', 10); }
+      const w = karte.width, remote = window.R1Multiplayer?.getRemoteCars?.() || [];
+      kg.clearRect(0, 0, w, w); kg.lineJoin = kg.lineCap = 'round';
+      kg.fillStyle = '#071019'; kg.fillRect(0, 0, w, w);
+      kg.strokeStyle = '#ffffff0d'; kg.lineWidth = 1;
+      for (let p = 20; p < w; p += 40) { kg.beginPath(); kg.moveTo(p, 0); kg.lineTo(p, w); kg.stroke(); kg.beginPath(); kg.moveTo(0, p); kg.lineTo(w, p); kg.stroke(); }
+      const punktM = (x, y, farbe, r = 8) => { if (x < -12 || y < -12 || x > w + 12 || y > w + 12) return; kg.fillStyle = farbe; kg.beginPath(); kg.arc(x, y, r, 0, 6.29); kg.fill(); };
+      const pfeilM = (x, y, psi, farbe, r = 9) => {
+        if (x < -14 || y < -14 || x > w + 14 || y > w + 14) return;
+        kg.save(); kg.translate(x, y); kg.rotate(psi);
+        kg.fillStyle = '#02070bcc'; kg.beginPath(); kg.arc(0, 0, r + 3, 0, 6.29); kg.fill();
+        kg.fillStyle = farbe; kg.strokeStyle = '#ffffffdd'; kg.lineWidth = 1.5;
+        kg.beginPath(); kg.moveTo(0, -r - 3); kg.lineTo(r * .72, r); kg.lineTo(0, r * .58); kg.lineTo(-r * .72, r); kg.closePath(); kg.fill(); kg.stroke(); kg.restore();
+      };
+      let P2;
+      if (zeitfahren) {
+        const l = welt.linie.p;
+        if (!kartenbild.m) { const xs = l.map(p => p.x), zs = l.map(p => p.z), x0 = Math.min(...xs), z0 = Math.min(...zs), scale = (w - 40) / Math.max(Math.max(...xs) - x0, Math.max(...zs) - z0); kartenbild.m = (x, z) => [20 + (x - x0) * scale, 20 + (z - z0) * scale]; }
+        P2 = kartenbild.m;
+        kg.beginPath(); l.forEach((p, i) => { const [x, y] = P2(p.x, p.z); i ? kg.lineTo(x, y) : kg.moveTo(x, y); }); kg.closePath();
+        kg.strokeStyle = '#000a'; kg.lineWidth = 18; kg.stroke(); kg.strokeStyle = '#d8e4ed'; kg.lineWidth = 7; kg.stroke();
+        for (const gate of [0, ...tore]) { const p = welt.punkt(gate), [x, y] = P2(p.x, p.z); punktM(x, y, gate ? '#43b9f5' : '#ffb52e', 6); }
+        if (geist) punktM(...P2(geist.x, geist.z), '#7fd4ff', 8);
+        if (gegnerFeld) for (const a of gegnerFeld.autos) punktM(...P2(a.x, a.z), 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 6);
+        for (const a of remote) pfeilM(...P2(a.x, a.z), a.psi - Math.PI / 2, 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 8);
+        pfeilM(...P2(f.x, f.z), f.psi - Math.PI / 2, '#ff5147', 10);
+      } else {
+        const scale = w / 520, c = Math.cos(-f.psi - Math.PI / 2), si = Math.sin(-f.psi - Math.PI / 2);
+        P2 = (x, z) => { const dx = x - f.x, dz = z - f.z; return [w / 2 + (dx * c - dz * si) * scale, w * .62 + (dx * si + dz * c) * scale]; };
+        kg.beginPath(); const road = welt.strasse(f.x, f.z);
+        for (let x = road.s - 520; x <= road.s + 520; x += 12) { const [a, b] = P2(x, welt.f(x)); x === road.s - 520 ? kg.moveTo(a, b) : kg.lineTo(a, b); }
+        kg.strokeStyle = '#000a'; kg.lineWidth = 15; kg.stroke(); kg.strokeStyle = '#d8e4ed'; kg.lineWidth = 6; kg.stroke();
+        if (gegnerFeld) for (const a of gegnerFeld.autos) punktM(...P2(a.x, a.z), 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 5);
+        for (const a of remote) pfeilM(...P2(a.x, a.z), a.psi - f.psi, 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 8);
+        pfeilM(w / 2, w * .62, 0, '#ff5147', 10);
+      }
+      kg.fillStyle = '#dce8f2'; kg.font = '600 15px system-ui'; kg.textAlign = 'left'; kg.fillText('KARTE', 12, 21);
+      kg.fillStyle = '#ff5147'; kg.beginPath(); kg.arc(16, w - 15, 4, 0, 6.29); kg.fill();
+      kg.fillStyle = '#dce8f2'; kg.font = '11px system-ui'; kg.fillText('Du', 25, w - 11);
+      if (remote.length) {
+        kg.fillStyle = '#55c5ff'; kg.beginPath(); kg.arc(w - 43, w - 15, 4, 0, 6.29); kg.fill();
+        kg.fillStyle = '#dce8f2'; kg.fillText('Gegner ' + remote.length, w - 35, w - 11);
+      }
     }
     /* ----- Schleife ----- */
     let hudUhr = 0, bildzeit = 16;
