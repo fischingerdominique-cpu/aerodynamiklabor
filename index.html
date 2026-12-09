@@ -426,13 +426,26 @@ window.R1VehicleCatalog = {
       ANTRIEB.waehle(AUTOS[vehicleId]);
       const saved = JSON.parse(localStorage.getItem('aerolabor.' + vehicleId + '.tuning.v1') || "null");
       const t = ANTRIEB.pruefe(saved);
-      const power = Math.round(ANTRIEB.spitzen(t).ps);
+      const peaks = ANTRIEB.spitzen(t);
+      const power = Math.round(peaks.ps);
       const mass = Math.round(ANTRIEB.masse(t).m);
+      const bauart = ({ r4: "Reihenvierzylinder", r6: "Reihensechszylinder", v6: "V6", v8: "V8", v10: "V10", v12: "V12", w12: "W12", w16: "W16", elektro: "Elektromotor" })[t.bauart] || t.bauart.toUpperCase();
+      const kraftstoff = ({ normal: "Superbenzin", e85: "E85", rennen: "Rennbenzin" })[t.kraftstoff] || t.kraftstoff;
+      const kennfeld = ({ serie: "Serie", sport: "Sport" })[t.kennfeld] || t.kennfeld;
+      const abgas = ({ serie: "Serie", sport: "Sportanlage", xpipe: "X-Rohr-Anlage", gerade: "Gerades Rohr ohne Dämpfer" })[t.abgas] || t.abgas;
+      const lader = ({ klein: "Klein", serie: "Serie", gross: "Groß" })[t.lader] || t.lader;
       return {
         customized: !!saved && typeof saved === 'object',
         engine: t.motor === "elektro" ? "Elektro" : (t.motor === "sauger" ? "Saugmotor" : (t.motor === "turbo" ? "Turbolader" : "Kompressor")),
-        engineType: t.bauart.toUpperCase(),
-        power, mass,
+        engineType: bauart,
+        power, powerRpm: peaks.nP, torque: Math.round(peaks.M), torqueRpm: peaks.nM,
+        displacement: t.motor === "elektro" ? null : ANTRIEB.hubraum(t), redline: t.drehzahl,
+        fuel: t.motor === "elektro" ? null : kraftstoff,
+        boost: ["turbo", "kompressor"].includes(t.motor) ? t.ladedruck.toFixed(2).replace(".", ",") + " bar" : null,
+        charger: t.motor === "turbo" ? lader : (t.motor === "kompressor" ? "Mechanischer Kompressor" : null),
+        map: t.motor === "elektro" ? null : kennfeld,
+        exhaust: t.motor === "elektro" ? null : abgas,
+        mass,
         gearbox: ({ serie: "Serie", sport: "Sport", dct: "Doppelkupplung" })[t.getriebe] || t.getriebe,
         drivetrain: t.antrieb === "allrad" ? "Allrad" : "Heckantrieb",
         tires: ({ strasse: "Straße", sport: "Sport", semislick: "Semislick", slick: "Slick", winter: "Winter" })[t.reifen] || t.reifen,

@@ -190,8 +190,17 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
       root.append(heading);
       const tuneSpecs = [
         ["Leistung", tune.power.toLocaleString("de-DE") + " PS"],
+        ["Leistungsdrehzahl", tune.powerRpm.toLocaleString("de-DE") + " /min"],
+        ["Max. Drehmoment", tune.torque.toLocaleString("de-DE") + " Nm bei " + tune.torqueRpm.toLocaleString("de-DE") + " /min"],
+        ...(tune.displacement ? [["Hubraum", tune.displacement.toLocaleString("de-DE") + " cm³"]] : []),
+        ["Drehzahlgrenze", tune.redline.toLocaleString("de-DE") + " /min"],
         ["Gewicht", tune.mass.toLocaleString("de-DE") + " kg"],
         ["Motor", tune.engine + " · " + tune.engineType],
+        ...(tune.charger ? [[tune.engine === "Turbolader" ? "Turbolader" : "Aufladung", tune.charger]] : []),
+        ...(tune.boost ? [["Ladedruck", tune.boost]] : []),
+        ...(tune.fuel ? [["Kraftstoff", tune.fuel]] : []),
+        ...(tune.map ? [["Motorkennfeld", tune.map]] : []),
+        ...(tune.exhaust ? [["Abgasanlage", tune.exhaust]] : []),
         ["Getriebe", tune.gearbox],
         ["Antrieb", tune.drivetrain],
         ["Reifen", tune.tires],
