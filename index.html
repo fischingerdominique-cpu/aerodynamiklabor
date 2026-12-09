@@ -421,12 +421,12 @@ window.R1VehicleCatalog = {
   })),
   get tuning() {
     try {
-      const t = ANTRIEB.pruefe(JSON.parse(localStorage.getItem("aerolabor." + AUTO.id + ".tuning.v1") || "null"));
       ANTRIEB.waehle(AUTOS[AUTO.id]);
+      const t = ANTRIEB.pruefe(JSON.parse(localStorage.getItem("aerolabor." + AUTO.id + ".tuning.v1") || "null"));
       const power = Math.round(ANTRIEB.spitzen(t).ps);
       const mass = Math.round(ANTRIEB.masse(t).m);
       return {
-        engine: t.motor === "sauger" ? "Saugmotor" : (t.motor === "turbo" ? "Turbolader" : "Kompressor"),
+        engine: t.motor === "elektro" ? "Elektro" : (t.motor === "sauger" ? "Saugmotor" : (t.motor === "turbo" ? "Turbolader" : "Kompressor")),
         engineType: t.bauart.toUpperCase(),
         power, mass,
         gearbox: ({ serie: "Serie", sport: "Sport", dct: "Doppelkupplung" })[t.getriebe] || t.getriebe,
@@ -4990,7 +4990,14 @@ function starte(){
   function tafel(i){const box=$('#vergleich');box.hidden=![6,7,8,9].includes(i);box.className=i===6||i===7?'dyno':'';tuning.stopp();rennen.stopp();if(i===7)rennen.zeige(box);if(i===9)analyse.zeige(box);if(i===8)vgl.zeige();if(i===6)tuning.pruefstand(box,drehe);if(!box.hidden){$('#tipp').hidden=true;box.scrollTop=0;}}
   lichtfeld();
   /* Übergabe an das Fahrspiel: gewähltes Fahrzeug mit Lackierung, Bauteilen und Technik */
-  window.spielKontext=()=>({zustand:JSON.parse(JSON.stringify(eigen?r1Zustand:zustand)),tuning:tuning.werte(),kit:sim.kit(),winkel:sim.winkel()});
+  window.spielKontext=()=>{
+    /* Beim Multiplayer kann das Fahrzeugmodell in der Lobby wechseln, ohne die Seite neu zu laden.
+       Deshalb das gespeicherte Tuning immer für AUTO.id laden und erst danach validieren. */
+    ANTRIEB.waehle(AUTOS[AUTO.id]);
+    let gespeichert = null;
+    try { gespeichert = JSON.parse(localStorage.getItem(AUTO.key('tuning.v1')) || 'null'); } catch (e) {}
+    return { zustand: JSON.parse(JSON.stringify(eigen ? r1Zustand : zustand)), tuning: ANTRIEB.pruefe(gespeichert), kit: sim.kit(), winkel: sim.winkel() };
+  };
   window.wechsleFahrzeug=wechsle;
   window.r1SetMultiplayerVehicle = id => { if (!Object.hasOwn(AUTOS, id)) return false; if (id !== AUTO.id) { AUTO.id = id; FAHRZEUG = baueFahrzeug(id); stelleUm(); } return true; };
   $('#spielknopf').textContent=T.spiel.knopf;$('#spielknopf').onclick=()=>SPIEL.oeffne();
