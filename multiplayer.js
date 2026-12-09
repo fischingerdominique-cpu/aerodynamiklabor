@@ -35,7 +35,7 @@
     if (!player) {
       player = {
         id: meta.id, name: "Fahrer", color: "#1f6f8b",
-        current: null, target: null, updatedAt: 0,
+        snapshots: [], updatedAt: 0,
         lastFrame: performance.now(), wheel: 0
       };
     }
@@ -53,12 +53,20 @@
     if (!fields.every(key => Number.isFinite(state[key]))) return;
     const player = upsertPlayer({ id });
     if (!player) return;
-    player.target = {
+    const now = performance.now();
+    const snapshot = {
       x: state.x, y: state.y, z: state.z,
-      yaw: state.yaw, speed: Math.max(0, state.speed)
+      yaw: state.yaw, speed: Math.max(0, state.speed), time: now
     };
-    if (!player.current) player.current = { ...player.target };
-    player.updatedAt = performance.now();
+    const snapshots = player.snapshots || (player.snapshots = []);
+    const previous = snapshots[snapshots.length - 1];
+    // A very large discontinuity is a respawn/teleport, not normal driving.
+    if (previous && Math.hypot(snapshot.x - previous.x, snapshot.y - previous.y, snapshot.z - previous.z) > 80) {
+      snapshots.length = 0;
+    }
+    snapshots.push(snapshot);
+    if (snapshots.length > 8) snapshots.splice(0, snapshots.length - 8);
+    player.updatedAt = now;
   }
   function syncPlayers(players) {
     playerOrder = (players || []).map(item => item.id).filter(Boolean);
@@ -70,25 +78,57 @@
     }
     for (const id of remotePlayers.keys()) if (!active.has(id)) remotePlayers.delete(id);
   }
+  const REMOTE_INTERPOLATION_MS = 110;
+  const MAX_REMOTE_EXTRAPOLATION_MS = 90;
+  function angleDelta(from, to) {
+    return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+  }
+  function sampleRemotePlayer(player, renderAt) {
+    const snapshots = player.snapshots;
+    if (!snapshots?.length) return null;
+    while (snapshots.length > 2 && snapshots[1].time <= renderAt) snapshots.shift();
+    if (snapshots.length === 1) return { ...snapshots[0] };
+
+    const first = snapshots[0];
+    const second = snapshots[1];
+    if (renderAt <= second.time) {
+      const span = Math.max(1, second.time - first.time);
+      const alpha = Math.max(0, Math.min(1, (renderAt - first.time) / span));
+      return {
+        x: first.x + (second.x - first.x) * alpha,
+        y: first.y + (second.y - first.y) * alpha,
+        z: first.z + (second.z - first.z) * alpha,
+        yaw: first.yaw + angleDelta(first.yaw, second.yaw) * alpha,
+        speed: first.speed + (second.speed - first.speed) * alpha
+      };
+    }
+
+    // If a packet is late, briefly extrapolate from the last two samples, then hold.
+    const latest = snapshots[snapshots.length - 1];
+    const previous = snapshots[snapshots.length - 2];
+    const elapsed = Math.min(MAX_REMOTE_EXTRAPOLATION_MS, Math.max(0, renderAt - latest.time));
+    const span = Math.max(1, latest.time - previous.time);
+    const factor = elapsed / span;
+    return {
+      x: latest.x + (latest.x - previous.x) * factor,
+      y: latest.y + (latest.y - previous.y) * factor,
+      z: latest.z + (latest.z - previous.z) * factor,
+      yaw: latest.yaw + angleDelta(previous.yaw, latest.yaw) * factor,
+      speed: latest.speed
+    };
+  }
   function getRemoteCars() {
-    const now = performance.now(), cars = [];
+    const now = performance.now(), renderAt = now - REMOTE_INTERPOLATION_MS, cars = [];
     for (const [id, player] of remotePlayers) {
-      if (!player.target || !player.current) continue;
-      // Keep the last known car position while its owner is paused or idle.
-      // Presence is removed only by the authoritative player:left/room:state list.
+      // Render remote cars slightly behind real time so normal network jitter is
+      // absorbed by a snapshot buffer instead of appearing as frame-to-frame jumps.
+      const pose = sampleRemotePlayer(player, renderAt);
+      if (!pose) continue;
       const elapsed = Math.max(0, now - (player.lastFrame || now));
-      const alpha = 1 - Math.exp(-elapsed / 90);
-      const a = player.current, b = player.target;
-      a.x += (b.x - a.x) * alpha;
-      a.y += (b.y - a.y) * alpha;
-      a.z += (b.z - a.z) * alpha;
-      const yawDiff = Math.atan2(Math.sin(b.yaw - a.yaw), Math.cos(b.yaw - a.yaw));
-      a.yaw += yawDiff * alpha;
-      a.speed += (b.speed - a.speed) * alpha;
       player.lastFrame = now;
-      player.wheel = (player.wheel + a.speed * elapsed / 1000 / .34) % (Math.PI * 2);
+      player.wheel = (player.wheel + pose.speed * elapsed / 1000 / .34) % (Math.PI * 2);
       cars.push({
-        x: a.x, y: a.y, z: a.z, psi: a.yaw,
+        x: pose.x, y: pose.y, z: pose.z, psi: pose.yaw,
         dreh: player.wheel, lenk: 0,
         vehicle: player.vehicle,
         farbe: [1,3,5].map(i => parseInt(player.color.slice(i,i+2),16)/255)
