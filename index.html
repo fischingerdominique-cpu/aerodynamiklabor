@@ -405,7 +405,7 @@ const AUTOS = {
 /* Gewähltes Fahrzeug; Speicherschlüssel des R1 bleiben unverändert */
 const AUTO = { id: 'r1', key: k => 'aerolabor.' + AUTO.id + '.' + k };
 try { const g = localStorage.getItem('aerolabor.fahrzeug'); if (Object.hasOwn(AUTOS, g)) AUTO.id = g; } catch (e) {}
-window.R1VehicleCatalog = { current: AUTO.id, options: Object.fromEntries(Object.entries(AUTOS).map(([id, a]) => [id, a.name])) };
+window.R1VehicleCatalog = { get current() { return AUTO.id; }, options: Object.fromEntries(Object.entries(AUTOS).map(([id, a]) => [id, a.name])) };
 if (typeof module !== 'undefined') module.exports = { AUTOS, AUTO };
 /* Fahrzeugmodell "R1": eigener Entwurf, parametrisch erzeugt.
    Koordinaten in Metern: x nach vorne, y nach oben, z nach rechts. Jedes Bauteil ist ein eigenes Netz. */
@@ -434,6 +434,12 @@ function baueFahrzeug(id) {
     const a=p[Math.max(i-1,0)],b=p[i],c=p[i+1],d=p[Math.min(i+2,p.length-1)], h=c[0]-b[0], s=Math.min(1,Math.max(0,(x-b[0])/h));
     const m1=(c[1]-a[1])/((c[0]-a[0])||1)*h, m2=(d[1]-b[1])/((d[0]-b[0])||1)*h, s2=s*s,s3=s2*s;
     return (2*s3-3*s2+1)*b[1]+(s3-2*s2+s)*m1+(-2*s3+3*s2)*c[1]+(s3-s2)*m2; }; }
+  /* Flache Autos (Augpunkt liegt dicht unter dem Dach): Motorhaube vorn etwas tiefer, Dach vorn höher. Das öffnet die Frontscheibe, die Silhouette bleibt erkennbar. Einmalig je Karosserieform. */
+  if(!FORM.offen&&!FORM.flachAnpassung){ const e0=Math.max(0,1.07+FORM.innenDy+.115-kurve(FORM.dach)(-.45)), fl=Math.min(1,e0/.2);
+    if(fl>.02){ const ramp=(x,a,b,c,d)=>x<=a||x>=d?0:x<b?(x-a)/(b-a):x<=c?1:(d-x)/(d-c);
+      for(const kn of ['schulter','mitte']) FORM[kn]=FORM[kn].map(([x,y])=>[x,y-.08*fl*ramp(x,.3,.8,1.5,2.0)]);
+      FORM.dach=FORM.dach.map(([x,y])=>[x,y+.1*fl*ramp(x,.0,.45,1.0,1.2)]); }
+    FORM.flachAnpassung=true; }
   const breite = kurve(FORM.breite), schulter = kurve(FORM.schulter), mitte = kurve(FORM.mitte), bodenY = kurve(FORM.boden);
   const RADIUS=FORM.radius, ACHSEN=[1.35,-1.30], BOGEN=.43*FORM.radius/.345;
   /* Flächen am Bug und Heck wurden für den R1 entworfen und werden auf die Stirnfläche des Fahrzeugs übertragen */
@@ -731,7 +737,7 @@ function baueFahrzeug(id) {
   let spiegel = [...[-1,1].map(s => ({ art: s < 0 ? 'links' : 'rechts', p: [.444, .955 + dSpiegel, s * 1.031], b: .200, h: .100 })), { art: 'mitte', p: [KB.dachBis + .02, dachY(KB.dachBis) - .085, 0], b: .26, h: .075 }];
   let scheibe = (a, v) => { const x = KB.front - .02 - v * (KB.front - .02 - KB.dachBis); return kabine(x, 1 - Math.min(1, Math.abs(a)) * .34, a < 0 ? -1 : 1); };
   let lenkachse = { p: [LC[0], LC[1] + FORM.innenDy, LC[2]], n: [.955, -.296, 0] };
-  let kamerapunkt = [-.45-augSenk*.5,1.07+FORM.innenDy,-.30]; /* flache Autos: Augpunkt etwas weiter vorn, damit mehr Scheibe im Blick bleibt */
+  let kamerapunkt = [-.45-augSenk*1.0,1.07+FORM.innenDy,-.30]; /* flache Autos: Augpunkt etwas weiter vorn, damit mehr Scheibe im Blick bleibt */
   /* ---------- Offene Räder (Formelwagen): eigener Aufbau statt Karosserie mit Kabine ---------- */
   if (FORM.offen) {
     const leer = id => { const t = teile.find(q => q.id === id); if (t) { t.pos = []; t.nor = []; } return t; };
@@ -2706,6 +2712,17 @@ const GELAENDE = (() => {
           const kurve = Math.abs(st.k) > .008;
           if (kurve) for (const v of [-1, 1]) { const rot = Math.floor(i / 1) % 2 === 0, f = rot ? [.45, .025, .02] : [.7, .7, .68]; B.viereck(quer(a, v * halb, .05), quer(b, v * halb, .05), quer(b, v * (halb + 1.15), .075), quer(a, v * (halb + 1.15), .075), f, 2, [0, 1, 0]); }
           if (i === 0) for (let k = 0; k < 12; k++) for (let r = 0; r < 2; r++) { const q0 = -halb + k * welt.breite / 12, psi = a.psi, p = o => ({ ...a, x: a.x + Math.cos(psi) * o, z: a.z + Math.sin(psi) * o }); B.viereck(quer(p(r * .9), q0, .05), quer(p((r + 1) * .9), q0, .05), quer(p((r + 1) * .9), q0 + welt.breite / 12, .05), quer(p(r * .9), q0 + welt.breite / 12, .05), (k + r) % 2 ? [.02, .02, .02] : [.75, .75, .75], 2, [0, 1, 0]); }
+          /* Reifenstapel an der Außenseite von Kurven (Schutzwand), farbige Bänder abwechselnd */
+          if (kurve && i % 3 === 1) { const v = st.k > 0 ? -1 : 1, o = v * (halb + 3.4), c = quer(a, o), y = a.y, farb = (i / 3 | 0) % 4 === 0 ? [.75, .06, .04] : (i / 3 | 0) % 4 === 2 ? [.05, .12, .5] : [.9, .9, .88], ds2 = welt.linie.ds;
+            for (let h = 0; h < 3; h++) B.kasten([c[0], y + .19 + h * .38, c[2]], ds2 * 3.1, .37, 1.0, a.psi, [.035, .035, .04], 5);
+            B.kasten([c[0], y + .46, c[2]], ds2 * 3.15, .05, 1.02, a.psi, farb, 6); B.kasten([c[0], y + .84, c[2]], ds2 * 3.15, .05, 1.02, a.psi, farb, 6); }
+          /* Bremstafeln: 150, 100 und 50 m vor Kurvenbeginn rechts der Strecke, 3/2/1 rote Balken auf weißem Grund (ohne Zahlen) */
+          { const P = welt.linie.p, N = P.length, ds3 = welt.linie.ds;
+            if (!welt._bremsStart) { welt._bremsStart = new Set(); let gerade = 99; for (let m = 0; m < N * 2; m++) { const kk = Math.abs(P[m % N].kruemmung); if (kk > .008) { if (gerade > 40 && m >= N) welt._bremsStart.add(m % N); gerade = 0; } else gerade++; } }
+            for (const [dist, anz] of [[150, 3], [100, 2], [50, 1]]) { const nI = Math.round(dist / ds3); if (!welt._bremsStart.has((i + nI) % N)) continue;
+              const v = 1, c = quer(a, v * (halb + 2.3)), y = a.y;
+              B.kasten([c[0], y + .55, c[2]], .08, 1.1, .08, a.psi, [.2, .2, .21], 5); B.kasten([c[0], y + 1.35, c[2]], .05, .75, .95, a.psi, [.92, .92, .9], 6);
+              for (let k = 0; k < anz; k++) { const q = c.slice(), off = (k - (anz - 1) / 2) * .27; B.kasten([q[0] - Math.cos(a.psi) * .03 - Math.sin(a.psi) * off, y + 1.35, q[2] - Math.sin(a.psi) * .03 + Math.cos(a.psi) * off], .05, .62, .1, a.psi, [.85, .04, .03], 7); } } }
           /* Leitplanken am Ende des Auslaufs */
           for (const v of [-1, 1]) { if (v > 0 && bx && rel >= -2 && rel <= bx.laenge + 2) continue; const o = v * (halb + welt.auslauf), g = p => welt.hoehe(...[quer(p, o)[0], quer(p, o)[2]]) - p.y, ha = g(a), hb = g(b);
             for (const [u, h] of [[.42, .24], [.74, .2]]) B.viereck(quer(a, o, ha + u), quer(b, o, hb + u), quer(b, o, hb + u + h), quer(a, o, ha + u + h), [.34, .36, .38], 5, norm([Math.sin(a.psi) * v, .15, -Math.cos(a.psi) * v]));
@@ -3308,6 +3325,40 @@ const BOXCREW = (() => {
   const hub = (t, pl) => t < .2 ? 0 : .1 * gl01((t - .2) / .4) * (1 - gl01((t - pl.W) / .4));
   return { bauen, rgb, plan, hub, fahrer };
 })();
+/* Kombiinstrument als echte 3D-Geometrie (selbstleuchtende Flächen) auf der Instrumentenebene hinter dem Lenkrad:
+   Es kippt, verschiebt sich und wird vom Lenkrad verdeckt wie jedes andere Bauteil des Armaturenbretts.
+   Ziffern als Sieben-Segment-Anzeige, Drehzahl-LEDs, Balken mit Punktfarbe, Kontrollleuchten. Alle Werte kommen vom Spiel. */
+const KOMBI = (() => {
+  const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', D: 'bcdeg', N: 'ceg', R: 'eg', '-': 'g' };
+  const LAMPE = { abs: [1, .7, .1], asr: [1, .7, .1], esp: [1, .7, .1], wasser: [1, .15, .1], oel: [1, .15, .1], tank: [1, .7, .1], reifen: [1, .7, .1], schaden: [1, .15, .1], licht: [.2, .9, .3], fern: [.25, .5, 1], blinker: [.2, .9, .3], auto: [.2, .9, .3], box: [1, .7, .1] };
+  const ZONE = [[.35, .85, 1], [1, .7, .15], [1, .2, .12], [.3, .45, .85]], PUNKT = { wasser: [.3, .7, 1], oel: [1, .7, .15], reifen: [1, .45, .15], tank: [.4, .9, .4], schaden: [1, .25, .2] };
+  function bauen(K, ln, welt) {
+    const o = [], nl = Math.hypot(...ln.n) || 1, n = ln.n.map(v => v / nl), uy = [-n[0] * n[1], 1 - n[1] * n[1], -n[2] * n[1]], ul = Math.hypot(...uy) || 1, up = uy.map(v => v / ul);
+    const dd = K.abstand != null ? K.abstand : .17, c = [ln.p[0] + n[0] * dd, ln.p[1] + n[1] * dd + .045, ln.p[2]], P = (a, b) => { b += .028; return welt([c[0] + up[0] * b, c[1] + up[1] * b, c[2] + a]); };
+    const quad = (a0, b0, a1, b1, f, al = 1) => { const q = [P(a0, b0), P(a1, b0), P(a1, b1), P(a0, b1)]; for (const i of [0, 1, 2, 0, 2, 3]) o.push(q[i][0], q[i][1], q[i][2], f[0], f[1], f[2], al); };
+    const ziffer = (ch, ma, mb, w, h, t, f) => { const s = SEG[ch]; if (!s) return; const a0 = ma - w / 2, a1 = ma + w / 2, b0 = mb - h / 2, b1 = mb + h / 2, bm = mb;
+      if (s.includes('a')) quad(a0, b1 - t, a1, b1, f); if (s.includes('d')) quad(a0, b0, a1, b0 + t, f); if (s.includes('g')) quad(a0, bm - t / 2, a1, bm + t / 2, f);
+      if (s.includes('f')) quad(a0, bm, a0 + t, b1, f); if (s.includes('e')) quad(a0, b0, a0 + t, bm, f); if (s.includes('b')) quad(a1 - t, bm, a1, b1, f); if (s.includes('c')) quad(a1 - t, b0, a1, bm, f); };
+    const zahl = (text, ma, mb, w, h, t, gap, f) => { const s = String(text), br = s.length * w + (s.length - 1) * gap; for (let i = 0; i < s.length; i++) ziffer(s[i], ma - br / 2 + w / 2 + i * (w + gap), mb, w, h, t, f); };
+    const dim = (f, k) => f.map(v => v * k);
+    quad(-.19, -.077, .19, .077, [.045, .045, .05]); quad(-.18, -.068, .18, .068, [.012, .014, .018]);
+    /* Drehzahl-LEDs */
+    for (let i = 0; i < 15; i++) { const f = i < 8 ? [.2, .9, .3] : i < 12 ? [1, .8, .1] : [1, .2, .15], an = i < K.ledAn || (K.blink && K.ledAn >= 15); quad(-.15 + i * .0215, .05, -.15 + i * .0215 + .017, .062, an ? f : dim(f, .13)); }
+    /* Geschwindigkeit, Gang */
+    const kmh = String(Math.max(0, Math.min(999, Math.round(K.kmh)))); zahl(kmh, -.0, .008, .03, .056, .0065, .008, [.88, .96, 1]); quad(-.012, -.026, .012, -.022, [.35, .5, .6]);
+    zahl(K.gang, .125, .014, .026, .046, .006, 0, [1, .62, .12]);
+    /* Balkenanzeigen (nur Vollansicht): links Wasser/Öl/Reifen/Tank, rechts Schaden */
+    if (K.voll) {
+      const zeile = (k, b, a0, a1, mitZahl) => { const z = K.zeilen[k]; if (!z) return; quad(a0 - .01, b - .004, a0 - .004, b + .004, PUNKT[k]); quad(a0, b - .004, a1, b + .004, [.06, .065, .07]); quad(a0, b - .004, a0 + (a1 - a0) * Math.max(0, Math.min(1, z.frac)), b + .004, ZONE[z.zone]);
+        if (mitZahl) zahl(z.text, a1 + .02, b, .01, .016, .0024, .003, [.8, .9, .95]); };
+      zeile('wasser', .029, -.158, -.108, true); zeile('oel', .008, -.158, -.108, true); zeile('reifen', -.013, -.158, -.108, true); zeile('tank', -.034, -.158, -.108, true); zeile('schaden', -.034, .082, .16, false);
+      /* Kontrollleuchten */
+      K.lampen.forEach((l, i) => { const f = LAMPE[l.k] || [1, 1, 1]; quad(-.15 + i * .0252, -.06, -.15 + i * .0252 + .014, -.0505, l.an ? f : dim(f, .1)); });
+    }
+    return new Float32Array(o);
+  }
+  return { bauen };
+})();
 /* Karriere: siebzehn Rennen nacheinander, Credits (Cr) als Spielwährung, Fahrzeugkauf. ALLE Preise, Preisgelder und Bedingungen sind frei gewählte Spielwerte, keine realen Angaben. */
 const KARRIERE = (() => {
   const KEY = 'aerolabor.karriere.v1', START = { cr: 500, besitz: ['r1'], sterne: {}, siege: 0, erfolge: {}, strecken: [], rennen: 0 };
@@ -3505,6 +3556,9 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
       if(m==0.){float a=rausch(vP.xz*.9),b=rausch(vP.xz*7.3);c*=.78+.3*a+(b-.5)*.55*nah;c*=1.-.25*uNass;glanz=uNass*.12*smoothstep(.55,.8,fbm(vP.xz*.4));rau=.5;}
       else if(m==1.){float k=rausch(vP.xz*38.),k2=rausch(vP.xz*11.),fl=fbm(vP.xz*.33);c*=.88+.24*fl+(k-.5)*.55*nah+(k2-.5)*.16*nah;
         c*=1.-.3*smoothstep(.72,.74,rausch(vP.xz*vec2(.9,.9)+41.))*smoothstep(.55,.75,fl);
+        float kr=abs(rausch(vP.xz*vec2(2.1,1.7)+13.)-.5)*2.;c*=1.-.35*(1.-smoothstep(.0,.035,kr))*smoothstep(.35,.7,fl)*(.4+.6*nah);
+        float ko=rausch(vP.xz*95.),ks=smoothstep(.86,.95,ko);c*=1.+(ks*.35-(1.-smoothstep(.06,.16,ko))*.2)*nah*(1.-.6*uNass);
+        c*=1.-.14*smoothstep(.45,.9,rausch(vP.xz*vec2(.35,2.4)+5.))*nah;
         float pf=smoothstep(.52,.72,fbm(vP.xz*.21+7.))*smoothstep(.45,.95,uNass);c*=1.-.55*uNass;glanz=mix(.04,.38,uNass)+pf*.6;rau=mix(.65,.1,uNass)*(1.-pf);N=normalize(N+vec3(k-.5,0.,k2-.5)*(1.-uNass)*.12*nah);
         if(uNass>.5&&uZeit>0.){float r=rausch(vP.xz*6.+vec2(uZeit*9.,-uZeit*7.));N=normalize(N+vec3(r-.5,0.,rausch(vP.zx*6.-uZeit*8.)-.5)*.05*(uNass-.5)*nah);}}
       else if(m==2.){c*=.88+.2*rausch(vP.xz*25.);c*=1.-.25*uNass;glanz=.05+.35*uNass;rau=mix(.6,.12,uNass);}
@@ -3576,20 +3630,14 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
   /* Fahrzeug */
   const netz = t => ({ id: t.id, gruppe: t.gruppe, p: puffer(new Float32Array(t.pos)), n: puffer(new Float32Array(t.nor)), o: null, anz: t.pos.length / 3, t });
   const netze = teile.filter(t => zustand[t.id].sichtbar && t.pos.length).map(netz);
-  const remoteModelCache = new Map();
-  function remoteModel(id) {
+  /* Mehrspieler: Modelle fremder Fahrzeuge (nach Fahrzeug-ID zwischengespeichert) */
+  const fremdModelle = new Map();
+  function fremdModell(id) {
     const key = Object.hasOwn(AUTOS, id) ? id : AUTO.id;
-    if (remoteModelCache.has(key)) return remoteModelCache.get(key);
-    const vehicle = baueFahrzeug(key);
-    const state = Object.fromEntries(vehicle.teile.map(t => [t.id, t.std]));
-    const meshes = vehicle.teile.filter(t => t.pos.length).map(t => {
-      const n = netz(t);
-      n.o = puffer(new Float32Array(n.anz).fill(1));
-      return n;
-    });
-    const data = { vehicle, zustand: state, netze: meshes };
-    remoteModelCache.set(key, data);
-    return data;
+    if (fremdModelle.has(key)) return fremdModelle.get(key);
+    const fz = baueFahrzeug(key), zst = Object.fromEntries(fz.teile.map(t => [t.id, t.std]));
+    const nz = fz.teile.filter(t => t.pos.length).map(t => { const n = netz(t); n.o = puffer(new Float32Array(n.anz).fill(1)); return n; });
+    const d = { vehicle: fz, zustand: zst, netze: nz }; fremdModelle.set(key, d); return d;
   }
   { const ao = SCHATTEN.verdeckung(netze.map(n => ({ id: n.id, pos: n.t.pos, nor: n.t.nor, deckt: !/glas$/.test(zustand[n.id].material) })));
     for (const n of netze) n.o = puffer(ao[n.id] || new Float32Array(n.anz).fill(1)); }
@@ -3674,7 +3722,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
       gl.uniform1f(u.uInnen, n.gruppe === 'innen' ? 1 : 0); gl.uniform1f(u.uFl, n.id === 'fluegel' && S.fluegel ? S.fluegel.rad : 0); if (S.fluegel) gl.uniform2f(u.uFlA, S.fluegel.achse[0], S.fluegel.achse[1]);
       const gl_ = n.id === 'scheiben' && !opt.gegner && !opt.geist && S.glut > .04; autoNetz(n, gl_ ? [1, .34 + .25 * S.glut, .08] : opt.tint && n.gruppe === 'karosserie' ? opt.tint : rgb(z.farbe), gl_ ? MATERIALIEN.leuchte : MATERIALIEN[z.material], glas ? (z.material === 'klarglas' ? .06 : S.cockpit && !opt.gegner ? .05 : .74) : 1, opt.geist || (opt.gegner && /^(bremsleuchte|blinker)/.test(n.id)) ? 0 : gl_ ? S.glut * 1.1 : S.licht.werte[n.id] || 0);
     }
-    if (opt.teil !== 'glas' && !opt.geist && !opt.gegner) { gl.uniformMatrix4fv(u.uM, false, mA); gl.uniform1f(u.uRad, 0); gl.uniform1f(u.uLenkrad, 0); gl.uniform1f(u.uInnen, 0); autoNetz(wischerB, [.02, .02, .022], MATERIALIEN.matt, 1, 0); }
+    if (opt.teil !== 'glas' && !opt.geist && !opt.gegner && !opt.nurLenk) { gl.uniformMatrix4fv(u.uM, false, mA); gl.uniform1f(u.uRad, 0); gl.uniform1f(u.uLenkrad, 0); gl.uniform1f(u.uInnen, 0); autoNetz(wischerB, [.02, .02, .022], MATERIALIEN.matt, 1, 0); }
   }
   /* Spiegelrahmen: Ecken in Fahrzeugkoordinaten */
   const spiegelEcken = (s, rand = 0) => { const u = M.norm(M.kreuz([0, 1, 0], s.n)), v = M.kreuz(s.n, u), b = s.b + rand, h = s.h + rand, p = M.plus(s.p, s.n, rand ? -.004 : .003);
@@ -3750,7 +3798,9 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
       if (S.gegner) for (const g of S.gegner) { if (Math.hypot(g.x - K.auge[0], g.z - K.auge[2]) > 55) continue; const Lg = M.lage(g.x, g.y, g.z, g.psi, 0, 0), c = BOXCREW.rgb(g.farbe);
         dazu(BOXCREW.fahrer({ rad: Math.max(-2.4, Math.min(2.4, (g.lenk || 0) * 7)), gas: .7, bremse: 0, ax: 0, ay: 0, v: 40, t: S.zeit + g.x * .13, schlag: 0, hell: S.fahrer ? S.fahrer.hell : 1, anzug: c.map(v => v * .55), helm: c.map(v => Math.min(1, v * .5 + .5)), cam: FAHRZEUG.kamerapunkt, dach: FAHRZEUG.dachY(FAHRZEUG.kamerapunkt[0] - .1), lc: FAHRZEUG.lenkachse.p, ln: FAHRZEUG.lenkachse.n }, p => M.welt(Lg, p))); }
       if (fig) farbflaechen(vp, fig); }
-    gl.disable(gl.BLEND); auto(S, vp, K.auge, L, aufbau, { teil: 'deckend', dreh: f.rad, lenk: f.lenk, kabine: S.cockpit, tint: S.fahrer?.farbe });
+    gl.disable(gl.BLEND); auto(S, vp, K.auge, L, aufbau, { teil: 'deckend', dreh: f.rad, lenk: f.lenk, kabine: S.cockpit });
+    /* Kombiinstrument: ohne Tiefentest über das Armaturenbrett gelegt, danach das Lenkrad erneut davor gezeichnet (verdeckt es wie in echt) */
+    if (S.cockpit && S.kombi) { gl.disable(gl.DEPTH_TEST); farbflaechen(vp, KOMBI.bauen(S.kombi, FAHRZEUG.lenkachse, p => M.welt(aufbau, p))); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); auto(S, vp, K.auge, L, aufbau, { teil: 'deckend', dreh: f.rad, lenk: f.lenk, kabine: true, nurLenk: true, ohne: n => !LENKRAD.includes(n.id) }); gl.depthFunc(gl.LESS); }
     gegner(S, vp, K.auge, 'deckend');
     /* Spiegelflächen */
     nutze(pSpiegel); gl.uniformMatrix4fv(pSpiegel.u.uVP, false, vp); gl.uniform1i(pSpiegel.u.s, 0);
@@ -3772,7 +3822,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
   function flutschein(S, auge) { if (!S.flut) return null; const a = []; for (const l of gelaende.lampen) { const d = Math.hypot(l[0] - auge[0], l[2] - auge[2]); if (d < Q.weite) a.push(l[0], l[1] - .1, l[2], 1, .9, .72, .75 * S.flut * (1 + S.himmel.nebel), 3.4 * (1 + S.himmel.nebel * 1.5)); } return new Float32Array(a); }
   /* Gegnerautos: gleiche Karosserie wie das eigene Auto, andere Lackfarbe (vereinfachte Darstellung) */
   function gegner(S, vp, auge, teil) { if (!S.gegner) return; for (const g of S.gegner) { if (Math.hypot(g.x - auge[0], g.z - auge[2]) > Q.weite + 40) continue; const L = M.lage(g.x, g.y, g.z, g.psi, 0, 0);
-    auto(S, vp, auge, L, L, { teil, gegner: true, tint: g.farbe, dreh: g.dreh, lenk: g.lenk, fluegel: null, modelData: remoteModel(g.vehicle) }); } }
+    auto(S, vp, auge, L, L, { teil, gegner: true, tint: g.farbe, dreh: g.dreh, lenk: g.lenk, fluegel: null, modelData: g.vehicle ? fremdModell(g.vehicle) : null }); } }
   function geist(S, vp, auge) { const g = S.geist, L = M.lage(g.x, g.y, g.z, g.psi, g.nick || 0, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); auto(S, vp, auge, L, L, { geist: true, dreh: 0, lenk: 0 }); }
   return { zeichne, pflege, WISCHER, Q, get breite() { return W; }, get hoehe() { return Hh; }, kachelzahl: () => kacheln.size,
     ende() { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } };
@@ -3859,7 +3909,7 @@ function SpielTon(profil = {}) {
   const sprung = (nach, dauer, f, q, art, pegel, tief) => { const s = k.createBufferSource(), g = gain(0, nach), x = filter(art, f, q, g); s.buffer = rauschpuffer; s.connect(x); const t = k.currentTime; g.gain.setValueAtTime(pegel, t); g.gain.exponentialRampToValueAtTime(.0008, t + dauer); if (tief) x.frequency.exponentialRampToValueAtTime(tief, t + dauer); s.start(t, Math.random() * 1.5); s.stop(t + dauer + .03); };
   /* ein Knall: dumpfer Schlag, scharfes Knacken und Zischen; beiPop meldet ihn dem Spiel (Flamme am Auspuff) */
   const ref = { beiPop: null };
-  function pop(st, innen) { const k2 = innen ? .55 : 1; sprung(bus, .22, 180, .9, 'lowpass', (.18 + .36 * st) * k2 * (.7 + (P.bass == null ? .6 : P.bass) * .5), 55); sprung(bus, .07, 1400 + Math.random() * 900, 2.2, 'bandpass', (.1 + .22 * st) * k2, 600); sprung(bus, .05, 4800, .8, 'highpass', .05 * st * k2);
+  function pop(st, innen) { const k2 = innen ? .8 : 1; sprung(bus, .26, 170, .9, 'lowpass', (.5 + .8 * st) * k2 * (.7 + (P.bass == null ? .6 : P.bass) * .5), 50); sprung(bus, .09, 1300 + Math.random() * 900, 2.2, 'bandpass', (.35 + .55 * st) * k2, 600); sprung(bus, .06, 4200, .8, 'highpass', (.14 + .2 * st) * k2); sprung(bus, .03, 900, .6, 'bandpass', (.3 + .4 * st) * k2, 400);
     if (ref.beiPop) ref.beiPop(st); }
   function salve(anzahl, innen, st) { let t = 0; for (let i = 0; i < anzahl; i++) { const s2 = Math.min(1, .35 + .65 * Math.random() * st); setTimeout(() => pop(s2, innen), t); t += 45 + Math.random() * 110; } }
   let spule = 0, gasAlt = 0, zeitAlt = k.currentTime, begrenzer = 0, schaltAlt = false, kratzUhr = 0;
@@ -3903,9 +3953,9 @@ function SpielTon(profil = {}) {
       }
       gasAlt = last;
       /* Wind, Reifen, Fahrbahn */
-      const v = z.tempo, windStaerke = Math.min(.5, (v / 70) ** 2 * .42);
+      const v = z.tempo, boe = z.boe || 0, windStaerke = Math.min(.8, (v / 70) ** 2 * .42 * (1 + 1.1 * boe));
       setze(wind.g.gain, windStaerke * (innen ? .5 : 1) * (1 + (z.aero || 0) * .25)); setze(wind.fl.frequency, 260 + v * 15);
-      setze(windPfiff.g.gain, Math.min(.05, Math.max(0, v - 35) / 55 * .05) * (innen ? .6 : 1)); setze(windPfiff.fl.frequency, 1500 + v * 12);
+      setze(windPfiff.g.gain, Math.min(.08, Math.max(0, v - 35) / 55 * .05 * (1 + 1.4 * boe)) * (innen ? .6 : 1)); setze(windPfiff.fl.frequency, 1500 + v * 12);
       const gleiten = z.gras ? 0 : klemme(z.schlupf, 0, 1.2);
       setze(reifen.g.gain, Math.min(.2, gleiten ** 1.2 * .2) * (1 - z.nass * .35)); setze(reifen.fl.frequency, 850 + gleiten * 650 + v * 5);
       setze(reifenTonG.gain, gleiten > .12 ? Math.min(.05, (gleiten - .1) * .06) : 0, .03); setze(reifenTon.frequency, 560 + gleiten * 520 + Math.sin(jetzt * 31) * 22, .03);
@@ -4108,13 +4158,14 @@ const SPIEL = (() => {
     /* In der Cockpitansicht sitzt die Instrumentengruppe als Kombiinstrument hinter dem Lenkrad: Position, Neigung und Größe aus der 3D-Lage berechnet */
     function dashAnker(res, cp) {
       dash.classList.toggle('cp', cp);
-      if (!cp || !res || !res.bildschirm) { dash.style.left = dash.style.top = dash.style.transform = ''; return; }
+      dash.style.display = cp ? 'none' : ''; if (!cp || !res || !res.bildschirm) { dash.style.left = dash.style.top = dash.style.transform = ''; return; }
       const ln = FAHRZEUG.lenkachse, l = Math.hypot(...ln.n) || 1, c = [ln.p[0] + ln.n[0] / l * .17, ln.p[1] + ln.n[1] / l * .17 + .045, ln.p[2]], B = .21;
       const a = res.bildschirm(c), p1 = res.bildschirm([c[0], c[1], c[2] - B]), p2 = res.bildschirm([c[0], c[1], c[2] + B]), W = gl3d.clientWidth, Hc = gl3d.clientHeight;
       if (!a || !p1 || !p2) { dash.style.transform = 'scale(0)'; return; }
       const dx = (p2[0] - p1[0]) * W, dy = (p2[1] - p1[1]) * Hc, sk = Math.hypot(dx, dy) / 540;
       dash.style.left = a[0] * W + 'px'; dash.style.top = a[1] * Hc + 'px'; dash.style.transform = 'translate(-50%,-50%) rotate(' + Math.atan2(dy, dx) + 'rad) scale(' + sk + ')';
     }
+    let kombiDaten = null;
     function instrumente(H) {
       const rpm = f.drehzahl / f.k.nmax, an = Math.round(klemme((rpm - .62) / .36, 0, 1) * leds.length); leds.forEach((l, i) => l.classList.toggle('an', i < an)); ledBand.classList.toggle('blink', rpm > .965 && Math.floor(fahrZeit * 8) % 2 === 0);
       const setz = (m, w, text, min, max) => { m.wert.textContent = text; m.band.style.width = klemme((w - min) / (max - min), 0, 1) * 100 + '%'; };
@@ -4125,6 +4176,12 @@ const SPIEL = (() => {
       const lz = lichtZustand(H), b = fahrBefehl.bremse || 0, g = fahrBefehl.gas || 0, blink = Math.floor(fahrZeit * 2.6) % 2 === 0;
       const an2 = { abs: wahl.abs && b > .5 && f.schlupfV > .12, asr: wahl.asr && g > .5 && f.schlupfV > .12 && f.vx > 3, esp: wahl.esp && f.schlupfH > .3, wasser: zu.wasser > 105, oel: zu.oel > 130, tank: verschleiss && zu.tank < TANK * .12, reifen: verschleiss && (zu.temp > 118 || zu.reifen < .2), schaden: zu.schaden > .35, licht: lz.an, fern: lz.an && fern, blinker: blinker !== 'aus' && blink, auto: autopilot, box: imLimiter || !!zu.box };
       for (const l of LAMPEN) l.lampe.classList.toggle('an', !!an2[l.k]);
+      /* Daten für das 3D-Kombiinstrument (Cockpitansicht) */
+      const zn = (w, gelb, rot, tief, kalt) => (kalt != null && w < kalt) ? 3 : (tief ? (w <= rot ? 2 : w <= gelb ? 1 : 0) : (w >= rot ? 2 : w >= gelb ? 1 : 0)), tp = zu.tank / TANK;
+      kombiDaten = { abstand: window.__kabst != null ? window.__kabst : .17, kmh: Math.abs(f.vx) * 3.6, gang: String(f.gang < 0 ? 'R' : f.k.u.elektro ? 'D' : f.gang === 0 ? 'N' : f.gang), ledAn: an, blink: rpm > .965 && Math.floor(fahrZeit * 8) % 2 === 0, voll: instrVoll,
+        zeilen: { wasser: { frac: (zu.wasser - 40) / 90, zone: zn(zu.wasser, 105, 115, false, 70), text: Math.round(zu.wasser) }, oel: { frac: (zu.oel - 40) / 110, zone: zn(zu.oel, 125, 140, false, 70), text: Math.round(zu.oel) },
+          ...(verschleiss ? { reifen: { frac: (zu.temp - 20) / 120, zone: zn(zu.temp, 112, 125, false, 70), text: Math.round(zu.temp) }, tank: { frac: tp, zone: zn(tp, .2, .08, true), text: Math.round(tp * 100) }, schaden: { frac: zu.schaden, zone: zn(zu.schaden, .3, .7, false), text: '' } } : {}) },
+        lampen: LAMPEN.map(l => ({ k: l.k, an: !!an2[l.k] })) };
     }
     const knopf = (id, text, tun) => el('button', { type: 'button', id, class: 'knopf', onclick: e => { tun(); e.currentTarget.blur(); } }, text);
     const verschleiss = wahl.verschleiss !== 'aus';
@@ -4482,26 +4539,45 @@ const SPIEL = (() => {
     /* Auspuff: Endrohre hinten (Annahme: Lage des Serienfahrzeugs), Abgaswolke je nach Gas, Flamme bei Fehlzündungen */
     const elektroAuto = () => !!(f.k.u && f.k.u.elektro) || (k.tuning && k.tuning.motor === 'elektro');
     function auspuff(art, st = .5) {
-      if (elektroAuto() || teilchen.length > 800) return;
+      if (elektroAuto() || teilchen.length > (art === 'flamme' ? 1400 : 650)) return;
       const L = M.lage(f.x, f.y, f.z, f.psi), fx = Math.cos(f.psi), fz = Math.sin(f.psi), vx = fx * f.vx - fz * f.vy, vz = fz * f.vx + fx * f.vy, z = Math.random() < .5 ? -.14 : .14, p = M.welt(L, [-2.3, .38, z]);
-      if (art === 'flamme') { const n = 8 + Math.round(6 * st);
-        for (let i = 0; i < n; i++) { const kern = i < 4, sp = 3 + Math.random() * 7 * st; emit(p, [vx * .85 - fx * sp + (Math.random() - .5) * 1.6, .2 + Math.random() * 1.1, vz * .85 - fz * sp + (Math.random() - .5) * 1.6], kern ? [1, .95, .7] : [1, .5 + .25 * Math.random(), .1], kern ? 1 : .85, (kern ? .22 : .3) + .16 * st, 2.6, .1 + Math.random() * .14, 0, 6); }
+      if (art === 'flamme') { const klein = st < .3, n = klein ? 6 : 11 + Math.round(6 * st), laenge = (.5 + 1.3 * st) * (klein ? .5 : 1), gk = klein ? .4 : 1;
+        /* Flammenzunge: Kern blauweiß am Rohrende, dann gelb, außen orange und rot, nach hinten länger und breiter */
+        for (let i = 0; i < n; i++) { const t = i / (n - 1), sp = 4 + t * (7 + 9 * st), f0 = t < .25 ? [.7, .85, 1] : t < .55 ? [1, .88, .45] : t < .85 ? [1, .5, .12] : [.8, .2, .06];
+          emit([p[0] - fx * t * laenge * .5, p[1] + t * .08, p[2] - fz * t * laenge * .5], [vx * .85 - fx * sp + (Math.random() - .5) * (.6 + 2 * t), .1 + Math.random() * (.4 + 1.2 * t), vz * .85 - fz * sp + (Math.random() - .5) * (.6 + 2 * t)], f0, (1 - .45 * t) * (klein ? .7 : 1), (.2 + (.32 + .3 * st) * t) * gk, 2.2, .16 + .14 * t + Math.random() * .1, 0, 6); }
         /* Funken, fallen im Bogen zu Boden */
-        for (let i = 0; i < 4 + Math.round(5 * st); i++) emit(p, [vx * .7 - fx * (2 + Math.random() * 9) + (Math.random() - .5) * 3, 1 + Math.random() * 2.4, vz * .7 - fz * (2 + Math.random() * 9) + (Math.random() - .5) * 3], [1, .75, .3], .95, .07, 0, .35 + Math.random() * .4, 14, .3);
-        emit(p, [vx * .5 - fx * 1.6, .6, vz * .5 - fz * 1.6], [.18, .18, .2], .38, .22, 2.4, 1.1, 0, 1.4); }
-      else { const dunkel = zu.oel > 130 || zu.schaden > .5 || art === 'russ', kalt = wahl.wetter === 'schnee' || zu.motorKalt, starkRauch = art === 'russ' ? 1.6 : 1;
-        emit(p, [vx * .3 - fx * (.8 + st * 2.4) + (Math.random() - .5) * .4, .3 + Math.random() * .4, vz * .3 - fz * (.8 + st * 2.4) + (Math.random() - .5) * .4], dunkel ? [.09, .09, .1] : kalt ? [.85, .88, .92] : [.55, .56, .6], ((dunkel ? .34 : kalt ? .26 : .14) + .2 * st) * starkRauch, .13, 2.3, 1.1 + Math.random() * .9, 0, 1.3); }
+        for (let i = 0; i < (klein ? 2 : 6 + Math.round(8 * st)); i++) emit(p, [vx * .7 - fx * (3 + Math.random() * 11) + (Math.random() - .5) * 3.5, 1 + Math.random() * 3, vz * .7 - fz * (3 + Math.random() * 11) + (Math.random() - .5) * 3.5], [1, .78, .35], .95, .06, 0, .35 + Math.random() * .5, 14, .3);
+        /* Knallwolke: Druckwelle als schneller heller Ring, danach dunkler Qualm */
+        if (!klein) { emit(p, [vx * .6 - fx * 2, .3, vz * .6 - fz * 2], [1, .9, .7], .5, .3, 5, .09, 0, 8);
+          emit(p, [vx * .5 - fx * 1.6, .6, vz * .5 - fz * 1.6], [.16, .16, .18], .5, .25, 2.6, 1.3, 0, 1.3); } }
+      else { const dunkel = zu.oel > 130 || zu.schaden > .5 || art === 'russ', kalt = wahl.wetter === 'schnee' || zu.motorKalt, starkRauch = art === 'russ' ? 1.7 : 1, heiss = !dunkel && !kalt;
+        /* Abgasfahne: mehrere Teilchen mit Verwirbelung; dichter bei viel Gas, russig bei Vollgas im Stand, weiß-dampfig bei Kälte */
+        for (let i = 0; i < (st > .6 ? 2 : 1); i++) emit([p[0] - fx * .05 * i, p[1], p[2] - fz * .05 * i], [vx * .3 - fx * (1 + st * 3.2) + (Math.random() - .5) * .8, .25 + Math.random() * .6, vz * .3 - fz * (1 + st * 3.2) + (Math.random() - .5) * .8], dunkel ? [.08, .08, .09] : kalt ? [.88, .9, .95] : [.58, .59, .63], ((dunkel ? .42 : kalt ? .34 : .2) + .24 * st) * starkRauch, .11, 3, 1.3 + Math.random() * 1.2, 0, 1.1);
+        /* Glut am Rohrende bei Volllast */
+        if (heiss && st > .75) emit(p, [0, 0, 0], [1, .45, .12], .6, .07, 0, .05, 0, 1); }
     }
     ton && (ton.beiPop = st => auspuff('flamme', st));
     let auspuffUhr = 0;
-    /* Geschwindigkeitsgefühl: Randabdunklung und Strichspuren am Bildrand ab etwa 140 km/h, wachsen mit dem Tempo */
-    const fxc = fx.getContext('2d'), fxL = Array.from({ length: 52 }, () => ({ w: Math.random() * 6.283, ph: Math.random(), v: .6 + Math.random() * .8 }));
-    function tempoFx(dt, v) {
+    /* Windböen: langsame Schwankung plus zufällige Stöße; stärker bei hohem Tempo. Wirkt auf Bildrand-Effekt, Kamerabeben, Windgeräusch. */
+    let boe = 0, boeT = 0, boeStoss = 0, boeNaechst = 3;
+    function boenStep(dt, v) {
+      boeT += dt; boeNaechst -= dt; if (boeNaechst < 0) { boeStoss = .5 + Math.random() * .5; boeNaechst = 3 + Math.random() * 6; } boeStoss *= Math.exp(-dt * 1.1);
+      const sanft = Math.max(0, .5 + .5 * Math.sin(boeT * .8) * Math.sin(boeT * 2.1 + 1) + .25 * Math.sin(boeT * 4.3)); boe = klemme(Math.max(sanft * sanft * .55, boeStoss), 0, 1) * klemme((v - 20) / 45, 0, 1);
+    }
+    /* Geschwindigkeitsgefühl: Randabdunklung und Strichspuren, im Cockpit zusätzlich die Strömung, die an der Frontscheibe abgelenkt wird (Staupunkt unten, Strom nach oben und zu den Seiten über Dach und A-Säulen) */
+    const fxc = fx.getContext('2d'), fxL = Array.from({ length: 52 }, () => ({ w: Math.random() * 6.283, ph: Math.random(), v: .6 + Math.random() * .8 })), fxS = Array.from({ length: 34 }, () => ({ q: Math.random() * 2 - 1, ph: Math.random(), v: .7 + Math.random() * .8, k: Math.random() }));
+    function tempoFx(dt, v, cockpit) {
       const W = fx.clientWidth, H = fx.clientHeight; if (!W || !fxc) return; if (fx.width !== W || fx.height !== H) { fx.width = W; fx.height = H; }
-      fxc.clearRect(0, 0, W, H); const s = klemme((v - 18) / 52, 0, 1) * (wahl.grafik === 'niedrig' ? .7 : 1); if (s < .02) return;
-      const cx = W / 2, cy = H * .5, R = Math.hypot(W, H) * .5, g = fxc.createRadialGradient(cx, cy, Math.min(W, H) * .32, cx, cy, R * 1.02); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + (.58 * s).toFixed(3) + ')'); fxc.fillStyle = g; fxc.fillRect(0, 0, W, H);
-      fxc.lineCap = 'round'; for (const l of fxL) { l.ph = (l.ph + dt * l.v * (.7 + 2.2 * s)) % 1; const e = l.ph * l.ph, r0 = R * (.42 + .6 * e), r1 = r0 + R * (.03 + .16 * s) * (.4 + l.ph), al = s * .34 * Math.sin(Math.PI * l.ph), c = Math.cos(l.w), si = Math.sin(l.w);
+      boenStep(dt, v); fxc.clearRect(0, 0, W, H); const s = klemme((v - 18) / 52, 0, 1) * (wahl.grafik === 'niedrig' ? .7 : 1); if (s < .02) return; const b = 1 + 1.1 * boe;
+      const cx = W / 2, cy = H * .5, R = Math.hypot(W, H) * .5, g = fxc.createRadialGradient(cx, cy, Math.min(W, H) * .32, cx, cy, R * 1.02); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + Math.min(.8, .58 * s * (1 + .25 * boe)).toFixed(3) + ')'); fxc.fillStyle = g; fxc.fillRect(0, 0, W, H);
+      fxc.lineCap = 'round'; for (const l of fxL) { l.ph = (l.ph + dt * l.v * (.7 + 2.2 * s) * (1 + .5 * boe)) % 1; const e = l.ph * l.ph, r0 = R * (.42 + .6 * e), r1 = r0 + R * (.03 + .16 * s * b) * (.4 + l.ph), al = Math.min(.7, s * .34 * b) * Math.sin(Math.PI * l.ph), c = Math.cos(l.w), si = Math.sin(l.w);
         fxc.strokeStyle = 'rgba(255,255,255,' + al.toFixed(3) + ')'; fxc.lineWidth = 1 + 1.6 * l.ph; fxc.beginPath(); fxc.moveTo(cx + c * r0 * 1.2, cy + si * r0 * .8); fxc.lineTo(cx + c * r1 * 1.2, cy + si * r1 * .8); fxc.stroke(); }
+      if (cockpit) { /* Strömung an der Scheibe: Linien starten unten (Haubenkante) und krümmen sich nach oben/außen */
+        const sx = cx, sy = H * .66, sw = W * .42, sh = H * .52, wk = Math.sin(boeT * 3.1) * 12 * boe;
+        for (const l of fxS) { l.ph = (l.ph + dt * l.v * (.5 + 1.8 * s) * (1 + .6 * boe)) % 1; const t = l.ph, x0 = sx + l.q * sw * .25, x1 = sx + l.q * sw * (.35 + .75 * t * t), y1 = sy - sh * t * (.85 + .15 * Math.abs(l.q)), al = Math.min(.5, s * .3 * b) * Math.sin(Math.PI * t) * (.5 + .5 * l.k);
+          fxc.strokeStyle = 'rgba(235,245,255,' + al.toFixed(3) + ')'; fxc.lineWidth = .8 + 1.6 * t; fxc.beginPath(); fxc.moveTo(x0 + wk * t, sy); fxc.quadraticCurveTo(sx + l.q * sw * .3 + wk, sy - sh * t * .55, x1 + wk * t, y1); fxc.stroke(); }
+        /* Staudruck: leichter heller Dunst über der Haubenkante, pulsiert mit Böen */
+        const hg = fxc.createLinearGradient(0, H * .56, 0, H * .72); hg.addColorStop(0, 'rgba(255,255,255,0)'); hg.addColorStop(1, 'rgba(255,255,255,' + (.05 * s * b).toFixed(3) + ')'); fxc.fillStyle = hg; fxc.fillRect(0, H * .56, W, H * .16); }
     }
     function effekte(dt, nass) {
       const L = M.lage(f.x, f.y, f.z, f.psi), v = Math.hypot(f.vx, f.vy);
@@ -4610,12 +4686,12 @@ const SPIEL = (() => {
         strecke = f.weg; if (window.R1Multiplayer?.sendState) window.R1Multiplayer.sendState({ x: f.x, y: f.y, z: f.z, yaw: f.psi, speed: Math.hypot(f.vx, f.vy) }); effekte(dt, w.nass); wischen(dt, w.regen);
       }
       const L = M.lage(f.x, f.y, f.z, f.psi, f.nick, f.wank), aufbau = M.aufbau(L, f.karNick, -f.karWank), licht = lichtZustand(H), geist = zeitfahren && !rennen && start <= 0 ? geistBei(rundeZeit) : null;
-      const K = kameraBild(Math.max(dt, .001), L, aufbau); if (schlag > .02) { const sk = schlag * .2; K.auge = K.auge.map(c => c + (Math.random() - .5) * sk); K.ziel = K.ziel.map(c => c + (Math.random() - .5) * sk * .6); }
+      const K = kameraBild(Math.max(dt, .001), L, aufbau); if (boe > .03 && kamera !== 3) { const bk = boe * (kamera === 2 ? .006 : .012); K.auge = K.auge.map(c => c + (Math.random() - .5) * bk); K.ziel = K.ziel.map(c => c + (Math.random() - .5) * bk * .5); } if (schlag > .02) { const sk = schlag * .2; K.auge = K.auge.map(c => c + (Math.random() - .5) * sk); K.ziel = K.ziel.map(c => c + (Math.random() - .5) * sk * .6); }
       const cockpit = kamera === 2, v = Math.hypot(f.vx, f.vy);
       wurzel.classList.toggle('imcockpit', cockpit);
-      tempoFx(dt || 0, v); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3], farbe: window.R1Multiplayer?.getLocalColor?.() }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...(window.R1Multiplayer?.getRemoteCars?.() || [])], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
+      tempoFx(dt || 0, v, cockpit); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3] }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, kombi: cockpit ? kombiDaten : null, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...(window.R1Multiplayer?.getRemoteCars?.() || [])], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
       scheibeZeichnen(res, cockpit, H); dashAnker(res, cockpit);
-      if (ton && dt) ton.stand({ drehzahl: f.drehzahl, nmax: f.k.nmax, gas: autopilot ? Math.max(.25, f.ax > .5 ? .8 : 0) : ein.gas, tempo: v, schlupf: Math.max(f.schlupfH, f.schlupfV * .7), gras: f.boden === 'gras', randstein: f.boden === 'randstein', nass: w.nass, regen: w.regen, innen: cockpit, schalt: f.schalt > 0, servo, gang: Math.abs(f.gang), aero: aeroAn ? aeroT : 0 });
+      if (ton && dt) ton.stand({ drehzahl: f.drehzahl, nmax: f.k.nmax, gas: autopilot ? Math.max(.25, f.ax > .5 ? .8 : 0) : ein.gas, tempo: v, schlupf: Math.max(f.schlupfH, f.schlupfV * .7), gras: f.boden === 'gras', randstein: f.boden === 'randstein', nass: w.nass, regen: w.regen, innen: cockpit, schalt: f.schalt > 0, servo, gang: Math.abs(f.gang), aero: aeroAn ? aeroT : 0, boe });
       { const ph = blinker !== 'aus' && Math.floor(zeit / .38) % 2 === 0; if (ph !== blinkAlt) { if (blinkAlt !== null && ton && dt) ton.tick(ph); blinkAlt = ph; } }
       if (meldungUhr > 0) { meldungUhr -= echt; if (meldungUhr <= 0) meldung.textContent = ''; }
       hudUhr -= echt; if (hudUhr > 0) return; hudUhr = .066;
