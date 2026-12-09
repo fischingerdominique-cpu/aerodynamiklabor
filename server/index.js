@@ -12,6 +12,7 @@ const MAPS = new Set([
   "hochland", "grossring", "flugfeld", "speedring",
   "kuestenpass", "wuestenpiste", "schneepass", "stadtkurs"
 ]);
+const WEATHER = new Set(["trocken", "nass", "regen", "stark", "nebel", "schnee", "sand"]);
 const VEHICLES = new Set(["r1", "g9", "s4", "e5", "m8", "l3", "h2", "x1", "fr1"]);
 const cleanVehicle = (value) => VEHICLES.has(String(value)) ? String(value) : "r1";
 const cleanColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value).toLowerCase() : "#1f6f8b";
@@ -43,7 +44,8 @@ const cleanConfig = (input = {}, fallbackMode = "free") => {
   const map = mode === "race" && ["offen", "autobahn"].includes(requestedMap) ? "waldring" : requestedMap;
   const laps = ["3", "5", "10", "20"].includes(String(input.laps)) ? String(input.laps) : "3";
   const countdownSeconds = Math.max(5, COUNTDOWN_OPTIONS.has(Number(input.countdownSeconds)) ? Number(input.countdownSeconds) : 5);
-  return { mode, map, laps, countdownSeconds };
+  const weather = WEATHER.has(input.weather) ? input.weather : "trocken";
+  return { mode, map, weather, laps, countdownSeconds };
 };
 
 function publicPlayer(player) {
@@ -51,7 +53,7 @@ function publicPlayer(player) {
 }
 function publicRoom(room) {
   return {
-    id: room.id, name: room.name, mode: room.mode, map: room.map,
+    id: room.id, name: room.name, mode: room.mode, map: room.map, weather: room.weather,
     laps: room.laps, countdownSeconds: room.countdownSeconds,
     countdownEndsAt: room.countdownEndsAt, preparing: room.preparing, started: room.started,
     visibility: room.visibility, playerCount: room.players.size,
