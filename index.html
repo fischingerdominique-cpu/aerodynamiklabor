@@ -419,16 +419,40 @@ window.R1VehicleCatalog = {
       drivetrain: serie.antrieb || ""
     }];
   })),
-  get tuning() {
+  getTuning(id = AUTO.id) {
+    const vehicleId = Object.hasOwn(AUTOS, id) ? id : AUTO.id;
+    const activeId = AUTO.id;
     try {
-      ANTRIEB.waehle(AUTOS[AUTO.id]);
-      const t = ANTRIEB.pruefe(JSON.parse(localStorage.getItem(AUTO.key('tuning.v1')) || "null"));
-      const power = Math.round(ANTRIEB.spitzen(t).ps);
-      const mass = Math.round(ANTRIEB.masse(t).m);
+      ANTRIEB.waehle(AUTOS[vehicleId]);
+      const saved = JSON.parse(localStorage.getItem('aerolabor.' + vehicleId + '.tuning.v1') || "null");
+      const t = ANTRIEB.pruefe(saved);
+      const peaks = ANTRIEB.spitzen(t);
+      const measured = (vehicleId === activeId ? window.r1TuningMetrics?.(t) : null) || {
+        ...peaks, ...ANTRIEB.masse(t),
+        ...ANTRIEB.fahrleistung(t, { rho: 1.225, cw: AUTOS[vehicleId].aero.cw, ca: AUTOS[vehicleId].aero.ca, A: AUTOS[vehicleId].aero.A })
+      };
+      const mass = Math.round(measured.m);
+      const bauart = ({ r4: "Reihenvierzylinder", r6: "Reihensechszylinder", v6: "V6", v8: "V8", v10: "V10", v12: "V12", w12: "W12", w16: "W16", elektro: "Elektromotor" })[t.bauart] || t.bauart.toUpperCase();
+      const kraftstoff = ({ normal: "Superbenzin", e85: "E85", rennen: "Rennbenzin" })[t.kraftstoff] || t.kraftstoff;
+      const kennfeld = ({ serie: "Serie", sport: "Sport" })[t.kennfeld] || t.kennfeld;
+      const abgas = ({ serie: "Serie", sport: "Sportanlage", xpipe: "X-Rohr-Anlage", gerade: "Gerades Rohr ohne Dämpfer" })[t.abgas] || t.abgas;
+      const lader = ({ klein: "Klein", serie: "Serie", gross: "Groß" })[t.lader] || t.lader;
       return {
+        customized: !!saved && typeof saved === 'object',
         engine: t.motor === "elektro" ? "Elektro" : (t.motor === "sauger" ? "Saugmotor" : (t.motor === "turbo" ? "Turbolader" : "Kompressor")),
-        engineType: t.bauart.toUpperCase(),
-        power, mass,
+        engineType: bauart,
+        power: measured.ps, powerKw: measured.P / 1000, powerRpm: measured.nP,
+        torque: measured.M, torqueRpm: measured.nM,
+        displacement: t.motor === "elektro" ? null : ANTRIEB.hubraum(t), redline: t.drehzahl,
+        centerOfGravity: measured.schwerpunkt, powerToWeight: measured.m / measured.ps,
+        t100: measured.t100, t200: measured.t200, vmax: measured.vmax,
+        wankGradient: ANTRIEB.fahrwerk(t).wankgradient,
+        fuel: t.motor === "elektro" ? null : kraftstoff,
+        boost: ["turbo", "kompressor"].includes(t.motor) ? t.ladedruck.toFixed(2).replace(".", ",") + " bar" : null,
+        charger: t.motor === "turbo" ? lader : (t.motor === "kompressor" ? "Mechanischer Kompressor" : null),
+        map: t.motor === "elektro" ? null : kennfeld,
+        exhaust: t.motor === "elektro" ? null : abgas,
+        mass,
         gearbox: ({ serie: "Serie", sport: "Sport", dct: "Doppelkupplung" })[t.getriebe] || t.getriebe,
         drivetrain: t.antrieb === "allrad" ? "Allrad" : "Heckantrieb",
         tires: ({ strasse: "Straße", sport: "Sport", semislick: "Semislick", slick: "Slick", winter: "Winter" })[t.reifen] || t.reifen,
@@ -439,6 +463,10 @@ window.R1VehicleCatalog = {
         differential: t.sperre + " %"
       };
     } catch (e) { return null; }
+    finally { ANTRIEB.waehle(AUTOS[activeId]); }
+  },
+  get tuning() {
+    return this.getTuning(AUTO.id);
   }
 };
 if (typeof module !== 'undefined') module.exports = { AUTOS, AUTO };
@@ -4984,6 +5012,7 @@ function starte(){
     if(t.abgas!==alt.abgas)stelle(['abgas'],t.abgas==='sport','titan','#6d7fb5');
     merken();}
   const tuning=Tuning(el,{aero:()=>sim.aero(),uebernehmen:f=>sim.fahrwerk(f),sichtbarMachen,neu:()=>neu(),haube:{auf:()=>haubeAuf,um:()=>haubeUm(),da:()=>!eigen&&teile.some(t=>t.motor),vauf:()=>vorneAuf,vum:()=>vorneUm()}});
+  window.r1TuningMetrics = tuning.daten;
   const quellen={konfigurationen:()=>vgl.konfigurationen(),aeroVon:(k,v)=>vgl.aeroVon(k,v)};
   let fahrbild={rad:0,wank:0};
   const rennen=Rennen(el,{...quellen,zeige3d:b=>{fahrbild=b;neu();}}), analyse=Analyse(el,quellen);
@@ -5091,6 +5120,6 @@ stelleUm();
 if(AUTO.id!==FAHRZEUG.id)FAHRZEUG=baueFahrzeug(AUTO.id);
 starte();
 </script>
-<script src="./multiplayer.js" defer></script>
+<script type="module" src="./multiplayer.js"></script>
 
 </body></html>

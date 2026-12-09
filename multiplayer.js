@@ -1,3 +1,5 @@
+import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-motion.js";
+
 (() => {
   "use strict";
   const SERVER = "https://aerodynamiklabor.onrender.com";
@@ -35,7 +37,7 @@
     if (!player) {
       player = {
         id: meta.id, name: "Fahrer", color: "#1f6f8b",
-        snapshots: [], updatedAt: 0,
+        snapshots: [],
         lastFrame: performance.now(), wheel: 0
       };
     }
@@ -53,20 +55,11 @@
     if (!fields.every(key => Number.isFinite(state[key]))) return;
     const player = upsertPlayer({ id });
     if (!player) return;
-    const now = performance.now();
     const snapshot = {
       x: state.x, y: state.y, z: state.z,
-      yaw: state.yaw, speed: Math.max(0, state.speed), time: now
+      yaw: state.yaw, speed: Math.max(0, state.speed)
     };
-    const snapshots = player.snapshots || (player.snapshots = []);
-    const previous = snapshots[snapshots.length - 1];
-    // A very large discontinuity is a respawn/teleport, not normal driving.
-    if (previous && Math.hypot(snapshot.x - previous.x, snapshot.y - previous.y, snapshot.z - previous.z) > 80) {
-      snapshots.length = 0;
-    }
-    snapshots.push(snapshot);
-    if (snapshots.length > 8) snapshots.splice(0, snapshots.length - 8);
-    player.updatedAt = now;
+    appendSnapshot(player, snapshot, performance.now());
   }
   function syncPlayers(players) {
     playerOrder = (players || []).map(item => item.id).filter(Boolean);
@@ -78,57 +71,20 @@
     }
     for (const id of remotePlayers.keys()) if (!active.has(id)) remotePlayers.delete(id);
   }
-  const REMOTE_INTERPOLATION_MS = 110;
-  const MAX_REMOTE_EXTRAPOLATION_MS = 90;
-  function angleDelta(from, to) {
-    return Math.atan2(Math.sin(to - from), Math.cos(to - from));
-  }
-  function sampleRemotePlayer(player, renderAt) {
-    const snapshots = player.snapshots;
-    if (!snapshots?.length) return null;
-    while (snapshots.length > 2 && snapshots[1].time <= renderAt) snapshots.shift();
-    if (snapshots.length === 1) return { ...snapshots[0] };
-
-    const first = snapshots[0];
-    const second = snapshots[1];
-    if (renderAt <= second.time) {
-      const span = Math.max(1, second.time - first.time);
-      const alpha = Math.max(0, Math.min(1, (renderAt - first.time) / span));
-      return {
-        x: first.x + (second.x - first.x) * alpha,
-        y: first.y + (second.y - first.y) * alpha,
-        z: first.z + (second.z - first.z) * alpha,
-        yaw: first.yaw + angleDelta(first.yaw, second.yaw) * alpha,
-        speed: first.speed + (second.speed - first.speed) * alpha
-      };
-    }
-
-    // If a packet is late, briefly extrapolate from the last two samples, then hold.
-    const latest = snapshots[snapshots.length - 1];
-    const previous = snapshots[snapshots.length - 2];
-    const elapsed = Math.min(MAX_REMOTE_EXTRAPOLATION_MS, Math.max(0, renderAt - latest.time));
-    const span = Math.max(1, latest.time - previous.time);
-    const factor = elapsed / span;
-    return {
-      x: latest.x + (latest.x - previous.x) * factor,
-      y: latest.y + (latest.y - previous.y) * factor,
-      z: latest.z + (latest.z - previous.z) * factor,
-      yaw: latest.yaw + angleDelta(previous.yaw, latest.yaw) * factor,
-      speed: latest.speed
-    };
-  }
   function getRemoteCars() {
-    const now = performance.now(), renderAt = now - REMOTE_INTERPOLATION_MS, cars = [];
+    const now = performance.now(), cars = [];
     for (const [id, player] of remotePlayers) {
-      // Render remote cars slightly behind real time so normal network jitter is
-      // absorbed by a snapshot buffer instead of appearing as frame-to-frame jumps.
-      const pose = sampleRemotePlayer(player, renderAt);
-      if (!pose) continue;
-      const elapsed = Math.max(0, now - (player.lastFrame || now));
+      if (!player.snapshots?.length) continue;
+      // Keep the last known car position while its owner is paused or idle.
+      // Presence is removed only by the authoritative player:left/room:state list.
+      const elapsed = Math.max(0, now - player.lastFrame);
+      const a = sampleSnapshots(player.snapshots, now - SNAPSHOT_BUFFER_MS);
+      if (!a) continue;
+      while (player.snapshots.length > 2 && player.snapshots[1].receivedAt <= now - SNAPSHOT_BUFFER_MS) player.snapshots.shift();
       player.lastFrame = now;
-      player.wheel = (player.wheel + pose.speed * elapsed / 1000 / .34) % (Math.PI * 2);
+      player.wheel = (player.wheel + a.speed * elapsed / 1000 / .34) % (Math.PI * 2);
       cars.push({
-        x: pose.x, y: pose.y, z: pose.z, psi: pose.yaw,
+        x: a.x, y: a.y, z: a.z, psi: a.yaw,
         dreh: player.wheel, lenk: 0,
         vehicle: player.vehicle,
         farbe: [1,3,5].map(i => parseInt(player.color.slice(i,i+2),16)/255)
@@ -226,16 +182,34 @@
       item.append(heading, strong);
       root.append(item);
     }
-    const tune = catalog.tuning;
-    if (tune && id === catalog.current) {
+    const tune = catalog.getTuning?.(id) || (id === catalog.current ? catalog.tuning : null);
+    if (tune) {
       const heading = document.createElement("div");
       heading.className = "r1mp-spec-title";
-      heading.textContent = "Dein aktuelles Setup";
+      heading.textContent = tune.customized ? "Dein Setup für dieses Auto" : "Serien-Setup";
       root.append(heading);
+      const z = (value, digits = 0) => value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      const time = value => value === null ? "–" : z(value, 1) + " s";
       const tuneSpecs = [
-        ["Leistung", tune.power.toLocaleString("de-DE") + " PS"],
-        ["Gewicht", tune.mass.toLocaleString("de-DE") + " kg"],
+        ["Leistung", z(tune.power) + " PS"],
+        ["Leistung in kW", z(tune.powerKw) + " kW"],
+        ["Höchstleistung bei", z(tune.powerRpm) + " /min"],
+        ["Drehmoment", z(tune.torque) + " Nm"],
+        ...(tune.displacement ? [["Hubraum", z(tune.displacement) + " cm³"]] : []),
+        ["Drehzahlgrenze", z(tune.redline) + " /min"],
+        ["Fahrzeuggewicht", z(tune.mass) + " kg"],
+        ["Schwerpunkthöhe", z(tune.centerOfGravity * 100, 1) + " cm"],
+        ["Leistungsgewicht", z(tune.powerToWeight, 2) + " kg/PS"],
+        ["0–100 km/h", time(tune.t100)],
+        ["0–200 km/h", time(tune.t200)],
+        ["Höchstgeschwindigkeit", z(tune.vmax) + " km/h"],
+        ["Wankneigung", z(tune.wankGradient, 2) + " °/g"],
         ["Motor", tune.engine + " · " + tune.engineType],
+        ...(tune.charger ? [[tune.engine === "Turbolader" ? "Turbolader" : "Aufladung", tune.charger]] : []),
+        ...(tune.boost ? [["Ladedruck", tune.boost]] : []),
+        ...(tune.fuel ? [["Kraftstoff", tune.fuel]] : []),
+        ...(tune.map ? [["Motorkennfeld", tune.map]] : []),
+        ...(tune.exhaust ? [["Abgasanlage", tune.exhaust]] : []),
         ["Getriebe", tune.gearbox],
         ["Antrieb", tune.drivetrain],
         ["Reifen", tune.tires],
@@ -513,7 +487,7 @@
     socket.emit("player:update-vehicle", { vehicle: localVehicle, color: localColor }, res => { if (!res?.ok) status(res?.error || "Fahrzeug konnte nicht gespeichert werden."); });
     status("Dein Auto wurde aktualisiert.");
   }
-  roomVehicleSelect.addEventListener("change", () => { renderVehicleDetails(roomVehicleSelect.value, "r1mp-room-vehicle-details"); updateOwnCar(); });
+  roomVehicleSelect.addEventListener("change", () => { updateOwnCar(); renderVehicleDetails(roomVehicleSelect.value, "r1mp-room-vehicle-details"); });
   $("r1mp-room-color").addEventListener("input", updateOwnCar);
   $("r1mp-open").addEventListener("click", () => { panel.hidden = false; connect(); });
   $("r1mp-close").addEventListener("click", () => panel.hidden = true);
