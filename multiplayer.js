@@ -284,22 +284,6 @@
     localColor = $("r1mp-color").value;
     localStorage.setItem("r1mp.color", localColor);
   });
-  const vehicleSelect = $("r1mp-vehicle");
-  Object.entries(vehicleNames).forEach(([id, name]) => {
-    const option = document.createElement("option"); option.value = id; option.textContent = name; vehicleSelect.append(option);
-  });
-  vehicleSelect.value = localVehicle;
-  $("r1mp-color").value = localColor;
-  vehicleSelect.addEventListener("change", () => {
-    if (currentRoom) { status("Bitte Lobby zuerst verlassen, um das Auto zu wechseln."); vehicleSelect.value = catalog.current; return; }
-    localStorage.setItem("aerolabor.fahrzeug", vehicleSelect.value);
-    status("Auto wird übernommen … die Seite lädt einmal neu.");
-    window.location.reload();
-  });
-  $("r1mp-color").addEventListener("input", () => {
-    localColor = $("r1mp-color").value;
-    localStorage.setItem("r1mp.color", localColor);
-  });
   $("r1mp-open").addEventListener("click", () => { panel.hidden = false; connect(); });
   $("r1mp-close").addEventListener("click", () => panel.hidden = true);
   $("r1mp-create").addEventListener("click", () => {
