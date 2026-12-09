@@ -188,13 +188,22 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
       heading.className = "r1mp-spec-title";
       heading.textContent = tune.customized ? "Dein Setup für dieses Auto" : "Serien-Setup";
       root.append(heading);
+      const z = (value, digits = 0) => value.toLocaleString("de-DE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      const time = value => value === null ? "–" : z(value, 1) + " s";
       const tuneSpecs = [
-        ["Leistung", tune.power.toLocaleString("de-DE") + " PS"],
-        ["Leistungsdrehzahl", tune.powerRpm.toLocaleString("de-DE") + " /min"],
-        ["Max. Drehmoment", tune.torque.toLocaleString("de-DE") + " Nm bei " + tune.torqueRpm.toLocaleString("de-DE") + " /min"],
-        ...(tune.displacement ? [["Hubraum", tune.displacement.toLocaleString("de-DE") + " cm³"]] : []),
-        ["Drehzahlgrenze", tune.redline.toLocaleString("de-DE") + " /min"],
-        ["Gewicht", tune.mass.toLocaleString("de-DE") + " kg"],
+        ["Leistung", z(tune.power) + " PS"],
+        ["Leistung in kW", z(tune.powerKw) + " kW"],
+        ["Höchstleistung bei", z(tune.powerRpm) + " /min"],
+        ["Drehmoment", z(tune.torque) + " Nm"],
+        ...(tune.displacement ? [["Hubraum", z(tune.displacement) + " cm³"]] : []),
+        ["Drehzahlgrenze", z(tune.redline) + " /min"],
+        ["Fahrzeuggewicht", z(tune.mass) + " kg"],
+        ["Schwerpunkthöhe", z(tune.centerOfGravity * 100, 1) + " cm"],
+        ["Leistungsgewicht", z(tune.powerToWeight, 2) + " kg/PS"],
+        ["0–100 km/h", time(tune.t100)],
+        ["0–200 km/h", time(tune.t200)],
+        ["Höchstgeschwindigkeit", z(tune.vmax) + " km/h"],
+        ["Wankneigung", z(tune.wankGradient, 2) + " °/g"],
         ["Motor", tune.engine + " · " + tune.engineType],
         ...(tune.charger ? [[tune.engine === "Turbolader" ? "Turbolader" : "Aufladung", tune.charger]] : []),
         ...(tune.boost ? [["Ladedruck", tune.boost]] : []),
@@ -478,7 +487,7 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
     socket.emit("player:update-vehicle", { vehicle: localVehicle, color: localColor }, res => { if (!res?.ok) status(res?.error || "Fahrzeug konnte nicht gespeichert werden."); });
     status("Dein Auto wurde aktualisiert.");
   }
-  roomVehicleSelect.addEventListener("change", () => { renderVehicleDetails(roomVehicleSelect.value, "r1mp-room-vehicle-details"); updateOwnCar(); });
+  roomVehicleSelect.addEventListener("change", () => { updateOwnCar(); renderVehicleDetails(roomVehicleSelect.value, "r1mp-room-vehicle-details"); });
   $("r1mp-room-color").addEventListener("input", updateOwnCar);
   $("r1mp-open").addEventListener("click", () => { panel.hidden = false; connect(); });
   $("r1mp-close").addEventListener("click", () => panel.hidden = true);
