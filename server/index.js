@@ -81,12 +81,13 @@ function chatSensitiveReason(value) {
   const compact = text.replace(/[\s().-]/g, "");
   const checks = [
     [/[\w.+-]+@[\w.-]+\.[A-Z]{2,}/i, "E-Mail-Adressen sind im Lobby-Chat nicht erlaubt."],
-    [/(?:\+?\d{1,3}[\s()./-]*)?(?:\d[\s()./-]*){7,}/, "Telefonnummern sind im Lobby-Chat nicht erlaubt."],
+    [/(?:\+|00)?(?:\d[\s()./-]*){9,15}/, "Telefonnummern sind im Lobby-Chat nicht erlaubt."],
     [/(?:https?:\/\/|www\.)\S+/i, "Links sind im Lobby-Chat nicht erlaubt."],
     [/\b(passwort|password|kennwort|login|zugangsdaten|api[- ]?key|secret|token)\b\s*[:=]?/i, "Zugangsdaten oder Passwörter dürfen nicht geteilt werden."],
     [/\b(iban|bic|kreditkarte|kreditkartennummer|kontonummer|cvv|cvc|pin)\b/i, "Bank- und Kreditkartendaten dürfen nicht geteilt werden."],
     [/\b(wohnhaft|meine adresse|straße|strasse|plz|postleitzahl|hausnummer|wohne in)\b/i, "Persönliche Adressen dürfen nicht geteilt werden."],
-    [/\bDE\d{2}(?:\s?\d{4}){4}\s?\d{2}\b/i, "Bankdaten dürfen nicht geteilt werden."]
+    [/\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){11,30}\b/i, "Bankdaten dürfen nicht geteilt werden."],
+    [/\b[\p{L}.-]*(?:straße|strasse|weg|allee|platz|gasse)\s+\d+[a-z]?\b/iu, "Persönliche Adressen dürfen nicht geteilt werden."]
   ];
   for (const [pattern, reason] of checks) if (pattern.test(text)) return reason;
   if (/^\d{13,19}$/.test(compact)) return "Lange Nummernfolgen wie Karten- oder Kontonummern dürfen nicht geteilt werden.";
