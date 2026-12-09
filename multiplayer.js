@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const SERVER = "https://aerodynamiklabor.onrender.com";
-  let socket = null, currentRoom = null, playerName = "Fahrer";
+  let socket = null, currentRoom = null, inviteCode = "";
   const style = document.createElement("style");
   style.textContent = `
     #r1mp-open{background:#ffab24;color:#14100a;border:0;padding:7px 12px;font:600 14px system-ui;cursor:pointer}
@@ -47,7 +47,7 @@
     (data.players || []).forEach(p => { const li=document.createElement("li"); li.textContent=p.name + (p.id===data.room.hostId ? " (Host)" : ""); $("r1mp-players").append(li); });
     const isPrivate = data.room.visibility === "private";
     $("r1mp-invite").hidden = !isPrivate;
-    if (isPrivate && currentRoom.code) $("r1mp-invite-code").textContent=currentRoom.code;
+    if (isPrivate && inviteCode) $("r1mp-invite-code").textContent=inviteCode;
   }
   function renderRooms(rooms) {
     const root=$("r1mp-rooms"); root.replaceChildren();
@@ -91,11 +91,11 @@
     if(!socket?.connected) return status("Noch nicht verbunden.");
     socket.emit("room:create",{mode:$("r1mp-mode").value,visibility:$("r1mp-visibility").value,playerName:$("r1mp-name").value.trim()||"Fahrer",vehicle:"r1",maxPlayers:20},res=>{
       if(!res?.ok) status(res?.error||"Lobby konnte nicht erstellt werden.");
-      else { currentRoom=res.room; status("Lobby erstellt."); if(res.room.code){$("r1mp-invite").hidden=false;$("r1mp-invite-code").textContent=res.room.code;} }
+      else { currentRoom=res.room; inviteCode=res.room.code||""; status("Lobby erstellt."); if(inviteCode){$("r1mp-invite").hidden=false;$("r1mp-invite-code").textContent=inviteCode;} }
     });
   });
   $("r1mp-join-code").addEventListener("click",()=>join({code:$("r1mp-code").value}));
-  $("r1mp-leave").addEventListener("click",()=>{socket?.emit("room:leave");currentRoom=null;$("r1mp-setup").hidden=false;$("r1mp-inside").hidden=true;status("Lobby verlassen.");socket?.emit("rooms:request");});
+  $("r1mp-leave").addEventListener("click",()=>{socket?.emit("room:leave");currentRoom=null;inviteCode="";$("r1mp-setup").hidden=false;$("r1mp-inside").hidden=true;status("Lobby verlassen.");socket?.emit("rooms:request");});
   const header=document.querySelector("header");
   if(header){const btn=document.createElement("button");btn.id="r1mp-open";btn.type="button";btn.textContent="Multiplayer";header.append(btn);}
 })();
