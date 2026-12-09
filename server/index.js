@@ -14,10 +14,10 @@ const COUNTDOWN_OPTIONS = new Set([5, 10]);
 const MAPS = new Set([
   "offen", "autobahn", "waldring", "bergkurs", "seenschleife",
   "hochland", "grossring", "flugfeld", "speedring",
-  "kuestenpass", "wuestenpiste", "schneepass", "stadtkurs"
+  "kuestenpass", "wuestenpiste", "schneepass", "stadtkurs", "waldsprint", "kuestenring"
 ]);
 const WEATHER = new Set(["trocken", "nass", "regen", "stark", "nebel", "schnee", "sand"]);
-const VEHICLES = new Set(["r1", "g9", "s4", "e5", "m8", "l3", "h2", "x1", "fr1"]);
+const VEHICLES = new Set(["r1", "g9", "s4", "e5", "m8", "l3", "h2", "x1", "fr1", "t9", "e9"]);
 const cleanVehicle = (value) => VEHICLES.has(String(value)) ? String(value) : "r1";
 const cleanColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value).toLowerCase() : "#1f6f8b";
 const rooms = new Map();
