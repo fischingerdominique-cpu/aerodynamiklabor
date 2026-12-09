@@ -47,7 +47,7 @@ const cleanConfig = (input = {}, fallbackMode = "free") => {
 };
 
 function publicPlayer(player) {
-  return { id: player.id, name: player.name, vehicle: player.vehicle, color: player.color, state: player.state };
+  return { id: player.id, name: player.name, vehicle: player.vehicle, color: player.color, state: player.state, paused: !!player.paused };
 }
 function publicRoom(room) {
   return {
@@ -156,7 +156,7 @@ io.on("connection", (socket) => {
     };
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
-      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null
+      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null, paused: false
     };
     room.players.set(socket.id, player);
     rooms.set(room.id, room);
@@ -241,7 +241,7 @@ io.on("connection", (socket) => {
 
   socket.on("room:leave", () => leaveRoom(socket));
 
-  socket.on("player:state", (state) => {
+  socket.on("player:status", (status = {}) => {\n    const player = socket.data.player;\n    const room = player && rooms.get(player.roomId);\n    if (!player || !room || typeof status.paused !== "boolean") return;\n    player.paused = status.paused;\n    publishRoomState(room);\n  });\n\n  socket.on("player:state", (state) => {
     const player = socket.data.player;
     if (!player || !state || typeof state !== "object") return;
     const now = Date.now();
