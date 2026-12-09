@@ -2,6 +2,9 @@ import crypto from "node:crypto";
 import express from "express";
 import http from "node:http";
 import { Server } from "socket.io";
+import pg from "pg";
+
+const { Pool } = pg;
 
 const PORT = Number(process.env.PORT || 3001);
 const MAX_PLAYERS = 20;
@@ -17,16 +20,50 @@ const VEHICLES = new Set(["r1", "g9", "s4", "e5", "m8", "l3", "h2", "x1", "fr1"]
 const cleanVehicle = (value) => VEHICLES.has(String(value)) ? String(value) : "r1";
 const cleanColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value).toLowerCase() : "#1f6f8b";
 const rooms = new Map();
+const pool = process.env.DATABASE_URL ? new Pool({ connectionString: process.env.DATABASE_URL }) : null;
+const databaseReady = pool ? (async () => {
+  try {
+    await pool.query("CREATE TABLE IF NOT EXISTS player_profiles (profile_id TEXT PRIMARY KEY, name TEXT NOT NULL, xp INTEGER NOT NULL DEFAULT 0, wins INTEGER NOT NULL DEFAULT 0, races INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await pool.query("CREATE TABLE IF NOT EXISTS race_results (id BIGSERIAL PRIMARY KEY, profile_id TEXT NOT NULL REFERENCES player_profiles(profile_id), player_name TEXT NOT NULL, map TEXT NOT NULL, laps INTEGER NOT NULL, total_time_ms INTEGER NOT NULL, place INTEGER NOT NULL, xp_earned INTEGER NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    return true;
+  } catch (error) {
+    console.error("R1 database initialization failed:", error.message);
+    return false;
+  }
+})() : Promise.resolve(false);
 
 const app = express();
 app.disable("x-powered-by");
-app.get("/health", (_req, res) => {
-  res.json({ ok: true, service: "r1-multiplayer", rooms: rooms.size });
+app.get("/health", async (_req, res) => {
+  res.json({ ok: true, service: "r1-multiplayer", rooms: rooms.size, database: await databaseReady });
 });
 
 const httpServer = http.createServer(app);
 const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:8000,http://127.0.0.1:8000")
   .split(",").map((value) => value.trim()).filter(Boolean);
+
+app.get("/leaderboard", async (req, res) => {
+  const origin = req.get("origin");
+  if (origin && allowedOrigins.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
+  if (!await databaseReady) return res.status(503).json({ ok: false, error: "Ranglisten-Datenbank ist noch nicht verbunden." });
+  const type = String(req.query.type || "xp");
+  try {
+    let result;
+    if (type === "best-times") {
+      result = await pool.query("SELECT profile_id AS id, player_name AS name, map, laps, MIN(total_time_ms)::INTEGER AS best_time_ms FROM race_results GROUP BY profile_id, player_name, map, laps ORDER BY best_time_ms ASC LIMIT 20");
+    } else if (type === "wins") {
+      result = await pool.query("SELECT profile_id AS id, name, xp, wins, races FROM player_profiles ORDER BY wins DESC, xp DESC, name ASC LIMIT 20");
+    } else if (type === "xp") {
+      result = await pool.query("SELECT profile_id AS id, name, xp, wins, races FROM player_profiles ORDER BY xp DESC, wins DESC, name ASC LIMIT 20");
+    } else {
+      return res.status(400).json({ ok: false, error: "Unbekannte Ranglisten-Kategorie." });
+    }
+    res.json({ ok: true, type, entries: result.rows });
+  } catch (error) {
+    console.error("R1 leaderboard query failed:", error.message);
+    res.status(500).json({ ok: false, error: "Rangliste konnte nicht geladen werden." });
+  }
+});
 const io = new Server(httpServer, {
   cors: { origin: allowedOrigins, methods: ["GET", "POST"] },
   pingInterval: 25000,
@@ -37,6 +74,7 @@ const io = new Server(httpServer, {
 const randomId = (bytes = 9) => crypto.randomBytes(bytes).toString("base64url");
 const makeCode = () => crypto.randomBytes(4).toString("hex").toUpperCase().slice(0, 6);
 const cleanName = (value) => String(value || "Fahrer").replace(/[<>\\u0000-\\u001f]/g, "").trim().slice(0, 20) || "Fahrer";
+const cleanProfileId = (value) => /^[a-zA-Z0-9_-]{12,64}$/.test(String(value || "")) ? String(value) : randomId();
 const cleanConfig = (input = {}, fallbackMode = "free") => {
   const mode = input.mode === "race" ? "race" : input.mode === "free" ? "free" : fallbackMode;
   const fallbackMap = mode === "race" ? "waldring" : "offen";
@@ -81,6 +119,36 @@ function publishRaceState(room) {
   });
   io.to(room.id).emit("room:race-state", { players });
 }
+async function saveRoomResults(room) {
+  if (!pool || room.resultsSaved || room.mode !== "race" || room.players.size === 0) return;
+  const players = [...room.players.values()];
+  if (players.some((player) => !player.race?.finished)) return;
+  room.resultsSaved = true;
+  if (!await databaseReady) { room.resultsSaved = false; return; }
+  const sorted = players.sort((a, b) => (a.race.totalTime || 0) - (b.race.totalTime || 0));
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query("BEGIN");
+    for (let index = 0; index < sorted.length; index += 1) {
+      const player = sorted[index];
+      const place = index + 1;
+      const xp = Math.max(25, 100 - (place - 1) * 10);
+      const profileId = cleanProfileId(player.profileId);
+      const totalTimeMs = Math.max(0, Math.round((player.race.totalTime || 0) * 1000));
+      await client.query("INSERT INTO player_profiles (profile_id, name, xp, wins, races) VALUES ($1, $2, $3, $4, 1) ON CONFLICT (profile_id) DO UPDATE SET name = EXCLUDED.name, xp = player_profiles.xp + EXCLUDED.xp, wins = player_profiles.wins + EXCLUDED.wins, races = player_profiles.races + 1, updated_at = NOW()", [profileId, player.name, xp, place === 1 ? 1 : 0]);
+      await client.query("INSERT INTO race_results (profile_id, player_name, map, laps, total_time_ms, place, xp_earned) VALUES ($1, $2, $3, $4, $5, $6, $7)", [profileId, player.name, room.map, Number(room.laps) || 3, totalTimeMs, place, xp]);
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    if (client) await client.query("ROLLBACK").catch(() => {});
+    room.resultsSaved = false;
+    console.error("R1 race result persistence failed:", error.message);
+  } finally {
+    client?.release();
+  }
+}
+
 function finishStart(room) {
   if (!room.preparing || !room.countdownElapsed || room.readyPlayers.size < room.players.size || room.players.size === 0) return;
   if (room.countdownTimer) clearTimeout(room.countdownTimer);
@@ -163,11 +231,11 @@ io.on("connection", (socket) => {
       name: cleanName(input.name || (config.mode === "race" ? "Renn-Lobby" : "Freie Fahrt")),
       ...config, visibility,
       maxPlayers: Math.min(MAX_PLAYERS, Math.max(2, Number(input.maxPlayers) || MAX_PLAYERS)),
-      hostId: socket.id, players: new Map(), chatMessages: [],
+      hostId: socket.id, players: new Map(), chatMessages: [], resultsSaved: false,
       countdownTimer: null, countdownEndsAt: null, countdownActive: false, countdownElapsed: false, preparing: false, readyPlayers: new Set(), started: false
     };
     const player = {
-      id: socket.id, roomId: room.id, name: cleanName(input.playerName),
+      id: socket.id, roomId: room.id, profileId: cleanProfileId(input.profileId), name: cleanName(input.playerName),
       vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null, paused: false,
       race: { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false }
     };
@@ -191,7 +259,7 @@ io.on("connection", (socket) => {
     if (room.preparing || room.countdownActive || room.started) return ack({ ok: false, error: "Das Spiel wird bereits gestartet." });
     if (room.players.size >= room.maxPlayers) return ack({ ok: false, error: "Diese Lobby ist voll." });
     const player = {
-      id: socket.id, roomId: room.id, name: cleanName(input.playerName),
+      id: socket.id, roomId: room.id, profileId: cleanProfileId(input.profileId), name: cleanName(input.playerName),
       vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null,
       race: { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false }
     };
@@ -248,6 +316,7 @@ io.on("connection", (socket) => {
     for (const p of room.players.values()) p.race = { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false };
     room.readyPlayers.clear();
     room.countdownElapsed = false;
+    room.resultsSaved = false;
     io.to(room.id).emit("room:preparing", { config: publicRoom(room) });
     beginCountdown(room);
     publishRoomState(room);
@@ -288,6 +357,7 @@ io.on("connection", (socket) => {
     if (!Number.isInteger(lap) || lap < 0 || lap > 20 || ![progress, lapTime, totalTime].every(Number.isFinite)) return;
     const old = player.race || { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false };
     if (old.finished || lap < old.lap) return;
+    const justFinished = !old.finished && input.finished === true;
     player.race = {
       lap,
       progress: Math.max(0, Math.min(0.9999, progress)),
@@ -296,6 +366,7 @@ io.on("connection", (socket) => {
       finished: input.finished === true,
     };
     publishRaceState(room);
+    if (justFinished) void saveRoomResults(room);
   });
 
   socket.on("player:state", (state) => {

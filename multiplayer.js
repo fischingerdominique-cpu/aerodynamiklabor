@@ -7,6 +7,15 @@
   const storedVehicle = localStorage.getItem("aerolabor.fahrzeug");
   const storedColor = localStorage.getItem("r1mp.color") || "#1f6f8b";
   let localColor = /^#[0-9a-f]{6}$/i.test(storedColor) ? storedColor : "#1f6f8b";
+  const profileId = (() => {
+    const key = "r1mp.profileId";
+    let id = localStorage.getItem(key);
+    if (!/^[a-z0-9_-]{12,64}$/i.test(id || "")) {
+      id = window.crypto?.randomUUID?.() || ("r1-" + Math.random().toString(36).slice(2) + Date.now().toString(36));
+      localStorage.setItem(key, id);
+    }
+    return id;
+  })();
   let localVehicle = Object.hasOwn(vehicleNames, storedVehicle) ? storedVehicle : catalog.current;
   const remotePlayers = new Map();
   let playerOrder = [];
@@ -132,6 +141,7 @@
     "<label for=\"r1mp-code\">Mit Einladungscode beitreten</label><input id=\"r1mp-code\" maxlength=\"6\" placeholder=\"6-stelliger Code\">",
     "<button id=\"r1mp-join-code\" class=\"secondary\">Beitreten</button>",
     "<h3>Öffentliche Lobbys</h3><div id=\"r1mp-rooms\">Lade Lobbys …</div>",
+    "<h3>Ranglisten</h3><label for=\"r1mp-lb-type\">Kategorie</label><select id=\"r1mp-lb-type\"><option value=\"xp\">Erfahrungspunkte</option><option value=\"wins\">Siege</option><option value=\"best-times\">Bestzeiten</option></select><button id=\"r1mp-lb-load\" class=\"secondary\">Rangliste laden</button><ol id=\"r1mp-lb-list\"></ol>",
     "</div>",
     "<div id=\"r1mp-inside\" hidden>",
     "<p>Du bist in einer Lobby. Spieler: <strong id=\"r1mp-count\">1/20</strong></p>",
@@ -270,6 +280,32 @@
     log.replaceChildren();
     (messages || []).slice(-30).forEach(appendChatMessage);
   }
+  async function loadLeaderboard() {
+    const root = $("r1mp-lb-list");
+    root.textContent = "Lade Rangliste …";
+    try {
+      const type = $("r1mp-lb-type").value;
+      const response = await fetch(SERVER + "/leaderboard?type=" + encodeURIComponent(type));
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || "Rangliste nicht verfügbar.");
+      root.replaceChildren();
+      if (!data.entries?.length) { root.textContent = "Noch keine Ergebnisse vorhanden."; return; }
+      data.entries.forEach((entry) => {
+        const item = document.createElement("li");
+        let detail = "";
+        if (type === "xp") detail = (entry.xp || 0) + " XP";
+        else if (type === "wins") detail = (entry.wins || 0) + " Siege";
+        else {
+          const time = ((entry.best_time_ms || 0) / 1000).toFixed(2).replace(".", ",") + " s";
+          detail = time + " · " + entry.map + " · " + entry.laps + " Runden";
+        }
+        item.textContent = (entry.name || "Fahrer") + " — " + detail;
+        root.append(item);
+      });
+    } catch (error) {
+      root.textContent = error.message || "Rangliste konnte nicht geladen werden. Datenbankverbindung prüfen.";
+    }
+  }
   function renderRooms(rooms) {
     const root = $("r1mp-rooms"); root.replaceChildren();
     if (!rooms?.length) { root.textContent = "Noch keine öffentlichen Lobbys vorhanden."; return; }
@@ -391,7 +427,7 @@
   }
   function join(args) {
     if (!socket?.connected) return status("Noch nicht mit dem Server verbunden.");
-    socket.emit("room:join", { ...args, playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: localVehicle, color: localColor }, res => {
+    socket.emit("room:join", { ...args, profileId, playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: localVehicle, color: localColor }, res => {
       if (!res?.ok) status(res?.error || "Beitritt fehlgeschlagen.");
       else {
         currentRoom = res.room; inviteCode = args.code || "";
@@ -447,7 +483,7 @@
       mode: $("r1mp-mode").value, map: $("r1mp-map").value, weather: $("r1mp-weather").value, laps: $("r1mp-laps").value,
       countdownSeconds: Number($("r1mp-countdown").value), visibility: $("r1mp-visibility").value,
       playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: $("r1mp-vehicle").value,
-      color: localColor, maxPlayers: 20
+      color: localColor, profileId, maxPlayers: 20
     }, res => {
       if (!res?.ok) status(res?.error || "Lobby konnte nicht erstellt werden.");
       else {
@@ -458,6 +494,7 @@
     });
   });
   $("r1mp-join-code").addEventListener("click", () => join({ code: $("r1mp-code").value.trim() }));
+  $("r1mp-lb-load").addEventListener("click", loadLeaderboard);
   $("r1mp-copy-invite").addEventListener("click", async () => {
     if (!inviteCode) return;
     try {
