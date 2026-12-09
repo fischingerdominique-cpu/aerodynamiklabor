@@ -2757,7 +2757,7 @@ const GELAENDE = (() => {
             if (d0 >= -ds * .5 && d0 < 14 + ds * .5) { band(bx.arbeit - 1.45, bx.arbeit - 1.32, h + .004, farbe, 2); band(bx.arbeit + 1.32, bx.arbeit + 1.45, h + .004, farbe, 2);
               if (d0 >= -ds * .5 && d0 < ds * .5 || d0 >= 14 - ds * .5 && d0 < 14 + ds * .5) B.viereck(quer(a, bx.arbeit - 1.45, h + .004), quer(b, bx.arbeit - 1.45, h + .004), quer(b, bx.arbeit + 1.45, h + .004), quer(a, bx.arbeit + 1.45, h + .004), farbe, 2, [0, 1, 0]); }
             /* Garage: Baukörper, dunkles Tor, Teamstreifen darüber und beleuchtete Decke */
-            if (rel >= m - 9 && rel < m - 9 + ds) { const pf = (u, q, hh) => { const c = quer(a, q, hh); return [c[0] + Math.cos(a.psi) * (9 + u), c[1], c[2] + Math.sin(a.psi) * (9 + u)]; }, team = [[.95, .75, .05], [.78, .1, .08], [.1, .3, .75], [.95, .95, .95], [.1, .6, .3], [.9, .4, .05]][k];
+            if (rel >= m - 9 && rel < m - 9 + ds) { const pf = (u, q, hh) => { const c = quer(a, q, hh); return [c[0] + Math.cos(a.psi) * (9 + u), c[1], c[2] + Math.sin(a.psi) * (9 + u)]; }, teamColors = [[.95, .75, .05], [.78, .1, .08], [.1, .3, .75], [.95, .95, .95], [.1, .6, .3], [.9, .4, .05]], team = teamColors[k % teamColors.length];
               B.kasten(pf(0, bx.garage + bx.tiefe / 2, 2.5), 17.6, 5, bx.tiefe, a.psi, [.74, .75, .76], 4); B.kasten(pf(0, bx.garage + bx.tiefe / 2, 5.12), 17.9, .24, bx.tiefe + .3, a.psi, [.3, .3, .32], 4);
               B.kasten(pf(0, bx.garage - .05, 1.7), 13.4, 3.4, .12, a.psi, [.03, .03, .04], 4); B.kasten(pf(0, bx.garage - .1, 3.85), 13.4, .5, .14, a.psi, team, 2); B.kasten(pf(0, bx.garage - .2, 3.3), 11, .07, .22, a.psi, [1, .93, .78], 8);
               B.kasten(pf(0, bx.garage - .2, .05), 13.4, .1, .2, a.psi, [.5, .5, .5], 4); } }
