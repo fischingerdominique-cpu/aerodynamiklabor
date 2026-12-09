@@ -126,8 +126,9 @@ async function saveRoomResults(room) {
   room.resultsSaved = true;
   if (!await databaseReady) { room.resultsSaved = false; return; }
   const sorted = players.sort((a, b) => (a.race.totalTime || 0) - (b.race.totalTime || 0));
-  const client = await pool.connect();
+  let client;
   try {
+    client = await pool.connect();
     await client.query("BEGIN");
     for (let index = 0; index < sorted.length; index += 1) {
       const player = sorted[index];
@@ -140,11 +141,11 @@ async function saveRoomResults(room) {
     }
     await client.query("COMMIT");
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    if (client) await client.query("ROLLBACK").catch(() => {});
     room.resultsSaved = false;
     console.error("R1 race result persistence failed:", error.message);
   } finally {
-    client.release();
+    client?.release();
   }
 }
 
