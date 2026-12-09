@@ -143,7 +143,7 @@
     $("r1mp-room-map").value = data.room.map;
     $("r1mp-room-laps").value = String(data.room.laps || 3);
     $("r1mp-room-countdown").value = String(data.room.countdownSeconds || 5);
-    $("r1mp-room-laps").parentElement.hidden = data.room.mode !== "race";
+    $("r1mp-start").hidden = !isHost;
     $("r1mp-players").replaceChildren();
     (data.players || []).forEach(p => {
       const li = document.createElement("li");
@@ -280,13 +280,11 @@
   }
   ["r1mp-room-mode", "r1mp-room-map", "r1mp-room-laps", "r1mp-room-countdown"].forEach(id => {
     $(id).addEventListener("change", () => {
-      $("r1mp-room-laps").parentElement.hidden = $("r1mp-room-mode").value !== "race";
       updateRoomConfig();
     });
   });
   $("r1mp-mode").addEventListener("change", () => {
     $("r1mp-map").value = $("r1mp-mode").value === "race" ? "waldring" : "offen";
-    $("r1mp-laps").parentElement.hidden = $("r1mp-mode").value !== "race";
   });
 
   $("r1mp-start").addEventListener("click", () => {
