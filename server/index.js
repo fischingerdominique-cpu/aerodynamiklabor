@@ -47,7 +47,7 @@ const cleanConfig = (input = {}, fallbackMode = "free") => {
 };
 
 function publicPlayer(player) {
-  return { id: player.id, name: player.name, vehicle: player.vehicle, color: player.color, state: player.state, paused: !!player.paused };
+  return { id: player.id, name: player.name, vehicle: player.vehicle, color: player.color, state: player.state, paused: !!player.paused, race: player.race || { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false } };
 }
 function publicRoom(room) {
   return {
@@ -68,6 +68,15 @@ function publishRoomState(room) {
     room: publicRoom(room),
     players: [...room.players.values()].map(publicPlayer)
   });
+}
+function publishRaceState(room) {
+  const players = [...room.players.values()].map(publicPlayer).sort((a, b) => {
+    const x = a.race || {}, y = b.race || {};
+    if (!!x.finished !== !!y.finished) return x.finished ? -1 : 1;
+    if (x.finished && y.finished) return (x.totalTime || 0) - (y.totalTime || 0);
+    return (y.lap || 0) - (x.lap || 0) || (y.progress || 0) - (x.progress || 0);
+  });
+  io.to(room.id).emit("room:race-state", { players });
 }
 function finishStart(room) {
   if (!room.preparing || !room.countdownElapsed || room.readyPlayers.size < room.players.size || room.players.size === 0) return;
@@ -156,7 +165,8 @@ io.on("connection", (socket) => {
     };
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
-      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null, paused: false
+      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null, paused: false,
+      race: { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false }
     };
     room.players.set(socket.id, player);
     rooms.set(room.id, room);
@@ -179,7 +189,8 @@ io.on("connection", (socket) => {
     if (room.players.size >= room.maxPlayers) return ack({ ok: false, error: "Diese Lobby ist voll." });
     const player = {
       id: socket.id, roomId: room.id, name: cleanName(input.playerName),
-      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null
+      vehicle: cleanVehicle(input.vehicle), color: cleanColor(input.color), state: null,
+      race: { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false }
     };
     room.players.set(socket.id, player);
     socket.data.player = player;
@@ -231,6 +242,7 @@ io.on("connection", (socket) => {
     if (room.players.size < 1) return ack({ ok: false, error: "Die Lobby ist leer." });
     if (room.preparing || room.countdownActive || room.started) return ack({ ok: false, error: "Der Start wurde bereits ausgelöst." });
     room.preparing = true;
+    for (const p of room.players.values()) p.race = { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false };
     room.readyPlayers.clear();
     room.countdownElapsed = false;
     io.to(room.id).emit("room:preparing", { config: publicRoom(room) });
@@ -247,6 +259,24 @@ io.on("connection", (socket) => {
     if (!player || !room || typeof status.paused !== "boolean") return;
     player.paused = status.paused;
     publishRoomState(room);
+  });
+
+  socket.on("player:race-progress", (input = {}) => {
+    const player = socket.data.player;
+    const room = player && rooms.get(player.roomId);
+    if (!room || room.mode !== "race" || !room.started || !input || typeof input !== "object") return;
+    const lap = Number(input.lap), progress = Number(input.progress), lapTime = Number(input.lapTime), totalTime = Number(input.totalTime);
+    if (!Number.isInteger(lap) || lap < 0 || lap > 20 || ![progress, lapTime, totalTime].every(Number.isFinite)) return;
+    const old = player.race || { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false };
+    if (old.finished || lap < old.lap) return;
+    player.race = {
+      lap,
+      progress: Math.max(0, Math.min(0.9999, progress)),
+      lapTime: Math.max(0, Math.min(36000, lapTime)),
+      totalTime: Math.max(old.totalTime || 0, Math.min(36000, totalTime)),
+      finished: input.finished === true,
+    };
+    publishRaceState(room);
   });
 
   socket.on("player:state", (state) => {
