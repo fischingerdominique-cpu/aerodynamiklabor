@@ -461,6 +461,13 @@
   });
   $("r1mp-leave").addEventListener("click", () => {
     socket?.emit("room:leave"); currentRoom = null; inviteCode = ""; remotePlayers.clear();
+    isPreparing = false; pendingCountdownEndsAt = null;
+    window.R1Multiplayer.isMultiplayer = false;
+    if (countdownInterval) clearInterval(countdownInterval);
+    countdownInterval = null;
+    if (startOverlay) startOverlay.remove();
+    startOverlay = null;
+    $("r1mp-countdown-view").hidden = true;
     $("r1mp-setup").hidden = false; $("r1mp-inside").hidden = true;
     status("Lobby verlassen."); socket?.emit("rooms:request");
   });
