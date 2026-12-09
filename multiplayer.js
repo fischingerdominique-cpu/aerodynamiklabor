@@ -9,6 +9,7 @@
   let localColor = /^#[0-9a-f]{6}$/i.test(storedColor) ? storedColor : "#1f6f8b";
   let localVehicle = Object.hasOwn(vehicleNames, storedVehicle) ? storedVehicle : catalog.current;
   const remotePlayers = new Map();
+  let playerOrder = [];
   const PLAYER_COLORS = [
     [.12, .68, .95], [.95, .62, .12], [.68, .35, .92],
     [.15, .82, .48], [.95, .3, .48], [.78, .82, .88]
@@ -51,6 +52,7 @@
     player.updatedAt = performance.now();
   }
   function syncPlayers(players) {
+    playerOrder = (players || []).map(item => item.id).filter(Boolean);
     const active = new Set();
     for (const item of players || []) {
       if (!item.id || item.id === socket?.id) continue;
@@ -92,7 +94,7 @@
     lastSentAt = now;
     socket.volatile.emit("player:state", state);
   }
-  window.R1Multiplayer = { sendState, getRemoteCars, isMultiplayer: false, beginCountdown: null, releaseCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) { if (pendingCountdownEndsAt) window.R1Multiplayer.beginCountdown?.(pendingCountdownEndsAt); socket.emit("room:ready"); } }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255), setPaused: paused => { if (socket?.connected && currentRoom) socket.emit("player:status", { paused: !!paused }); } };
+  window.R1Multiplayer = { sendState, getRemoteCars, getPitSlot: () => { const i = playerOrder.indexOf(socket?.id); return i < 0 ? 0 : Math.min(19, i); }, isMultiplayer: false, beginCountdown: null, releaseCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) { if (pendingCountdownEndsAt) window.R1Multiplayer.beginCountdown?.(pendingCountdownEndsAt); socket.emit("room:ready"); } }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255), setPaused: paused => { if (socket?.connected && currentRoom) socket.emit("player:status", { paused: !!paused }); } };
 
   const style = document.createElement("style");
   style.textContent =
