@@ -268,7 +268,7 @@ io.on("connection", (socket) => {
     const lap = Number(input.lap), progress = Number(input.progress), lapTime = Number(input.lapTime), totalTime = Number(input.totalTime);
     if (!Number.isInteger(lap) || lap < 0 || lap > 20 || ![progress, lapTime, totalTime].every(Number.isFinite)) return;
     const old = player.race || { lap: 0, progress: 0, lapTime: 0, totalTime: 0, finished: false };
-    if (old.finished || lap < old.lap || (lap === old.lap && progress + 0.02 < old.progress)) return;
+    if (old.finished || lap < old.lap) return;
     player.race = {
       lap,
       progress: Math.max(0, Math.min(0.9999, progress)),
