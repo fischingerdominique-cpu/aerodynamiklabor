@@ -3635,8 +3635,11 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
   function fremdModell(id) {
     const key = Object.hasOwn(AUTOS, id) ? id : AUTO.id;
     if (fremdModelle.has(key)) return fremdModelle.get(key);
-    const fz = baueFahrzeug(key), zst = Object.fromEntries(fz.teile.map(t => [t.id, t.std]));
-    const nz = fz.teile.filter(t => t.pos.length).map(t => { const n = netz(t); n.o = puffer(new Float32Array(n.anz).fill(1)); return n; });
+    const fz = baueFahrzeug(key);
+    /* Aufgeklappte Motor-/Frontabdeckungen und zugehörige Motorteile gehören nur in die Tuning-Ansicht. */
+    const verborgen = t => t.motor || t.motorHaube || t.vorne || t.vorneHaube;
+    const zst = Object.fromEntries(fz.teile.map(t => [t.id, { ...t.std, sichtbar: t.std.sichtbar !== false && !verborgen(t) }]));
+    const nz = fz.teile.filter(t => t.pos.length && !verborgen(t)).map(t => { const n = netz(t); n.o = puffer(new Float32Array(n.anz).fill(1)); return n; });
     const d = { vehicle: fz, zustand: zst, netze: nz }; fremdModelle.set(key, d); return d;
   }
   { const ao = SCHATTEN.verdeckung(netze.map(n => ({ id: n.id, pos: n.t.pos, nor: n.t.nor, deckt: !/glas$/.test(zustand[n.id].material) })));
