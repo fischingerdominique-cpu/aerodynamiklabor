@@ -103,7 +103,9 @@
     "#r1mp-panel button.secondary{background:#2b3946;color:#e4eaf0}#r1mp-status{color:#aebdca;min-height:22px}\n" +
     "#r1mp-rooms{display:grid;gap:7px;margin-top:8px}.r1mp-room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;background:#202a34;border-radius:7px}\n" +
     "#r1mp-players{padding-left:20px}.r1mp-code{font-size:20px;letter-spacing:3px;color:#ffbd55}\n" +
-    "#r1mp-mode-description{color:#aebdca;font-size:13px}#r1mp-host-config{border:1px solid #394653;border-radius:8px;padding:10px;margin:12px 0}#r1mp-countdown-view{font-size:28px;font-weight:800;text-align:center;color:#ffbd55;padding:12px}";
+    "#r1mp-mode-description{color:#aebdca;font-size:13px}#r1mp-host-config{border:1px solid #394653;border-radius:8px;padding:10px;margin:12px 0}#r1mp-countdown-view{font-size:28px;font-weight:800;text-align:center;color:#ffbd55;padding:12px}" +
+    "#r1mp-start-overlay{position:fixed;z-index:20000;inset:0;display:flex;align-items:center;justify-content:center;background:#071019dd;color:#ffbd55;font:800 clamp(30px,7vw,72px)/1.2 system-ui;text-align:center;padding:24px;pointer-events:all}" +
+    "#r1mp-start-overlay[hidden]{display:none}";
   document.head.append(style);
   const panel = document.createElement("section");
   panel.id = "r1mp-panel"; panel.hidden = true;
