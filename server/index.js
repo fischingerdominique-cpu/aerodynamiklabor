@@ -36,7 +36,8 @@ const cleanName = (value) => String(value || "Fahrer").replace(/[<>\\u0000-\\u00
 const cleanConfig = (input = {}, fallbackMode = "free") => {
   const mode = input.mode === "race" ? "race" : input.mode === "free" ? "free" : fallbackMode;
   const fallbackMap = mode === "race" ? "waldring" : "offen";
-  const map = MAPS.has(input.map) ? input.map : fallbackMap;
+  const requestedMap = MAPS.has(input.map) ? input.map : fallbackMap;
+  const map = mode === "race" && ["offen", "autobahn"].includes(requestedMap) ? "waldring" : requestedMap;
   const laps = ["3", "5", "10", "20"].includes(String(input.laps)) ? String(input.laps) : "3";
   const countdownSeconds = COUNTDOWN_OPTIONS.has(Number(input.countdownSeconds)) ? Number(input.countdownSeconds) : 5;
   return { mode, map, laps, countdownSeconds };
@@ -99,7 +100,8 @@ function leaveRoom(socket) {
 io.on("connection", (socket) => {
   socket.emit("rooms:list", [...rooms.values()]
     .filter((room) => room.visibility === "public").map(publicRoom));
-  socket.on("rooms:request", () => publishRooms());
+  socket.on("rooms:request", () => socket.emit("rooms:list", [...rooms.values()]
+    .filter((room) => room.visibility === "public").map(publicRoom)));
 
   socket.on("room:create", (input = {}, ack = () => {}) => {
     if (socket.data.player) return ack({ ok: false, error: "Leave deine aktuelle Lobby zuerst." });
