@@ -4117,7 +4117,7 @@ const SPIEL = (() => {
   function starte() {
     stoppe(); const S = S_(); merke();
     wurzel.replaceChildren(el('div', { class: 'sladen', role: 'status' }, S.laedt));
-    setTimeout(() => { if (!wurzel) return; try { lauf = fahrt(); } catch (e) { console.error(e); wurzel.replaceChildren(el('div', { class: 'smenue' }, el('p', { class: 'warnung', role: 'alert' }, S.fehler + ' ' + e.message), el('button', { class: 'knopf', onclick: menue }, S.menue))); } }, 40);
+    setTimeout(() => { if (!wurzel) return; try { lauf = fahrt(); if (window.R1Multiplayer?.worldReady) window.R1Multiplayer.worldReady(); } catch (e) { console.error(e); wurzel.replaceChildren(el('div', { class: 'smenue' }, el('p', { class: 'warnung', role: 'alert' }, S.fehler + ' ' + e.message), el('button', { class: 'knopf', onclick: menue }, S.menue))); } }, 40);
   }
 
   function fahrt() {
@@ -4196,7 +4196,7 @@ const SPIEL = (() => {
     wurzel.replaceChildren(gl3d, glas, fx, el('div', { class: 'shud' }, dash, info, tafelLive, karte, leiste, meldung, bremsAnzeige, pads), tafel);
     const g2 = glas.getContext('2d'), kg = karte.getContext('2d');
     /* ----- Zustand ----- */
-    const LENKFILTER = window.__lenkfilter || 9; let fahrBefehl = { gas: 0, bremse: 0 }, schlag = 0, fahrZeit = 0, lenkGlatt = 0, kamera = 0, lichtStufe = 'auto', fern = false, blinker = 'aus', wischer = 'auto', autopilot = false, angehalten = false, tot = false, rahmen = 0, vorher = performance.now(), zeit = 0, blick = { w: 0, h: 0 }, kamPsi = f.psi, kamPos = null;
+    const LENKFILTER = window.__lenkfilter || 9; let fahrBefehl = { gas: 0, bremse: 0 }, schlag = 0, fahrZeit = 0, lenkGlatt = 0, kamera = 0, lichtStufe = 'auto', fern = false, blinker = 'aus', wischer = 'auto', autopilot = false, angehalten = !!window.R1Multiplayer?.isMultiplayer, tot = false, rahmen = 0, vorher = performance.now(), zeit = 0, blick = { w: 0, h: 0 }, kamPsi = f.psi, kamPos = null;
     let wischPhase = 0, wischStellung = 0, wischWinkel = null, tropfen = [], spuren = new Float32Array(900 * 42), spurN = 0, spurAlt = [null, null], teilchen = [], meldungUhr = 0, strecke = 0;
     const eingabe = new Set(), ein = { gas: 0, bremse: 0, lenk: 0, handbremse: false, hoch: false, runter: false };
     const sage = (text, dauer = 2.4) => { meldung.textContent = text; meldungUhr = dauer; };
@@ -4205,7 +4205,8 @@ const SPIEL = (() => {
     /* ----- Zeitfahren ----- */
     /* Runden mit Lenk- oder Bremshilfe zählen in einer eigenen Bestenliste */
     const bestKey = () => wahl.modus + '|' + AUTO.id + '|' + wahl.wetter + (direktBenutzt ? '|direkt' : '') + (bremsBenutzt ? '|bremshilfe' : '') + (aeroBenutzt ? '|aero' : '') + (autopilotBenutzt ? '|auto' : '');
-    let start = 0, rundeZeit = 0, runde = 0, tor = 0, aufnahme = [], letzteZeit = null, bestes = null, sVor = 0, rundeGueltig = false, autopilotBenutzt = false, direktBenutzt = wahl.lenkung === 'direkt', bremsBenutzt = wahl.bremshilfe === 'auto', aeroBenutzt = wahl.aero !== 'fest';
+    let start = window.R1Multiplayer?.isMultiplayer ? 1000000 : 0, multiplayerCountdownEndsAt = null, rundeZeit = 0, runde = 0, tor = 0, aufnahme = [], letzteZeit = null, bestes = null, sVor = 0, rundeGueltig = false, autopilotBenutzt = false, direktBenutzt = wahl.lenkung === 'direkt', bremsBenutzt = wahl.bremshilfe === 'auto', aeroBenutzt = wahl.aero !== 'fest';
+    if (window.R1Multiplayer) window.R1Multiplayer.beginCountdown = endsAt => { multiplayerCountdownEndsAt = Number(endsAt) || null; start = multiplayerCountdownEndsAt ? Math.max(0, (multiplayerCountdownEndsAt - Date.now()) / 1000) : 3.2; angehalten = false; };
     const tore = zeitfahren ? [welt.L / 3, welt.L * 2 / 3] : [];
     /* Richtzeit aus einem Punktmassenmodell mit den Fahrzeugdaten */
     function richtzeit() { return rundenmodell(welt.linie.p, welt.linie.ds, k.tuning, autodaten, wahl.wetter, wahl.lenkung === 'direkt'); }
@@ -4666,7 +4667,7 @@ const SPIEL = (() => {
       const w = WETTER.ARTEN[wahl.wetter]; if (wahl.zeitlauf && dt) { lauf2.stunde = (lauf2.stunde + dt / 60) % 24; }
       const H = HIMMEL.berechne(lauf2.stunde, wahl.wetter, welt.thema);
       if (dt) {
-        lies(); if (start > 0) { const alt = Math.ceil(start); start -= dt; if (start <= 0) { sage(S.los, 1.2); if (ton) ton.piep(1040, .35); } else { sage(String(Math.min(3, Math.ceil(start))), .5); if (Math.ceil(start) < alt && ton) ton.piep(520); } }
+        lies(); if (start > 0 && start < 1000) { const alt = Math.ceil(start); start = multiplayerCountdownEndsAt ? Math.max(0, (multiplayerCountdownEndsAt - Date.now()) / 1000) : start - dt; if (start <= 0) { multiplayerCountdownEndsAt = null; sage(S.los, 1.2); if (ton) ton.piep(1040, .35); } else { sage(String(Math.min(10, Math.ceil(start))), .5); if (Math.ceil(start) < alt && ton) ton.piep(520); } }
         const um = { haft: w.haft, dichte: WETTER.dichte(15, 1013, w.feuchte), abs: wahl.abs, asr: wahl.asr, esp: wahl.esp, automatik: wahl.automatik || autopilot, direkt: wahl.lenkung === 'direkt', aqua: w.regen >= 1 ? WETTER.aquaplaning(220) / 3.6 : 0 };
         um.haft *= nassFaktor(k.tuning, wahl.wetter);
         hilfeStand(um);
@@ -4836,6 +4837,7 @@ function starte(){
   /* Übergabe an das Fahrspiel: gewähltes Fahrzeug mit Lackierung, Bauteilen und Technik */
   window.spielKontext=()=>({zustand:JSON.parse(JSON.stringify(eigen?r1Zustand:zustand)),tuning:tuning.werte(),kit:sim.kit(),winkel:sim.winkel()});
   window.wechsleFahrzeug=wechsle;
+  window.r1SetMultiplayerVehicle = id => { if (!Object.hasOwn(AUTOS, id)) return false; if (id !== AUTO.id) { AUTO.id = id; FAHRZEUG = baueFahrzeug(id); stelleUm(); } return true; };
   $('#spielknopf').textContent=T.spiel.knopf;$('#spielknopf').onclick=()=>SPIEL.oeffne();
   /* Motorraum: Abdeckung auf, Bauteile nach Tuning (nur in der Tuning-Ansicht, nur für Fahrzeuge mit Motorraum) */
   let haubeAuf=false,vorneAuf=false;
