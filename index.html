@@ -420,6 +420,8 @@ const AUTOS = {
     f => { f.radius = .43; f.innenDy += .10; f.flDy += .12; f.boden = f.boden.map(([x, y]) => [x, y + .14]); f.breite = f.breite.map(([x, y]) => [x, y + .035]); });
   ableiten('d7', 'l3', 'D7', 'D7 Dünenbuggy', '#ce8c3d', { A: 1.92, cw: .410, ca: .01 }, { bauart: 'v6', hubraum: 2997, drehmoment: 1.02, grundmasse: 1060, schwerpunkt: .48, heck: .60, radradius: .45, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'allterrain' } },
     f => { f.radius = .45; f.offen = true; f.boden = f.boden.map(([x, y]) => [x, y + .16]); f.schulter = f.schulter.map(([x, y]) => [x, y + .035]); });
+  ableiten('o9', 'e5', 'O9', 'O9 Titan Hochlader', '#d84b27', { A: 2.95, cw: .425, ca: -.06 }, { bauart: 'v8', hubraum: 5200, drehmoment: 1.24, grundmasse: 2680, schwerpunkt: .78, heck: .50, radradius: .57, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'allterrain', feder: 128, stabi: 108 } },
+    f => { f.radius = .57; f.innenDy += .28; f.flDy += .30; for (const k of ['breite', 'schulter', 'mitte', 'boden', 'dach']) f[k] = f[k].map(([x, y]) => [x, y + .28]); f.breite = f.breite.map(([x, y]) => [x, y + .035]); });
 })();
 /* Gewähltes Fahrzeug; Speicherschlüssel des R1 bleiben unverändert */
 const AUTO = { id: 'r1', key: k => 'aerolabor.' + AUTO.id + '.' + k };
