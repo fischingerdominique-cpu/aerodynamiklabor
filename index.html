@@ -2573,8 +2573,8 @@ const SPIELWELT = (() => {
     /* Untergrund an einer Stelle: Höhe, Art und Haftfaktor */
     /* Boxengasse (vereinfacht, alle Maße Annahmen): eigene Straße rechts der Start-Ziel-Geraden. Zwischen Strecke und Gasse steht eine
        Boxenmauer; Einfahrt und Ausfahrt sind je 60 m lange Verbindungen. Schnellspur (Limiter 80 km/h), Arbeitsspur, dahinter die Garagen. */
-    if (W.geschlossen) { const L = W.L, hb = W.breite / 2, LAENGE = 380, TAP = 60, BREITE = 9.4;
-      W.boxen = { s0: L - 170, laenge: LAENGE, breite: BREITE, tap: TAP, hb, mauer: hb + 1.4, schnell: hb + 3.8, arbeit: hb + 7.4, garage: hb + 10.2, tiefe: 6, plaetze: 6, tempo: 80 / 3.6, slot: k => 100 + 18 * k,
+    if (W.geschlossen) { const L = W.L, hb = W.breite / 2, LAENGE = 500, TAP = 60, BREITE = 9.4;
+      W.boxen = { s0: L - 170, laenge: LAENGE, breite: BREITE, tap: TAP, hb, mauer: hb + 1.4, schnell: hb + 3.8, arbeit: hb + 7.4, garage: hb + 10.2, tiefe: 6, plaetze: 20, tempo: 80 / 3.6, slot: k => 100 + 18 * k,
         rel: s => ((s - (L - 170)) % L + L) % L,
         naehe: s => ((s - (L - 170) + 40) % L + L) % L < LAENGE + 80,
         breiteBei: rel => rel < 0 || rel > LAENGE ? 0 : BREITE * Math.min(1, rel / TAP, (LAENGE - rel) / TAP),
@@ -2927,7 +2927,7 @@ const FAHRPHYSIK = (() => {
   function lenkgrenze(v, mu) { return Math.min(.58, RADSTAND * mu * G / Math.max(v * v, 1) * 1.15 + .1); }
 
   /* Zusammenstöße mit Bäumen, Felsen und Leitplanken; gibt die Aufprallgeschwindigkeit zurück */
-  function kollision(f, welt) {
+  function kollision(f, welt, remoteCars = []) {
     let staerke = 0;
     for (const dl of [1.45, -1.45]) {
       let c = Math.cos(f.psi), s = Math.sin(f.psi); const px = f.x + c * dl, pz = f.z + s * dl; const stoesse = [];
@@ -2936,6 +2936,23 @@ const FAHRPHYSIK = (() => {
         if (B) { const rel = B.rel(r.s); if (rel >= 0 && rel <= B.laenge) { const mitte = rel > B.tap && rel < B.laenge - B.tap; limL = mitte ? B.garage - .95 : Math.max(lim, B.hb + B.breiteBei(rel) - .3);
             if (mitte) { const d = r.q - B.mauer, m = 1.15; if (Math.abs(d) < m) { const v = Math.sign(d) || 1; stoesse.push([-Math.sin(r.psi) * v, Math.cos(r.psi) * v, m - Math.abs(d)]); } } } }
         if (r.q > limL) stoesse.push([Math.sin(r.psi), -Math.cos(r.psi), r.q - limL]); else if (r.q < -lim) stoesse.push([-Math.sin(r.psi), Math.cos(r.psi), -lim - r.q]); }
+      /* Reifenstapel: dieselben Kurvenpositionen wie in der 3D-Geometrie als echte Kollisionsflächen. */
+      if (welt.geschlossen && welt.linie?.p?.length) {
+        const P = welt.linie.p, ds = welt.linie.ds, rr = welt.strasse(px, pz), base = Math.floor(rr.s / ds), N = P.length;
+        for (let off = -4; off <= 4; off++) {
+          const i = (base + off + N) % N, a = P[i], kurve = Math.abs(a.kruemmung) > .008;
+          if (!kurve || i % 3 !== 1) continue;
+          const v = a.kruemmung > 0 ? -1 : 1, o = v * (welt.breite / 2 + 3.4);
+          const cx = a.x - Math.sin(a.psi) * o, cz = a.z + Math.cos(a.psi) * o;
+          const dx = px - cx, dz = pz - cz, along = dx * Math.cos(a.psi) + dz * Math.sin(a.psi);
+          const across = -dx * Math.sin(a.psi) + dz * Math.cos(a.psi);
+          const penLong = ds * 3.15 / 2 + .72 - Math.abs(along), penSide = .51 + .72 - Math.abs(across);
+          if (penLong > 0 && penSide > 0) {
+            if (penSide < penLong) { const sg = Math.sign(across) || -v; stoesse.push([-Math.sin(a.psi) * sg, Math.cos(a.psi) * sg, penSide]); }
+            else { const sg = Math.sign(along) || 1; stoesse.push([Math.cos(a.psi) * sg, Math.sin(a.psi) * sg, penLong]); }
+          }
+        }
+      }
       for (const [nx, nz, tief] of stoesse) {
         f.x += nx * tief; f.z += nz * tief; c = Math.cos(f.psi); s = Math.sin(f.psi);
         let wx = c * f.vx - s * f.vy, wz = s * f.vx + c * f.vy; const rx = c * dl, rz = s * dl;
@@ -2946,11 +2963,31 @@ const FAHRPHYSIK = (() => {
           f.vx = c * wx + s * wz; f.vy = -s * wx + c * wz; staerke = Math.max(staerke, -vn); }
       }
     }
+    /* Multiplayer-Fahrzeuge als bewegliche OBB-Hindernisse. Jeder Client löst den Kontakt
+       für sein eigenes Auto; die Gegenstelle erhält die korrigierte Position über player:state. */
+    const ca = Math.cos(f.psi), sa = Math.sin(f.psi), axes = [[ca, sa], [-sa, ca]];
+    for (const car of remoteCars || []) {
+      if (!car || !Number.isFinite(car.x) || !Number.isFinite(car.z)) continue;
+      const dx = f.x - car.x, dz = f.z - car.z, cb = Math.cos(car.psi || 0), sb = Math.sin(car.psi || 0);
+      const other = [[cb, sb], [-sb, cb]], all = axes.concat(other);
+      let minOverlap = Infinity, nx = 0, nz = 0, separated = false;
+      for (const [ax, az] of all) {
+        const ra = 2.15 * Math.abs(ax * ca + az * sa) + .98 * Math.abs(ax * -sa + az * ca);
+        const rb = 2.15 * Math.abs(ax * cb + az * sb) + .98 * Math.abs(ax * -sb + az * cb);
+        const overlap = ra + rb - Math.abs(dx * ax + dz * az);
+        if (overlap <= 0) { separated = true; break; }
+        if (overlap < minOverlap) { minOverlap = overlap; const sign = dx * ax + dz * az >= 0 ? 1 : -1; nx = ax * sign; nz = az * sign; }
+      }
+      if (separated || !Number.isFinite(minOverlap)) continue;
+      f.x += nx * minOverlap; f.z += nz * minOverlap;
+      const wx = ca * f.vx - sa * f.vy, wz = sa * f.vx + ca * f.vy, vn = wx * nx + wz * nz;
+      if (vn < 0) { const impulse = -1.18 * vn; const vx = wx + impulse * nx, vz = wz + impulse * nz; f.vx = ca * vx + sa * vz; f.vy = -sa * vx + ca * vz; staerke = Math.max(staerke, -vn); }
+    }
     return staerke;
   }
-  function schritt(f, ein, um, welt, dt) {
+  function schritt(f, ein, um, welt, dt, remoteCars = []) {
     const n = Math.max(1, Math.ceil(dt / (1 / 180))), h = dt / n; let stoss = 0;
-    for (let i = 0; i < n; i++) { teilschritt(f, i ? { ...ein, hoch: false, runter: false } : ein, um, welt, h); stoss = Math.max(stoss, kollision(f, welt)); }
+    for (let i = 0; i < n; i++) { teilschritt(f, i ? { ...ein, hoch: false, runter: false } : ein, um, welt, h); stoss = Math.max(stoss, kollision(f, welt, remoteCars)); }
     return stoss;
   }
   /* Autopilot: hält die Spur und wählt das Tempo nach den kommenden Kurven */
@@ -4347,9 +4384,10 @@ const SPIEL = (() => {
     }
     /* Boxengasse: Einfahrt rechts neben der Start-Ziel-Geraden, Limiter 80 km/h, Anhalten im gelben Boxenplatz, dann T oder Knopf */
     const boxLage = () => { const r = welt.strasse(f.x, f.z); return { ...BX.lage(r.s, r.q), s: r.s, q: r.q }; };
-    const boxMarkierung = (() => { if (!BX || !verschleiss) return null; const a = [], m = BX.slot(0), s0 = BX.s0 + m - 6; for (let s = s0; s < s0 + 12; s += 1.5) { const p = welt.punkt(s, BX.arbeit - 1.1), q = welt.punkt(s, BX.arbeit + 1.1), p2 = welt.punkt(s + 1.5, BX.arbeit - 1.1), q2 = welt.punkt(s + 1.5, BX.arbeit + 1.1);
+    const eigenerBoxSlot = () => Math.min(19, Math.max(0, window.R1Multiplayer?.getPitSlot?.() || 0));
+    const boxMarkierung = (() => { if (!BX || !verschleiss) return null; const a = [], m = BX.slot(eigenerBoxSlot()), s0 = BX.s0 + m - 6; for (let s = s0; s < s0 + 12; s += 1.5) { const p = welt.punkt(s, BX.arbeit - 1.1), q = welt.punkt(s, BX.arbeit + 1.1), p2 = welt.punkt(s + 1.5, BX.arbeit - 1.1), q2 = welt.punkt(s + 1.5, BX.arbeit + 1.1);
         for (const e of [p, q, q2, p, q2, p2]) a.push(e.x, e.y + .075, e.z, .98, .78, .08, .28); } return new Float32Array(a); })();
-    const inBox = () => { if (!BX || !verschleiss) return false; const l = boxLage(); return Math.abs(l.rel - BX.slot(0)) < 6 && l.q > BX.hb + 5.8 && l.q < BX.hb + 9 && Math.hypot(f.vx, f.vy) < 2.5; };
+    const inBox = () => { if (!BX || !verschleiss) return false; const l = boxLage(); return Math.abs(l.rel - BX.slot(eigenerBoxSlot())) < 6 && l.q > BX.hb + 5.8 && l.q < BX.hb + 9 && Math.hypot(f.vx, f.vy) < 2.5; };
     let boxWunsch = false, boxDbg = null, boxStopps = 0, boxPlan = false, boxGemacht = false, imLimiter = false;
     /* Boxencrew (Darstellung): eigener Boxenplatz und Plätze der Gegner im Service */
     const crewPose = k => { const s = BX.s0 + BX.slot(k), p = welt.punkt(s, BX.arbeit), r = welt.strasse(p.x, p.z); return { x: p.x, y: welt.hoehe(p.x, p.z), z: p.z, psi: r.psi }; };
@@ -4357,7 +4395,7 @@ const SPIEL = (() => {
     const TYRE_S = 2.4, tankRate = () => elektro ? 30 : 8.75;
     const stoppPlan = () => BOXCREW.plan(zu.reifen < .995 ? TYRE_S : 0, Math.max(0, (TANK - zu.tank) / tankRate()), zu.dellen);
     function crewFiguren(H, dt) {
-      if (!BX || !verschleiss) return null; const liste = [], hell = 1 - .55 * Math.max(H.nacht, H.abend * .6), eigen = crewMitte[0] || (crewMitte[0] = crewPose(0)), nah = Math.abs(boxLage().rel - BX.slot(0)) < 90;
+      if (!BX || !verschleiss) return null; const liste = [], hell = 1 - .55 * Math.max(H.nacht, H.abend * .6), eigen = crewMitte[eigenerBoxSlot()] || (crewMitte[eigenerBoxSlot()] = crewPose(eigenerBoxSlot())), nah = Math.abs(boxLage().rel - BX.slot(eigenerBoxSlot())) < 90;
       if (zu.box) { crewNach = { T: { x: f.x, y: eigen.y, z: f.z, psi: f.psi }, plan: zu.box.plan, o: zu.box.plan.D, alter: 0 }; liste.push({ T: crewNach.T, S: eigen, t: zu.box.t, plan: zu.box.plan, anzug: [.9, .35, .1], helm: [.95, .95, .95], lift: BOXCREW.hub(zu.box.t, zu.box.plan) }); }
       else if (crewNach && crewNach.alter < 1.6) { crewNach.alter += dt || 0; liste.push({ T: crewNach.T, S: eigen, t: crewNach.plan.D + crewNach.alter, plan: crewNach.plan, weg: crewNach.alter / 1.1, anzug: [.9, .35, .1], helm: [.95, .95, .95], lift: 0 }); }
       else if (nah) liste.push({ T: eigen, S: eigen, t: -1, plan: stoppPlan(), anzug: [.9, .35, .1], helm: [.95, .95, .95], lift: 0 });
@@ -4389,7 +4427,7 @@ const SPIEL = (() => {
     const sm01 = t => { t = klemme(t, 0, 1); return t * t * (3 - 2 * t); }, mixq = (a, b, t) => a + (b - a) * t;
     const idealQ = sx => { const bh = ideal.bahn; if (!bh) return 0; return bh[Math.floor((((sx % welt.L) + welt.L) % welt.L) / welt.linie.ds) % bh.length].q; };
     const pitQ = (rel, fertig) => {
-      const qe = BX.hb - 2.8, sch = BX.schnell, ar = BX.arbeit, sl = BX.slot(0), LG = BX.laenge, T = BX.tap; let q;
+      const qe = BX.hb - 2.8, sch = BX.schnell, ar = BX.arbeit, sl = BX.slot(eigenerBoxSlot()), LG = BX.laenge, T = BX.tap; let q;
       if (!fertig) q = rel < 0 ? qe : rel < T ? mixq(qe, sch, sm01(rel / T)) : rel < sl - 30 ? sch : mixq(sch, ar, sm01((rel - (sl - 30)) / 26));
       else if (rel < sl + 22) q = mixq(ar, sch, sm01((rel - sl) / 22));
       else if (rel < LG - T + 6) q = sch;
@@ -4401,9 +4439,9 @@ const SPIEL = (() => {
     function boxAutopilot(um, dt = 1 / 60) {
       const l = boxLage(), rs = relSigned(l.s), v = Math.max(0, f.vx), w = BX.tempo - 1.5;
       if (!boxPlan) { const letzte = rennen && runde >= rennen - 1; if (BX && start <= 0 && (boxWunsch || bedarf() && !(letzte && zu.reifen > .08 && zu.tank > TANK * .05)) && rs > -300 && rs < -130) { boxPlan = true; boxGemacht = false; boxQ = null; } else return null; }
-      const ende = boxGemacht ? rs > BX.laenge + 8 : (rs > BX.laenge - 10 || rs > BX.laenge * .6 && !zu.box && rs > BX.slot(0) + 20);
+      const ende = boxGemacht ? rs > BX.laenge + 8 : (rs > BX.laenge - 10 || rs > BX.laenge * .6 && !zu.box && rs > BX.slot(eigenerBoxSlot()) + 20);
       if (ende) { boxPlan = false; boxQ = null; if (boxGemacht) { boxWunsch = false; ueberQ = l.q; ueberRate = .9; } return null; }
-      const dB = BX.slot(0) - rs, eigen = boxGemacht || rs > -40;
+      const dB = BX.slot(eigenerBoxSlot()) - rs, eigen = boxGemacht || rs > -40;
       /* Anfahrt: weiter auf der Ideallinie-Regelung, aber seitlich sanft zum rechten Streckenrand (bis zuletzt auf der Strecke) */
       if (!eigen) { if (boxQ === null) boxQ = l.q; boxQ += klemme(pitQ(-1, false) - boxQ, -2.4 * dt, 2.4 * dt); } else boxQ = null;
       const look = 8 + v * .45, qz = l.q + klemme(pitQ(rs + look, boxGemacht) - l.q, -.12 * look, .12 * look), z = welt.punkt(l.s + look, qz), dx = z.x - f.x, dz = z.z - f.z, ab = Math.max(1, Math.hypot(dx, dz));
@@ -4417,9 +4455,9 @@ const SPIEL = (() => {
     }
     /* Sichtbare Boxenlinie (gestrichelt, hellblau): Einfahrt bis Boxenplatz, nach dem Stopp Ausfahrt bis zur Ideallinie */
     function boxLinie() {
-      if (!BX || !verschleiss || start > 0) return null; const l = boxLage(), rs = relSigned(l.s), fertig = boxGemacht || !!zu.box, aktiv = boxPlan || !!zu.box || boxGemacht, hinweis = !aktiv && (bedarf() || boxWunsch) && rs > -260 && rs < BX.slot(0);
+      if (!BX || !verschleiss || start > 0) return null; const l = boxLage(), rs = relSigned(l.s), fertig = boxGemacht || !!zu.box, aktiv = boxPlan || !!zu.box || boxGemacht, hinweis = !aktiv && (bedarf() || boxWunsch) && rs > -260 && rs < BX.slot(eigenerBoxSlot());
       if (!aktiv && !hinweis || rs > BX.laenge + 170) return null;
-      const r0 = Math.max(rs - 3, fertig ? BX.slot(0) - 2 : -170), r1 = Math.min(fertig ? BX.laenge + 170 : BX.slot(0) + 5, rs + 170), a = []; if (r1 - r0 < 3) return null;
+      const r0 = Math.max(rs - 3, fertig ? BX.slot(eigenerBoxSlot()) - 2 : -170), r1 = Math.min(fertig ? BX.laenge + 170 : BX.slot(eigenerBoxSlot()) + 5, rs + 170), a = []; if (r1 - r0 < 3) return null;
       let k = 0; for (let r = r0; r < r1; r += 1.5, k++) { if (k % 3 === 2) continue; const q0 = pitQ(r, fertig), q1 = pitQ(r + 1.5, fertig), sx = BX.s0 + r, p = welt.punkt(sx, q0), n = welt.punkt(sx + 1.5, q1), dx = n.x - p.x, dz = n.z - p.z, ln = Math.hypot(dx, dz) || 1, ox = -dz / ln * .42, oz = dx / ln * .42, al = .9 * Math.min(1, (r - r0) / 8) * Math.min(1, (r1 - r) / 20), ec = [[p.x - ox, p.y, p.z - oz], [p.x + ox, p.y, p.z + oz], [n.x + ox, n.y, n.z + oz], [n.x - ox, n.y, n.z - oz]];
         for (const e of [0, 1, 2, 0, 2, 3]) a.push(ec[e][0], ec[e][1] + .075, ec[e][2], .1, .78, 1, al); }
       return a.length ? { daten: new Float32Array(a), aktiv } : null;
@@ -4684,7 +4722,7 @@ const SPIEL = (() => {
         if (autopilot) befehl = umfangBefehl(befehl, ein, dt); else lenkGlatt = befehl.lenk || 0;
         if (!autopilot && wahl.bremshilfe === 'auto' && hilfe && f.gang > 0) befehl = IDEALLINIE.helfen(befehl, hilfe.lage, f.vx);
         if (zu.schaden > .05 && zu.dellen.length) befehl = { ...befehl, lenk: klemme(befehl.lenk + zu.schaden * .05 * Math.sign(zu.dellen[0][2] || 1), -1, 1) };
-        fahrBefehl = befehl; const stoss = P.schritt(f, start > 0 ? { gas: 0, bremse: 0, lenk: ein.lenk, handbremse: true } : { ...befehl, hoch: ein.hoch, runter: ein.runter }, um, welt, dt); ein.hoch = ein.runter = false;
+        fahrBefehl = befehl; const stoss = P.schritt(f, start > 0 ? { gas: 0, bremse: 0, lenk: ein.lenk, handbremse: true } : { ...befehl, hoch: ein.hoch, runter: ein.runter }, um, welt, dt, window.R1Multiplayer?.getRemoteCars?.() || []); ein.hoch = ein.runter = false;
         boxSchritt(dt);
         boxLimiter(dt);
         if (start > 0) { f.vx = f.vy = f.r = 0; f.drehzahl = 900 + ein.gas * f.k.nmax * .55; }
