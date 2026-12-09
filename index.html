@@ -405,7 +405,21 @@ const AUTOS = {
 /* Gewähltes Fahrzeug; Speicherschlüssel des R1 bleiben unverändert */
 const AUTO = { id: 'r1', key: k => 'aerolabor.' + AUTO.id + '.' + k };
 try { const g = localStorage.getItem('aerolabor.fahrzeug'); if (Object.hasOwn(AUTOS, g)) AUTO.id = g; } catch (e) {}
-window.R1VehicleCatalog = { get current() { return AUTO.id; }, options: Object.fromEntries(Object.entries(AUTOS).map(([id, a]) => [id, a.name])) };
+window.R1VehicleCatalog = {
+  get current() { return AUTO.id; },
+  options: Object.fromEntries(Object.entries(AUTOS).map(([id, a]) => [id, a.name])),
+  details: Object.fromEntries(Object.entries(AUTOS).map(([id, a]) => {
+    const d = a.antrieb || {}, serie = d.serie || {};
+    return [id, {
+      engine: d.elektro ? "Elektro" : (String(d.bauart || "Motor").toUpperCase() + (d.hubraum ? " · " + (d.hubraum / 1000).toFixed(1).replace(".", ",") + " l" : "")),
+      mass: Math.round(d.grundmasse || 0),
+      drag: Number(a.aero?.cw),
+      area: Number(a.aero?.A),
+      tires: serie.reifen || "Serie",
+      drivetrain: serie.antrieb || ""
+    }];
+  }))
+};
 if (typeof module !== 'undefined') module.exports = { AUTOS, AUTO };
 /* Fahrzeugmodell "R1": eigener Entwurf, parametrisch erzeugt.
    Koordinaten in Metern: x nach vorne, y nach oben, z nach rechts. Jedes Bauteil ist ein eigenes Netz. */
