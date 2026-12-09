@@ -398,9 +398,13 @@ io.on("connection", (socket) => {
     socket.data.lastPositionAt = now;
     const fields = ["x", "y", "z", "yaw", "speed"];
     if (!fields.every((key) => Number.isFinite(state[key]) && Math.abs(state[key]) <= 1_000_000)) return;
+    if (state.rpm != null && (!Number.isFinite(state.rpm) || state.rpm < 0 || state.rpm > 20_000)) return;
+    if (state.throttle != null && (!Number.isFinite(state.throttle) || state.throttle < 0 || state.throttle > 1)) return;
     player.state = {
       x: state.x, y: state.y, z: state.z, yaw: state.yaw,
-      speed: Math.max(0, Math.min(1500, state.speed))
+      speed: Math.max(0, Math.min(1500, state.speed)),
+      rpm: state.rpm == null ? 900 : state.rpm,
+      throttle: state.throttle == null ? 0 : state.throttle
     };
     socket.to(player.roomId).volatile.emit("player:state", {
       playerId: socket.id, state: player.state, sentAt: now

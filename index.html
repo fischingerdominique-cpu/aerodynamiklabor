@@ -114,6 +114,7 @@ figure{margin:0;min-width:0}figure svg{width:100%;height:auto}figure text{font-s
 </main>
 </div>
 <script type="module" src="./collision-physics.js"></script>
+<script type="module" src="./remote-engine-audio.js"></script>
 <script>
 /* Sprachpaket Deutsch (Standard). Weitere Sprachen: SPRACHEN.en = {...} mit denselben Schlüsseln. */
 const SPRACHEN = { de: {
@@ -3896,18 +3897,20 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
    Druckstoß. Er läuft durch ein Abgasrohr (Rückkopplung mit Vorzeichenwechsel am offenen Ende → Viertelwellen-Resonanz mit ungeraden Vielfachen),
    dazu kommen zwei Gehäuseresonanzen und Verbrennungsrauschen. Dadurch klingt der Motor rau und lebendig, nicht wie ein Synthesizer.
    Alle Werte sind Annahmen, es ist keine Aufnahme eines echten Fahrzeugs. */
+const MOTORPROFIL = { r1: { zyl: 6, unregel: .2, rau: .8, bass: .95, brutal: .85 }, g9: { zyl: 12, unregel: .07, rau: .6, bass: .7, brutal: .55 }, s4: { zyl: 6, unregel: .12, rau: .35, bass: .55, brutal: .4 }, e5: { zyl: 4, bass: .45, brutal: .55 }, m8: { zyl: 8, unregel: .22, rau: .85, bass: 1.35, brutal: 1.05 }, l3: { zyl: 4, unregel: .06, rau: .5, bass: .3, brutal: .2 }, h2: { zyl: 4, unregel: .1, rau: .4, bass: .5, brutal: .4 }, x1: { zyl: 4, bass: .35, brutal: .5 }, fr1: { zyl: 6, unregel: .03, rau: .3, bass: .5, brutal: .3 }, k8: { zyl: 8, unregel: .15, rau: .55, bass: .8, brutal: .65 }, g5: { zyl: 2, bass: .45, brutal: .4 } };
 function motorSynth(sr, P) {
   const bass = Math.min(1.6, Math.max(0, P.bass == null ? .6 : P.bass)), brutal = Math.min(1.4, Math.max(0, P.brutal == null ? .5 : P.brutal)), n = Math.max(1, P.zyl | 0), un = Math.min(1, Math.max(0, P.unregel)), rau = Math.min(1, Math.max(0, P.rau));
   let seed = 7919 + n * 131; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const cylA = Array.from({ length: n }, () => 1 + (rnd() - .5) * 2 * (.12 + un * .9) * (1 + .5 * brutal));
   /* Rohrlänge: mehr Zylinder → längere, tiefer abgestimmte Anlage (Annahme) */
   const rohrL = (0.9 + n * .06) * (1 + .45 * bass), D = Math.max(8, Math.min(1500, Math.round(sr * 2 * rohrL / 343))), buf = new Float32Array(2048), fb = .74, damp = .3 + (1 - rau) * .12;
-  let ph = 0, letzter = 0, pEnv = 0, pLP = 0, xv = 0, yv = 0, w = 0, lp = 0, schr = 0, rpmS = 900, lastS = 0, rausch = 0, rLP = 0, g1l = 0, g1b = 0, g2l = 0, g2b = 0;
+  let ph = 0, letzter = 0, pEnv = 0, pLP = 0, xv = 0, yv = 0, w = 0, lp = 0, schr = 0, rpmS = 900, lastS = 0, rausch = 0, rLP = 0, g1l = 0, g1b = 0, g2l = 0, g2b = 0, electricPhase = 0;
   const svf = (f, q) => { const c = 2 * Math.sin(Math.PI * Math.min(.45, f / sr)); return { c, q: 1 / q }; };
   const s1 = svf(190, 2.2), s2 = svf(470, 3.2), s3 = svf(78, 1.6); let g3l = 0, g3b = 0, lope = 0;
   function fill(out, len, par) {
     for (let i = 0; i < len; i++) {
       rpmS += (par.rpm - rpmS) * .0009; lastS += (par.last - lastS) * .002;
+      if (P.art === 'elektro') { const freq = 45 + Math.max(0, rpmS - 700) * .11; electricPhase += 6.28318530718 * freq / sr; out[i] = Math.sin(electricPhase) * (.08 + .2 * lastS) + Math.sin(electricPhase * 2.03) * (.025 + .055 * lastS); continue; }
       const f = Math.max(5, rpmS / 120), rate = f / sr; lope += (rnd() - .5 - lope) * 3e-4;
       ph += rate; if (ph >= 1) { ph -= 1; letzter = -1; }
       const m = Math.floor(ph * n);
@@ -3964,6 +3967,47 @@ function SpielTon(profil = {}) {
   const lader = k.createGain(); lader.gain.value = 0; lader.connect(bus); turbo.disconnect(); turbo.connect(lader);
   const getriebe = osz('sine', 400, gain(0)); const getriebeG = k.createGain(); getriebeG.gain.value = 0; getriebe.disconnect(); getriebe.connect(getriebeG); getriebeG.connect(bus);
   motorOut.connect(bus);
+  const fremdMotoren = new Map(); let fremdProzessor = null;
+  function fremdMotorenStarten() {
+    if (fremdProzessor) return;
+    fremdProzessor = k.createScriptProcessor(1024, 0, 2);
+    fremdProzessor.onaudioprocess = event => {
+      const links = event.outputBuffer.getChannelData(0), rechts = event.outputBuffer.getChannelData(1), len = event.outputBuffer.length, weg = [];
+      links.fill(0); rechts.fill(0);
+      for (const [id, voice] of fremdMotoren) {
+        voice.synth.fill(voice.buffer, len, voice.params);
+        for (let i = 0; i < len; i++) {
+          voice.gain += (voice.zielGain - voice.gain) * .00035;
+          voice.pan += (voice.zielPan - voice.pan) * .00035;
+          const sample = voice.buffer[i] * voice.gain, linksFaktor = Math.sqrt((1 - voice.pan) * .5), rechtsFaktor = Math.sqrt((1 + voice.pan) * .5);
+          links[i] += sample * linksFaktor; rechts[i] += sample * rechtsFaktor;
+        }
+        if (voice.zielGain === 0 && voice.gain < .001) weg.push(id);
+      }
+      for (let i = 0; i < len; i++) { links[i] = Math.tanh(links[i]) * .55; rechts[i] = Math.tanh(rechts[i]) * .55; }
+      for (const id of weg) fremdMotoren.delete(id);
+      if (!fremdMotoren.size && fremdProzessor) { fremdProzessor.disconnect(); fremdProzessor.onaudioprocess = null; fremdProzessor = null; }
+    };
+    fremdProzessor.connect(bus);
+  }
+  function andereAutos(cars, listener, enabled) {
+    const mix = enabled ? (globalThis.R1RemoteEngineAudio?.mixRemoteEngines(cars, listener) || []) : [];
+    if (mix.length) fremdMotorenStarten();
+    const aktiv = new Set();
+    for (const car of mix) {
+      const id = String(car.id); aktiv.add(id);
+      let voice = fremdMotoren.get(id);
+      if (!voice) {
+        const info = globalThis.R1VehicleCatalog?.details?.[car.vehicle], profil = MOTORPROFIL[car.vehicle] || { zyl: 6, unregel: .15, rau: .5, bass: .6, brutal: .45 };
+        voice = { synth: motorSynth(k.sampleRate, { ...profil, art: car.electric || info?.engine === 'Elektro' ? 'elektro' : 'sauger' }), buffer: new Float32Array(2048), params: { rpm: 900, last: 0 }, gain: 0, zielGain: 0, pan: 0, zielPan: 0 };
+        fremdMotoren.set(id, voice);
+      }
+      voice.params.rpm = Math.max(700, Math.min(15000, car.rpm || 900));
+      voice.params.last = Math.max(0, Math.min(1, car.throttle || 0));
+      voice.zielGain = car.gain; voice.zielPan = car.pan;
+    }
+    for (const [id, voice] of fremdMotoren) if (!aktiv.has(id)) { voice.zielGain = 0; voice.params.rpm = 900; voice.params.last = 0; }
+  }
   const wind = rauschen('lowpass', 500, .4, bus), windPfiff = rauschen('bandpass', 2100, 7, bus), reifen = rauschen('bandpass', 1050, 5, bus), reifenTon = k.createOscillator(), reifenTonG = gain(0), roll = rauschen('lowpass', 170, .7, bus), kies = rauschen('bandpass', 700, .6, bus), regen = rauschen('highpass', 2600, .5, bus), wasser = rauschen('highpass', 3200, .4, bus), servo = rauschen('bandpass', 1000, 2.5, bus);
   reifenTon.type = 'triangle'; reifenTon.frequency.value = 700; reifenTon.connect(reifenTonG); reifenTon.start();
   const rumpel = osz('sawtooth', 30, k.createGain()); const rumpelG = k.createGain(); rumpelG.gain.value = 0; rumpel.disconnect(); const rumpelF = filter('lowpass', 150, .8, rumpelG); rumpel.connect(rumpelF); rumpelG.connect(bus);
@@ -3979,6 +4023,7 @@ function SpielTon(profil = {}) {
     set beiPop(f) { ref.beiPop = f; },
     weiter() { if (k.state === 'suspended') k.resume(); },
     laut(an) { setze(haupt.gain, an ? .85 : 0); },
+    andereAutos,
     /* z: { drehzahl, nmax, gas, bremse, tempo, schlupf, gras, randstein, nass, regen, innen, schalt, servo, gang } */
     stand(eingang) {
       const z = { schlupf: 0, nass: 0, regen: 0, servo: 0, aero: 0, gang: 1, tempo: 0, gas: 0, ...eingang };
@@ -4197,8 +4242,7 @@ const SPIEL = (() => {
     if (!G) throw new Error(T.fehlerWebgl);
     const aeroBasis = { cw: autodaten.cw, ca: autodaten.ca };
     let f = P.neu(autodaten, welt.start, welt);
-    const MOTORKLANG = { r1: { zyl: 6, unregel: .2, rau: .8, bass: .95, brutal: .85 }, g9: { zyl: 12, unregel: .07, rau: .6, bass: .7, brutal: .55 }, s4: { zyl: 6, unregel: .12, rau: .35, bass: .55, brutal: .4 }, e5: { zyl: 4, bass: .45, brutal: .55 }, m8: { zyl: 8, unregel: .22, rau: .85, bass: 1.35, brutal: 1.05 }, l3: { zyl: 4, unregel: .06, rau: .5, bass: .3, brutal: .2 }, h2: { zyl: 4, unregel: .1, rau: .4, bass: .5, brutal: .4 }, x1: { zyl: 4, bass: .35, brutal: .5 }, fr1: { zyl: 6, unregel: .03, rau: .3, bass: .5, brutal: .3 } };
-    const bau = ANTRIEB.BAUART[k.tuning.bauart], klang0 = MOTORKLANG[AUTOS[AUTO.id].basis || AUTO.id] || { zyl: 6 }, klang = bau ? { ...klang0, zyl: bau.zyl, unregel: bau.unregel, rau: Math.min(1, bau.rau + (k.tuning.abgas === 'gerade' ? .15 : k.tuning.abgas === 'xpipe' ? -.12 : 0)) } : { ...klang0 };
+    const bau = ANTRIEB.BAUART[k.tuning.bauart], klang0 = MOTORPROFIL[AUTOS[AUTO.id].basis || AUTO.id] || { zyl: 6 }, klang = bau ? { ...klang0, zyl: bau.zyl, unregel: bau.unregel, rau: Math.min(1, bau.rau + (k.tuning.abgas === 'gerade' ? .15 : k.tuning.abgas === 'xpipe' ? -.12 : 0)) } : { ...klang0 };
     klang.bass = (klang.bass == null ? .6 : klang.bass) + (k.tuning.abgas === 'gerade' ? .25 : k.tuning.abgas === 'xpipe' ? .1 : 0); klang.brutal = (klang.brutal == null ? .5 : klang.brutal) + (k.tuning.abgas === 'gerade' ? .25 : k.tuning.abgas === 'xpipe' ? .1 : 0);
     const ton = SpielTon({ ...klang, art: k.tuning.motor === 'elektro' || f.k.u.elektro ? 'elektro' : (k.tuning.motor || 'sauger') }); if (ton) { ton.laut(wahl.ton); ton.weiter(); }
     /* ----- Anzeigen ----- */
@@ -4807,6 +4851,8 @@ const SPIEL = (() => {
       const dt = angehalten ? 0 : Math.min(.06, echt); zeit += dt;
       const w = WETTER.ARTEN[wahl.wetter]; if (wahl.zeitlauf && dt) { lauf2.stunde = (lauf2.stunde + dt / 60) % 24; }
       const H = HIMMEL.berechne(lauf2.stunde, wahl.wetter, welt.thema);
+      const remoteCars = window.R1Multiplayer?.getRemoteCars?.() || [], multiplayerAudio = !!window.R1Multiplayer?.isMultiplayer;
+      if (ton) ton.andereAutos(remoteCars, { x: f.x, z: f.z, yaw: f.psi }, multiplayerAudio && wahl.ton && !angehalten);
       if (dt) {
         lies(); if (start > 0 && start < 1000) { const alt = Math.ceil(start); start = multiplayerCountdownEndsAt ? Math.max(0, (multiplayerCountdownEndsAt - Date.now()) / 1000) : start - dt; if (start <= 0) { multiplayerCountdownEndsAt = null; sage(S.los, 1.2); if (ton) ton.piep(1040, .35); } else { sage(String(Math.min(10, Math.ceil(start))), .5); if (Math.ceil(start) < alt && ton) ton.piep(520); } }
         const um = { haft: w.haft, dichte: WETTER.dichte(15, 1013, w.feuchte), abs: wahl.abs, asr: wahl.asr, esp: wahl.esp, automatik: wahl.automatik || autopilot, direkt: wahl.lenkung === 'direkt', aqua: w.regen >= 1 ? WETTER.aquaplaning(220) / 3.6 : 0 };
@@ -4818,7 +4864,7 @@ const SPIEL = (() => {
         if (autopilot) befehl = umfangBefehl(befehl, ein, dt); else lenkGlatt = befehl.lenk || 0;
         if (!autopilot && wahl.bremshilfe === 'auto' && hilfe && f.gang > 0) befehl = IDEALLINIE.helfen(befehl, hilfe.lage, f.vx);
         if (zu.schaden > .05 && zu.dellen.length) befehl = { ...befehl, lenk: klemme(befehl.lenk + zu.schaden * .05 * Math.sign(zu.dellen[0][2] || 1), -1, 1) };
-        fahrBefehl = befehl; const stoss = P.schritt(f, start > 0 ? { gas: 0, bremse: 0, lenk: ein.lenk, handbremse: true } : { ...befehl, hoch: ein.hoch, runter: ein.runter }, um, welt, dt, window.R1Multiplayer?.getRemoteCars?.() || []); ein.hoch = ein.runter = false;
+        fahrBefehl = befehl; const stoss = P.schritt(f, start > 0 ? { gas: 0, bremse: 0, lenk: ein.lenk, handbremse: true } : { ...befehl, hoch: ein.hoch, runter: ein.runter }, um, welt, dt, remoteCars); ein.hoch = ein.runter = false;
         boxSchritt(dt);
         boxLimiter(dt);
         if (start > 0) { f.vx = f.vy = f.r = 0; f.drehzahl = 900 + ein.gas * f.k.nmax * .55; }
@@ -4828,13 +4874,13 @@ const SPIEL = (() => {
         if ((!welt.geschlossen || welt.WASSER > -50) && f.y < welt.WASSER + .1) { sage(S.wasser); zurSpur(); }
         if (zeitfahren) { if (um.direkt) direktBenutzt = true; if (wahl.bremshilfe === 'auto') bremsBenutzt = true; if (wahl.aero !== 'fest' && aeroAn) aeroBenutzt = true; zeitnahme(dt); }
         bremsZeigen(); aeroSchritt(dt, befehl.gas, befehl.bremse);
-        strecke = f.weg; if (window.R1Multiplayer?.sendState) window.R1Multiplayer.sendState({ x: f.x, y: f.y, z: f.z, yaw: f.psi, speed: Math.hypot(f.vx, f.vy) }); effekte(dt, w.nass); wischen(dt, w.regen);
+        strecke = f.weg; if (window.R1Multiplayer?.sendState) window.R1Multiplayer.sendState({ x: f.x, y: f.y, z: f.z, yaw: f.psi, speed: Math.hypot(f.vx, f.vy), rpm: f.drehzahl, throttle: befehl.gas || 0 }); effekte(dt, w.nass); wischen(dt, w.regen);
       }
       const L = M.lage(f.x, f.y, f.z, f.psi, f.nick, f.wank), aufbau = M.aufbau(L, f.karNick, -f.karWank), licht = lichtZustand(H), geist = zeitfahren && !rennen && start <= 0 ? geistBei(rundeZeit) : null;
       const K = kameraBild(Math.max(dt, .001), L, aufbau); if (boe > .03 && kamera !== 3) { const bk = boe * (kamera === 2 ? .006 : .012); K.auge = K.auge.map(c => c + (Math.random() - .5) * bk); K.ziel = K.ziel.map(c => c + (Math.random() - .5) * bk * .5); } if (schlag > .02) { const sk = schlag * .2; K.auge = K.auge.map(c => c + (Math.random() - .5) * sk); K.ziel = K.ziel.map(c => c + (Math.random() - .5) * sk * .6); }
       const cockpit = kamera === 2, v = Math.hypot(f.vx, f.vy);
       wurzel.classList.toggle('imcockpit', cockpit);
-      tempoFx(dt || 0, v, cockpit); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3] }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, kombi: cockpit ? kombiDaten : null, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...(window.R1Multiplayer?.getRemoteCars?.() || [])], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
+      tempoFx(dt || 0, v, cockpit); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3] }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, kombi: cockpit ? kombiDaten : null, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...remoteCars], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
       scheibeZeichnen(res, cockpit, H); dashAnker(res, cockpit);
       if (ton && dt) ton.stand({ drehzahl: f.drehzahl, nmax: f.k.nmax, gas: autopilot ? Math.max(.25, f.ax > .5 ? .8 : 0) : ein.gas, tempo: v, schlupf: Math.max(f.schlupfH, f.schlupfV * .7), gras: f.boden === 'gras', randstein: f.boden === 'randstein', nass: w.nass, regen: w.regen, innen: cockpit, schalt: f.schalt > 0, servo, gang: Math.abs(f.gang), aero: aeroAn ? aeroT : 0, boe });
       { const ph = blinker !== 'aus' && Math.floor(zeit / .38) % 2 === 0; if (ph !== blinkAlt) { if (blinkAlt !== null && ton && dt) ton.tick(ph); blinkAlt = ph; } }
