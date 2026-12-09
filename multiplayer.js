@@ -1,13 +1,13 @@
 (() => {
   "use strict";
   const SERVER = "https://aerodynamiklabor.onrender.com";
-  let socket = null, currentRoom = null, inviteCode = "", lastSentAt = 0, countdownInterval = null;
+  let socket = null, currentRoom = null, inviteCode = "", lastSentAt = 0, countdownInterval = null, isPreparing = false;
   const catalog = window.R1VehicleCatalog || { current: "r1", options: { r1: "R1 Rennstrecke" } };
   const vehicleNames = catalog.options || {};
   const storedVehicle = localStorage.getItem("aerolabor.fahrzeug");
   const storedColor = localStorage.getItem("r1mp.color") || "#1f6f8b";
   let localColor = /^#[0-9a-f]{6}$/i.test(storedColor) ? storedColor : "#1f6f8b";
-  const localVehicle = Object.hasOwn(vehicleNames, storedVehicle) ? storedVehicle : catalog.current;
+  let localVehicle = Object.hasOwn(vehicleNames, storedVehicle) ? storedVehicle : catalog.current;
   const remotePlayers = new Map();
   const PLAYER_COLORS = [
     [.12, .68, .95], [.95, .62, .12], [.68, .35, .92],
@@ -90,7 +90,7 @@
     lastSentAt = now;
     socket.volatile.emit("player:state", state);
   }
-  window.R1Multiplayer = { sendState, getRemoteCars, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255) };
+  window.R1Multiplayer = { sendState, getRemoteCars, isMultiplayer: false, beginCountdown: null, worldReady: () => { if (isPreparing && socket?.connected) socket.emit("room:ready"); }, getLocalColor: () => [1,3,5].map(i => parseInt(localColor.slice(i,i+2),16)/255) };
 
   const style = document.createElement("style");
   style.textContent =
@@ -128,6 +128,7 @@
     "<div id=\"r1mp-inside\" hidden>",
     "<p>Du bist in einer Lobby. Spieler: <strong id=\"r1mp-count\">1/20</strong></p>",
     "<p id=\"r1mp-mode-description\"></p>",
+    "<div id=\"r1mp-own-car\"><h3>Dein Auto</h3><label for=\"r1mp-room-vehicle\">Fahrzeugmodell</label><select id=\"r1mp-room-vehicle\"></select><label for=\"r1mp-room-color\">Fahrzeugfarbe</label><input id=\"r1mp-room-color\" type=\"color\" value=\"#1f6f8b\"></div>",
     "<div id=\"r1mp-host-config\"><label for=\"r1mp-room-mode\">Spielmodus (nur Host)</label><select id=\"r1mp-room-mode\"><option value=\"free\">Freie Fahrt</option><option value=\"race\">Rennen</option></select><label for=\"r1mp-room-map\">Map (nur Host)</label><select id=\"r1mp-room-map\"><option value=\"offen\">Offene Welt</option><option value=\"autobahn\">Autobahn</option><option value=\"waldring\">Waldring</option><option value=\"bergkurs\">Bergkurs</option><option value=\"seenschleife\">Seenschleife</option><option value=\"hochland\">Hochland</option><option value=\"grossring\">Großer Ring</option><option value=\"flugfeld\">Flugfeld</option><option value=\"speedring\">Speedring</option><option value=\"kuestenpass\">Küstenpass</option><option value=\"wuestenpiste\">Wüstenpiste</option><option value=\"schneepass\">Schneepass</option><option value=\"stadtkurs\">Stadtkurs</option></select><label for=\"r1mp-room-laps\">Runden</label><select id=\"r1mp-room-laps\"><option value=\"3\">3 Runden</option><option value=\"5\">5 Runden</option><option value=\"10\">10 Runden</option><option value=\"20\">20 Runden</option></select><label for=\"r1mp-room-countdown\">Countdown</label><select id=\"r1mp-room-countdown\"><option value=\"5\">5 Sekunden</option><option value=\"10\">10 Sekunden</option></select></div><p id=\"r1mp-config-readonly\" hidden></p><p id=\"r1mp-countdown-view\" hidden></p>",
     "<p id=\"r1mp-invite\" hidden>Einladungscode: <span class=\"r1mp-code\" id=\"r1mp-invite-code\"></span></p>",
     "<ul id=\"r1mp-players\"></ul>",
@@ -149,14 +150,19 @@
     const isHost = data.room.hostId === socket?.id;
     const mapName = mapNames[data.room.map] || data.room.map;
     $("r1mp-mode-description").textContent = (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · Start-Countdown: " + data.room.countdownSeconds + " Sekunden";
-    $("r1mp-host-config").hidden = !isHost || !!data.room.started || !!data.room.countdownEndsAt;
-    $("r1mp-config-readonly").hidden = isHost || !!data.room.countdownEndsAt || !!data.room.started;
+    $("r1mp-host-config").hidden = !isHost || !!data.room.preparing || !!data.room.started || !!data.room.countdownEndsAt;
+    $("r1mp-config-readonly").hidden = isHost || !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
     $("r1mp-config-readonly").textContent = "Lobby-Einstellungen: " + (data.room.mode === "race" ? "Rennen" : "Freie Fahrt") + " · " + mapName + (data.room.mode === "race" ? " · " + data.room.laps + " Runden" : "") + " · " + data.room.countdownSeconds + " Sekunden Countdown. Nur der Host kann das ändern.";
     $("r1mp-room-mode").value = data.room.mode;
     $("r1mp-room-map").value = data.room.map;
     $("r1mp-room-laps").value = String(data.room.laps || 3);
     $("r1mp-room-countdown").value = String(data.room.countdownSeconds || 5);
-    $("r1mp-start").hidden = !isHost || !!data.room.started || !!data.room.countdownEndsAt;
+    $("r1mp-start").hidden = !isHost || !!data.room.preparing || !!data.room.started || !!data.room.countdownEndsAt;
+    $("r1mp-own-car").hidden = !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
+    $("r1mp-room-vehicle").value = localVehicle;
+    $("r1mp-room-color").value = localColor;
+    $("r1mp-room-vehicle").disabled = !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
+    $("r1mp-room-color").disabled = !!data.room.preparing || !!data.room.countdownEndsAt || !!data.room.started;
     $("r1mp-players").replaceChildren();
     (data.players || []).forEach(p => {
       const li = document.createElement("li");
@@ -203,10 +209,19 @@
     });
     socket.on("rooms:list", renderRooms);
     socket.on("room:state", showRoom);
+    socket.on("room:preparing", data => {
+      if (!currentRoom || !data?.config || typeof window.r1MultiplayerPrepareGame !== "function") return;
+      isPreparing = true;
+      window.R1Multiplayer.isMultiplayer = true;
+      currentRoom = data.config;
+      panel.hidden = true;
+      window.r1MultiplayerPrepareGame(data.config);
+    });
     socket.on("room:countdown", data => {
       if (!currentRoom) return;
       currentRoom = { ...currentRoom, ...(data.config || {}), countdownEndsAt: data.endsAt };
-      panel.hidden = false;
+      panel.hidden = true;
+      window.R1Multiplayer.beginCountdown?.(data.endsAt);
       $("r1mp-host-config").hidden = true;
       $("r1mp-config-readonly").hidden = true;
       $("r1mp-start").hidden = true;
@@ -222,6 +237,8 @@
     socket.on("room:start-cancelled", data => {
       if (countdownInterval) clearInterval(countdownInterval);
       countdownInterval = null;
+      isPreparing = false;
+      window.R1Multiplayer.isMultiplayer = false;
       $("r1mp-countdown-view").hidden = true;
       status(data?.reason || "Start abgebrochen.");
       if (currentRoom) socket.emit("rooms:request");
@@ -230,10 +247,9 @@
       if (countdownInterval) clearInterval(countdownInterval);
       countdownInterval = null;
       $("r1mp-countdown-view").hidden = true;
-      if (!data?.config || typeof window.r1MultiplayerPrepareGame !== "function") return status("Spielstart konnte nicht vorbereitet werden.");
+      isPreparing = false;
+      if (!data?.config) return status("Spielstart konnte nicht bestätigt werden.");
       currentRoom = data.config;
-      panel.hidden = true;
-      window.r1MultiplayerPrepareGame(data.config);
     });
     socket.on("player:left", data => {
       if (data?.playerId) remotePlayers.delete(data.playerId);
@@ -258,7 +274,7 @@
   }
   function join(args) {
     if (!socket?.connected) return status("Noch nicht mit dem Server verbunden.");
-    socket.emit("room:join", { ...args, playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: $("r1mp-vehicle").value, color: localColor }, res => {
+    socket.emit("room:join", { ...args, playerName: $("r1mp-name").value.trim() || "Fahrer", vehicle: localVehicle, color: localColor }, res => {
       if (!res?.ok) status(res?.error || "Beitritt fehlgeschlagen.");
       else {
         currentRoom = res.room; inviteCode = args.code || "";
@@ -269,12 +285,15 @@
 
   const header = document.querySelector("header");
   if (header) { const btn = document.createElement("button"); btn.id = "r1mp-open"; btn.type = "button"; btn.textContent = "Multiplayer"; header.append(btn); }
-  const vehicleSelect = $("r1mp-vehicle");
+  const vehicleSelect = $("r1mp-vehicle"), roomVehicleSelect = $("r1mp-room-vehicle");
   Object.entries(vehicleNames).forEach(([id, name]) => {
     const option = document.createElement("option"); option.value = id; option.textContent = name; vehicleSelect.append(option);
+    const roomOption = document.createElement("option"); roomOption.value = id; roomOption.textContent = name; roomVehicleSelect.append(roomOption);
   });
   vehicleSelect.value = localVehicle;
   $("r1mp-color").value = localColor;
+  roomVehicleSelect.value = localVehicle;
+  $("r1mp-room-color").value = localColor;
   vehicleSelect.addEventListener("change", () => {
     if (currentRoom) { status("Bitte Lobby zuerst verlassen, um das Auto zu wechseln."); vehicleSelect.value = catalog.current; return; }
     localStorage.setItem("aerolabor.fahrzeug", vehicleSelect.value);
@@ -283,8 +302,23 @@
   });
   $("r1mp-color").addEventListener("input", () => {
     localColor = $("r1mp-color").value;
+    $("r1mp-room-color").value = localColor;
     localStorage.setItem("r1mp.color", localColor);
   });
+  function updateOwnCar() {
+    if (!currentRoom || currentRoom.started || currentRoom.preparing || currentRoom.countdownEndsAt) return;
+    const chosen = roomVehicleSelect.value;
+    if (!Object.hasOwn(vehicleNames, chosen)) return;
+    if (typeof window.r1SetMultiplayerVehicle === "function" && !window.r1SetMultiplayerVehicle(chosen)) return status("Fahrzeug konnte nicht gewechselt werden.");
+    localVehicle = chosen;
+    localColor = $("r1mp-room-color").value;
+    localStorage.setItem("aerolabor.fahrzeug", localVehicle);
+    localStorage.setItem("r1mp.color", localColor);
+    socket.emit("player:update-vehicle", { vehicle: localVehicle, color: localColor }, res => { if (!res?.ok) status(res?.error || "Fahrzeug konnte nicht gespeichert werden."); });
+    status("Dein Auto wurde aktualisiert.");
+  }
+  roomVehicleSelect.addEventListener("change", updateOwnCar);
+  $("r1mp-room-color").addEventListener("input", updateOwnCar);
   $("r1mp-open").addEventListener("click", () => { panel.hidden = false; connect(); });
   $("r1mp-close").addEventListener("click", () => panel.hidden = true);
   $("r1mp-create").addEventListener("click", () => {
