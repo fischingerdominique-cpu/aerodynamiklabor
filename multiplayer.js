@@ -31,7 +31,8 @@
     }
     player.name = meta.name || player.name;
     player.vehicle = meta.vehicle || player.vehicle || "r1";
-    player.color = /^#[0-9a-f]{6}$/i.test(meta.color || "") ? meta.color : (player.color || "#1f6f8b");\n    player.paused = !!meta.paused;
+    player.color = /^#[0-9a-f]{6}$/i.test(meta.color || "") ? meta.color : (player.color || "#1f6f8b");
+    player.paused = !!meta.paused;
     remotePlayers.set(meta.id, player);
     if (meta.state) setRemoteState(meta.id, meta.state);
     return player;
@@ -62,7 +63,8 @@
     const now = performance.now(), cars = [];
     for (const [id, player] of remotePlayers) {
       if (!player.target || !player.current) continue;
-      // Keep the last known car position while its owner is paused or idle.\n      // Presence is removed only by the authoritative player:left/room:state list.
+      // Keep the last known car position while its owner is paused or idle.
+      // Presence is removed only by the authoritative player:left/room:state list.
       const elapsed = Math.max(0, now - (player.lastFrame || now));
       const alpha = 1 - Math.exp(-elapsed / 90);
       const a = player.current, b = player.target;
@@ -279,7 +281,8 @@
       if (currentRoom) socket.emit("rooms:request");
     });
     socket.on("player:joined", player => upsertPlayer(player));
-    socket.on("player:state", data => setRemoteState(data?.playerId, data?.state));\n    socket.on("player:status", data => { const player = remotePlayers.get(data?.playerId); if (player) player.paused = !!data.paused; });
+    socket.on("player:state", data => setRemoteState(data?.playerId, data?.state));
+    socket.on("player:status", data => { const player = remotePlayers.get(data?.playerId); if (player) player.paused = !!data.paused; });
   }
   function connect() {
     if (socket) {
