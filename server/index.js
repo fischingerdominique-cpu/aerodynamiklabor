@@ -65,7 +65,18 @@ app.get("/leaderboard", async (req, res) => {
     res.status(500).json({ ok: false, error: "Rangliste konnte nicht geladen werden." });
   }
 });
+/* Schutz vor Missbrauch: nur erlaubte Seiten, begrenzte Verbindungen je Adresse, begrenzte Ereignisrate */
+const MAX_CONNECTIONS_PER_IP = Number(process.env.MAX_CONNECTIONS_PER_IP || 8);
+const MAX_EVENTS_PER_SECOND = Number(process.env.MAX_EVENTS_PER_SECOND || 60);
+const connectionsByIp = new Map();
+const clientIp = (req) => String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
 const io = new Server(httpServer, {
+  allowRequest: (req, callback) => {
+    const origin = req.headers.origin;
+    if (!origin || !allowedOrigins.includes(origin)) return callback("Herkunft nicht erlaubt", false);
+    if ((connectionsByIp.get(clientIp(req)) || 0) >= MAX_CONNECTIONS_PER_IP) return callback("Zu viele Verbindungen", false);
+    callback(null, true);
+  },
   cors: { origin: allowedOrigins, methods: ["GET", "POST"] },
   pingInterval: 25000,
   pingTimeout: 20000,
@@ -235,6 +246,19 @@ function leaveRoom(socket) {
 }
 
 io.on("connection", (socket) => {
+  const ip = clientIp(socket.request);
+  connectionsByIp.set(ip, (connectionsByIp.get(ip) || 0) + 1);
+  socket.on("disconnect", () => {
+    const n = (connectionsByIp.get(ip) || 1) - 1;
+    if (n <= 0) connectionsByIp.delete(ip); else connectionsByIp.set(ip, n);
+  });
+  let windowStart = Date.now(), eventCount = 0;
+  socket.use((_packet, next) => {
+    const now = Date.now();
+    if (now - windowStart >= 1000) { windowStart = now; eventCount = 0; }
+    if (++eventCount > MAX_EVENTS_PER_SECOND) return next(new Error("Zu viele Anfragen"));
+    next();
+  });
   socket.emit("rooms:list", [...rooms.values()]
     .filter((room) => room.visibility === "public").map(publicRoom));
   socket.on("rooms:request", () => socket.emit("rooms:list", [...rooms.values()]
