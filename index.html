@@ -155,7 +155,7 @@ const SPRACHEN = { de: {
     splitter:'Frontsplitter', schweller:'Seitenschweller', diffusor:'Heckdiffusor', fluegel:'Heckflügel', endplatten:'Flügel-Endplatten', stuetzen:'Flügelstützen', unterboden:'Unterboden', einlass:'Lufteinlässe',
     frontscheibe:'Frontscheibe', heckscheibe:'Heckscheibe', seitenscheiben:'Seitenscheiben', lichtring:'Leuchtenringe', projektor:'Abblendlicht-Linsen', fernlicht:'Fernlicht-Linsen', klarglas:'Scheinwerfer-Abdeckglas', blinkerL:'Blinker links', blinkerR:'Blinker rechts', rueckglas:'Rückleuchtengehäuse', bremsleuchte:'Dritte Bremsleuchte', scheinwerferglas:'Scheinwerfergehäuse', scheinwerfer:'Scheinwerfer', rueckleuchten:'Rückleuchten',
     felgen:'Felgen', fugen:'Fugen, Griffe und Blenden', radlaeufe:'Radlaufkanten', reifen:'Reifen', scheiben:'Bremsscheiben', saettel:'Bremssättel', radhaus:'Radhausschalen', abgas:'Abgasanlage',
-    offroad_fahrwerk:'Langhub-Fahrwerk', offroad_unterfahrschutz:'Unterfahrschutz', offroad_buegel:'Überrollbügel und Schutzrohre', offroad_dachtraeger:'Dachträger', offroad_zusatzlicht:'Zusatzscheinwerfer',
+    offroad_fahrwerk:'Langhub-Fahrwerk', offroad_unterfahrschutz:'Unterfahrschutz', offroad_buegel:'Überrollbügel und Schutzrohre', offroad_dachtraeger:'Dachträger', offroad_zusatzlicht:'Zusatzscheinwerfer', offroad_ersatzrad_reifen:'Buggy-Ersatzrad', offroad_ersatzrad_felge:'Ersatzradfelge', offroad_ersatzrad_muttern:'Ersatzradmuttern',
     sitzF:'Fahrersitz', sitzB:'Beifahrersitz', gurte:'Sicherheitsgurte', armatur:'Armaturenbrett', instrumente:'Instrumententafel', lenkrad:'Lenkrad', wippen:'Schaltwippen', konsole:'Mittelkonsole', wahlhebel:'Wählhebel', verkleidung:'Türverkleidungen', boden:'Innenraumboden', pedale:'Pedale'
   },
   funktionen: {
@@ -421,12 +421,12 @@ const AUTOS = {
     f => { f.dach = f.dach.map(([x, y]) => [x, Math.min(y, 1.05)]); f.boden = f.boden.map(([x, y]) => [x, Math.max(.08, y - .04)]); });
   AUTOS.v9.kit = { fluegel: 'lippe', splitter: 'serie', diffusor: 'serie' };
   /* Eigenentwurf: Gelände-Rennwagen mit Allradantrieb und erhöhter Bodenfreiheit, stark auf Schnee, Sand und Schotter ausgelegt */
-  ableiten('o4', 's4', 'O4', 'O4 Gelände-Rennwagen', '#c9572b', { A: 2.05, cw: .360, ca: .04 }, { bauart: 'v6', hubraum: 2997, drehmoment: .85, grundmasse: 1480, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'strasse' } },
+  ableiten('o4', 's4', 'O4', 'O4 Gelände-Rennwagen', '#c9572b', { A: 2.05, cw: .360, ca: .04 }, { bauart: 'v6', hubraum: 2997, drehmoment: .85, grundmasse: 1480, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'allterrain' } },
     f => { f.offroad = true; f.boden = f.boden.map(([x, y]) => [x, y + .07]); });
   AUTOS.z9.kit = { fluegel: 'lippe', splitter: 'serie', diffusor: 'serie' };
   ableiten('k8', 's4', 'K8', 'K8 Kombi-Sportler', '#2f4b43', { A: 2.25, cw: .325, ca: .06 }, { bauart: 'v8', hubraum: 3996, drehmoment: .82, grundmasse: 1740, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'sport' } },
     f => { f.dach = f.dach.map(([x, y], i) => i === 0 ? [x - .35, y] : [x, y]); });
-  ableiten('g5', 'e5', 'G5', 'G5 Gelände-Sportler', '#b5651d', { A: 2.45, cw: .380, ca: -.02 }, { elektro: { M: 900, n: 5000 }, grundmasse: 2050, schwerpunkt: .52, serie: { antrieb: 'allrad', reifen: 'sport' } },
+  ableiten('g5', 'e5', 'G5', 'G5 Gelände-Sportler', '#b5651d', { A: 2.45, cw: .380, ca: -.02 }, { elektro: { M: 900, n: 5000 }, grundmasse: 2050, schwerpunkt: .52, serie: { antrieb: 'allrad', reifen: 'allterrain' } },
     f => { f.offroad = true; f.radius = .44; f.boden = f.boden.map(([x, y]) => [x, y + .12]); });
   ableiten('t9', 'r1', 'T9', 'T9 Clubsport-Coupé', '#d84b35', { A: 1.92, cw: .315, ca: .24 }, { bauart: 'v8', hubraum: 3996, drehmoment: .92, grundmasse: 1180, schwerpunkt: .43, heck: .58, serie: { motor: 'sauger', antrieb: 'heck', reifen: 'semislick', bremse: 'keramik' } },
     f => { f.dach = f.dach.map(([x, y]) => [x, Math.min(1.13, y)]); f.boden = f.boden.map(([x, y]) => [x, Math.max(.09, y - .025)]); });
@@ -742,7 +742,16 @@ function baueFahrzeug(id) {
       /* feinere Abtastung an den Rillen */
       const fein = []; for (let q = -lauf; q <= lauf + 1e-6; q += .0035) { let r = RADIUS + kr * (1 - (q / lauf) ** 2) - kr; for (const g of RL) { const d = Math.abs(q - g * b); if (d < rb) r -= tief * (d < rb * .55 ? 1 : (rb - d) / (rb * .45)); } fein.push([r, Z(q)]); }
       drehkoerper(rf, c, [[.255, Z(-b / 2)], [.30, Z(-b / 2 - .012)], [.335, Z(-b / 2 + .015)], [RADIUS - .008, Z(-lauf - .014)], ...fein, [RADIUS - .008, Z(lauf + .014)], [.335, Z(b / 2 - .015)], [.30, Z(b / 2 + .012)], [.255, Z(b / 2)]], 96);
-      if (art === 'allterrain') for (let k = 0; k < 32; k++) { const a = k / 32 * 6.2832; for (const q of [-.085, 0, .085]) quader(rf, [x + (RADIUS + .008) * Math.cos(a), RADIUS + (RADIUS + .008) * Math.sin(a), s * (zm + q)], [.072, .023, .034], a + Math.PI / 2); }
+      if (art === 'allterrain') {
+        /* Versetzte Schulterstollen greifen auch seitlich in losen Boden. */
+        for (let k = 0; k < 32; k++) {
+          const a = k / 32 * 6.2832, versatz = k % 2 ? .012 : -.012;
+          for (const q of [-.085, 0, .085]) quader(rf, [x + (RADIUS + .008) * Math.cos(a), RADIUS + (RADIUS + .008) * Math.sin(a), s * (zm + q + versatz)], [.072, .023, .034], a + Math.PI / 2);
+          if (k % 2 === 0) for (const seite of [-1, 1]) quader(rf,
+            [x + (RADIUS - .012) * Math.cos(a), RADIUS + (RADIUS - .012) * Math.sin(a), s * (zm + seite * (lauf + .012))],
+            [.044, .032, .027], a + Math.PI / 2);
+        }
+      }
       /* Quer-Lamellen in den Profilblöcken (dunkel, leicht schräg) */
       if (art === 'strasse' || art === 'sport' || art === 'winter') { const N = art === 'strasse' ? 64 : art === 'sport' ? 44 : 72, grenzen = [-lauf, ...RL.map(g => g * b), lauf]; for (let k = 0; k < N; k++) { const a = k / N * 6.2832; for (let m = 0; m < grenzen.length - 1; m++) { const z0 = grenzen[m] + (m ? rb + .002 : .004), z1 = grenzen[m + 1] - (m < grenzen.length - 2 ? rb + .002 : .004), sch = (m % 2 ? 1 : -1) * (art === 'winter' ? .045 : .025); if (z1 - z0 < .01) continue; stab(rh, [x + (RADIUS + .0003) * Math.cos(a), RADIUS + (RADIUS + .0003) * Math.sin(a), s * (zm + (z0 + z1) / 2 - (z1 - z0) / 2)], [x + (RADIUS + .0003) * Math.cos(a + sch), RADIUS + (RADIUS + .0003) * Math.sin(a + sch), s * (zm + (z0 + z1) / 2 + (z1 - z0) / 2)], .0021, 4); } } }
       /* Verschleißanzeiger-Marken und Lauffläche-Kante bei Slicks */
@@ -790,15 +799,64 @@ function baueFahrzeug(id) {
         rohr(dachtraeger, [[-1.68, dachY + .07, s * .72], [-1.25, dachY + .07, s * .78], [-.3, dachY + .07, s * .78], [.22, dachY + .07, s * .70]], .025, 8);
         for (const x of [-1.45, -.75, -.05, .18]) stab(dachtraeger, [x, dachY + .035, s * .72], [x, dachY + .10, s * .72], .022, 8);
       }
+      /* Ausgestellte Kunststoff-Radläufe schützen die breiten Geländereifen. */
+      const radlaufRadius = .395 * RADIUS / .345;
+      for (const x of ACHSEN) rohr(buegel, reihe(32, q => {
+        const a = Math.PI * (.08 + .84 * q), y = RADIUS + radlaufRadius * Math.sin(a);
+        return [x + radlaufRadius * Math.cos(a), y, s * (spur + .035)];
+      }), .022, 8);
       rohr(buegel, [[1.45, schulter(1.45) + .06, s * (breite(1.45) + .06)], [1.18, schulter(1.18) + .11, s * (breite(1.18) + .08)], [.92, dachY - .08, s * .79], [.86, dachY + .19, s * .79], [.68, dachY + .19, s * .79]], .035, 8);
     }
-    quader(schutz, [.02, Math.max(.12, bodenY(.02) - .025), 0], [2.15, .055, 1.34]);
+    const unterkante = Math.max(.12, bodenY(.02) - .025);
+    quader(schutz, [.02, unterkante, 0], [2.15, .055, 1.34]);
+    /* Abgekantete Ein- und Auslauframpen sowie Sicken machen den Schutz sichtbar belastbar. */
+    quader(schutz, [1.08, unterkante + .055, 0], [.34, .075, 1.20], -.20);
+    quader(schutz, [-1.06, unterkante + .055, 0], [.30, .075, 1.20], .18);
+    for (const z of [-.48, -.24, 0, .24, .48]) stab(schutz, [-.78, unterkante + .094, z], [.82, unterkante + .094, z], .014, 6);
+    for (const x of [-.82, .82]) for (const z of [-.55, .55]) ellipsoid(buegel, [x, unterkante + .045, z], [.025, .012, .025], 8);
+    if (!FORM.offen) for (const x of [-1.38, -.72, -.06, .16]) {
+      /* Querstreben verbinden beide Dachschienen; kurze Füße halten sie über dem Dach. */
+      stab(dachtraeger, [x, dachY + .12, -.77], [x, dachY + .12, .77], .024, 8);
+      for (const s of [-1, 1]) quader(dachtraeger, [x, dachY + .085, s * .72], [.10, .025, .12]);
+    }
+    if (['g5', 'i7', 'j7', 'o9'].includes(id)) for (const s of [-1, 1]) {
+      /* Hochgeführter Ansaugstutzen, an der A-Säule befestigt. */
+      rohr(buegel, [[1.55, bodenY(1.55) + .12, s * (spur + .04)], [1.48, dachY - .02, s * (spur + .04)], [1.13, dachY + .05, s * (spur + .04)]], .026, 8);
+      ellipsoid(buegel, [1.13, dachY + .055, s * (spur + .04)], [.055, .035, .035], 10);
+    }
     rohr(buegel, [[2.39, frontY + .18, -spur + .14], [2.39, frontY + .18, spur - .14]], .035, 10);
     rohr(buegel, [[-2.39, heckY + .13, -spur + .12], [-2.39, heckY + .13, spur - .12]], .032, 10);
     quader(buegel, [2.405, frontY + .20, 0], [.075, .14, .26]);
+    /* Zwei klar erkennbare Bergeösen an der Frontstoßstange. */
+    for (const s of [-1, 1]) {
+      quader(buegel, [2.435, frontY + .075, s * .48], [.07, .16, .075]);
+      rohr(buegel, reihe(20, q => { const a = q * 6.2832, c = [2.48, frontY + .075, s * .48]; return [c[0], c[1] + .047 * Math.cos(a), c[2] + .047 * Math.sin(a)]; }), .012, 6);
+    }
     for (const s of [-1, 1]) { ellipsoid(zusatzlicht, [2.34, frontY + .47, s * .43], [.045, .045, .045], 12); ellipsoid(zusatzlicht, [2.34, frontY + .47, s * .62], [.045, .045, .045], 12); }
     quader(zusatzlicht, [.30, dachY + .15, 0], [.08, .045, 1.18]);
     for (let i = -2; i <= 2; i++) ellipsoid(zusatzlicht, [.35, dachY + .15, i * .22], [.035, .035, .07], 12);
+    for (const s of [-1, 1]) for (const z of [.43, .62]) lampen.push({ p: [2.34, frontY + .47, s * z], n: [1, .02, 0], teile: ['offroad_zusatzlicht'], gewicht: [1] });
+    for (let i = -2; i <= 2; i++) lampen.push({ p: [.35, dachY + .15, i * .22], n: [1, .02, 0], teile: ['offroad_zusatzlicht'], gewicht: [.7] });
+    if (id === 'd7') {
+      /* Geschlossener Überrollkäfig mit Querverbänden für den offenen Buggy. */
+      const kaefigTop = Math.max(1.20, dachY + .22);
+      for (const x of [-1.34, .86]) {
+        rohr(buegel, [[x, .70, -.58], [x, kaefigTop - .12, -.58], [x, kaefigTop, 0], [x, kaefigTop - .12, .58], [x, .70, .58]], .043, 10);
+      }
+      for (const s of [-1, 1]) rohr(buegel, [[-1.34, kaefigTop - .12, s * .58], [-.55, kaefigTop - .02, s * .58], [.20, kaefigTop - .02, s * .58], [.86, kaefigTop - .12, s * .58]], .035, 8);
+      rohr(buegel, [[-1.34, kaefigTop - .12, -.58], [-1.34, kaefigTop - .12, .58]], .035, 8);
+      /* Buggy-Ersatzrad quer am Heck, mit sichtbarer Flanke und einfacher Nabe. */
+      const erY = Math.max(.72, heckY + .34), erZ = 0, erX = -2.29;
+      const ersatzReifen = teil('offroad_ersatzrad_reifen', 'raeder', 'gummi', '#101112'), ersatzFelge = teil('offroad_ersatzrad_felge', 'raeder', 'aluB', '#8b9096'), ersatzMuttern = teil('offroad_ersatzrad_muttern', 'raeder', 'uni', '#e0a100');
+      flaeche(ersatzReifen, (a, q) => { const r = .25 + .062 * Math.cos(q); return [erX + .055 * Math.sin(q), erY + r * Math.cos(a), erZ + r * Math.sin(a)]; }, 0, 6.2832, 0, 6.2832, 28, 12);
+      ellipsoid(ersatzFelge, [erX - .058, erY, erZ], [.018, .095, .095], 16);
+      for (let k = 0; k < 6; k++) { const a = k * 6.2832 / 6; ellipsoid(ersatzMuttern, [erX - .079, erY + .067 * Math.cos(a), erZ + .067 * Math.sin(a)], [.009, .009, .009], 8); }
+      /* Zusätzliche, versetzte Coil-over-Dämpfer wie bei leichten Rallye-Buggys. */
+      for (const s of [-1, 1]) rohr(fahrwerk, reihe(24, q => {
+        const a = q * 6.2832 * 5, x = -1.32 + .15 * q, y = RADIUS + .08 + .46 * q, z = s * (.72 + .045 * Math.sin(a));
+        return [x + .032 * Math.cos(a), y, z];
+      }), .009, 6);
+    }
   }
   const ab=teil('abgas','technik','titan','#8a7f74'); for(const z of [-.13,.13]){ drehkoerper2(ab,[-2.29,vy(-2.29,.36),z]); }
   function drehkoerper2(t,c){ stab(t,[c[0]+.35,c[1],c[2]],c,.065,24); const k=teile.find(q=>q.id==='einlass'); if(!A.antrieb.elektro)stab(k,[c[0],c[1],c[2]],[c[0]-.004,c[1],c[2]],.05,24); }
@@ -808,8 +866,8 @@ function baueFahrzeug(id) {
   /* ---------- Sitze: Bauformen. Lokale Lehnenkoordinaten u (nach oben), n (nach vorne), um 0,28 rad geneigt ---------- */
   const NEIG=.28, lehne=(u,n,z)=>[-.54-u*Math.sin(NEIG)+n*Math.cos(NEIG),.40+u*Math.cos(NEIG)+n*Math.sin(NEIG),z];
   function bauSitz({hoehe,wange,schulter,kopf,schale,breite:br}){
-    const g={sitzF:netzLeer(),sitzB:netzLeer(),sitzschalen:netzLeer(),naehte:netzLeer(),gurte:netzLeer()};
-    for(const [id,z] of [['sitzF',-.37],['sitzB',.37]]){ const t=g[id], L=(u,n,dz,d,l,b,m=t)=>quader(m,lehne(u,n,z+dz),[d,l,b],NEIG);
+    const g={sitzF:netzLeer(),sitzB:netzLeer(),sitzschalen:netzLeer(),naehte:netzLeer(),gurte:netzLeer()}, sitzplaetze=['fr1','d7'].includes(id)?[['sitzF',-.37]]:[['sitzF',-.37],['sitzB',.37]];
+    for(const [id,z] of sitzplaetze){ const t=g[id], L=(u,n,dz,d,l,b,m=t)=>quader(m,lehne(u,n,z+dz),[d,l,b],NEIG);
       quader(t,[-.30,.34,z],[.48,.09,br],.08); L(hoehe/2,-.08,0,.09,hoehe,br-.02);
       for(const s of [-1,1]){ quader(t,[-.30,.365+wange/2,z+s*(br/2+.025)],[.46,.05+wange,.065],.08); L(hoehe*.38,-.08+wange/2,s*(br/2+.015),.07+wange,hoehe*.72,.065);
         if(schulter) L(hoehe*.82,-.07,s*(br/2+.045),.09,hoehe*.26,.07); }
@@ -2962,6 +3020,14 @@ const GELAENDE = (() => {
 if (typeof module !== 'undefined') module.exports = GELAENDE;
 /* Fahrphysik des Spiels: ebenes Zweiachsmodell mit Reifenschlupf, Haftkreis, Achslastverlagerung und Luftkräften.
    Vereinfachtes Modell mit angenommenen Daten, kein Abbild eines echten Fahrzeugs. SI-Einheiten. */
+/* Reifenwirkung auf losem Untergrund: Modellannahmen relativ zu einem Straßenreifen. */
+function offroadReifenFaktor(reifen, thema) {
+  if (thema === 'wueste') return reifen === 'allterrain' ? 1.18 : reifen === 'winter' ? .90 : .82;
+  if (thema === 'dschungel') return reifen === 'allterrain' ? 1.14 : reifen === 'winter' ? .90 : .84;
+  if (thema === 'schnee') return reifen === 'winter' ? 1.12 : reifen === 'allterrain' ? 1.04 : .84;
+  if (thema === 'eis') return reifen === 'winter' ? 1.10 : reifen === 'allterrain' ? 1.02 : .82;
+  return 1;
+}
 const FAHRPHYSIK = (() => {
   const G = 9.81, klemme = (v, a, b) => Math.max(a, Math.min(b, v)), VORN = 1.35, HINTEN = 1.30, RADSTAND = VORN + HINTEN;
 
@@ -2983,7 +3049,9 @@ const FAHRPHYSIK = (() => {
     const v = Math.hypot(f.vx, f.vy), lage = (dl, dq) => welt.boden(f.x + c * dl - s * dq, f.z + s * dl + c * dq);
     const R = [lage(VORN, -.8), lage(VORN, .8), lage(-HINTEN, -.8), lage(-HINTEN, .8)];
     const nass = um.aqua && v > um.aqua ? .78 : 1;
-    const hv = (R[0].haft + R[1].haft) / 2, hh = (R[2].haft + R[3].haft) / 2;
+    /* Reifenwahl greift auf losem Untergrund direkt in die Fahrphysik ein (Modellannahmen). */
+    const loseFaktor = offroadReifenFaktor(t.reifen, welt.thema);
+    const hv = (R[0].haft + R[1].haft) / 2 * loseFaktor, hh = (R[2].haft + R[3].haft) / 2 * loseFaktor;
     f.boden = R.some(r => r.art === 'gras') ? 'gras' : R.some(r => r.art === 'randstein') ? 'randstein' : 'asphalt';
 
     /* Antrieb: Gang, Drehzahl, Zugkraft an der Radaufstandsfläche */
@@ -3071,12 +3139,12 @@ const FAHRPHYSIK = (() => {
 
     /* Höhe: am Boden dem Gelände folgen, über Kuppen kurz abheben */
     const yBoden = (R[0].y + R[1].y + R[2].y + R[3].y) / 4, nick = Math.atan(((R[0].y + R[1].y) - (R[2].y + R[3].y)) / 2 / RADSTAND), wank = Math.atan(((R[1].y + R[3].y) - (R[0].y + R[2].y)) / 2 / 1.6);
-    const frei = f.vh - G * dt, yFrei = f.y + frei * dt;
-    if (yFrei > yBoden + .015) { f.y = yFrei; f.vh = frei; f.luft = f.y > yBoden + .06; }
+    const frei = f.vh - G * dt, yFrei = f.y + frei * dt, federweg = f.auto.offroad ? .12 : .06;
+    if (yFrei > yBoden + (f.auto.offroad ? .04 : .015)) { f.y = yFrei; f.vh = frei; f.luft = f.y > yBoden + federweg; }
     else { const neuVh = klemme((yBoden - f.y) / dt, -8, 8); if (f.luft && f.vh < -2) f.stoss = Math.max(f.stoss, -f.vh * .25); f.vh += (neuVh - f.vh) * Math.min(1, dt * 30); f.y = yBoden; f.luft = false; }
     const folge = Math.min(1, dt * (f.luft ? 1 : 14)); f.nick += (nick - f.nick) * folge; f.wank += (wank - f.wank) * folge;
     /* Aufbau neigt sich nach kurvenaußen und taucht beim Bremsen ein; auf Gras und Randsteinen rüttelt es */
-    const ruettel = f.boden === 'asphalt' || f.luft ? 0 : (SPIELZUFALL(f.weg * 3.1) - .5) * Math.min(1, v / 15) * (f.boden === 'gras' ? .03 : .018);
+    const ruettel = f.boden === 'asphalt' || f.luft ? 0 : (SPIELZUFALL(f.weg * 3.1) - .5) * Math.min(1, v / 15) * (f.boden === 'gras' ? .03 : .018) * (f.auto.offroad ? .62 : 1);
     f.karNick += (klemme(f.ax * .0033, -.05, .05) + ruettel - f.karNick) * Math.min(1, dt * 9); f.karWank += (klemme(-f.ay / G * K.wankgradient * Math.PI / 180, -.09, .09) + ruettel * .7 - f.karWank) * Math.min(1, dt * 9);
   }
   const SPIELZUFALL = x => { const i = Math.floor(x), t = x - i, h = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }; return h(i) * (1 - t) + h(i + 1) * t; };
@@ -4209,8 +4277,8 @@ const SPIEL = (() => {
   const NASS_REIFEN = { strasse: 1, sport: .95, semislick: .82, slick: .65, winter: 1.08, allterrain: 1.04 }, SCHNEE_REIFEN = { strasse: 1, sport: .8, semislick: .55, slick: .4, winter: 1.6, allterrain: 1.25 }; /* ANNAHMEN, keine Messwerte */
   const nassFaktor = (t, wetter) => { if (wetter === 'trocken') return 1; const T = wetter === 'schnee' ? SCHNEE_REIFEN : NASS_REIFEN; return (T[t.reifen] || 1) / (T[ANTRIEB.SERIE.reifen] || 1); };
   /* Rundenzeit aus einem Punktmassenmodell (Haftkreis, Zugkraftkurve, Luftwiderstand, Abtrieb). Annahmen, keine Messung. */
-  function rundenmodell(linie, ds, t, aero, wetter, direkt) {
-    const n = linie.length, fw = ANTRIEB.fahrwerk(t), m = fw.masse, mu = fw.haftwert * WETTER.ARTEN[wetter].haft * (direkt ? 1.28 : 1) * nassFaktor(t, wetter), K = .5 * 1.225 * aero.A,
+  function rundenmodell(linie, ds, t, aero, wetter, direkt, thema) {
+    const n = linie.length, fw = ANTRIEB.fahrwerk(t), m = fw.masse, mu = fw.haftwert * WETTER.ARTEN[wetter].haft * offroadReifenFaktor(t.reifen, thema) * (direkt ? 1.28 : 1) * nassFaktor(t, wetter), K = .5 * 1.225 * aero.A,
       v = linie.map(p => { const kr = Math.abs(p.kruemmung) * .88, nenner = kr - mu * K * aero.ca / m; return nenner > 1e-6 ? Math.min(90, Math.sqrt(mu * 9.81 / nenner)) : 90; });
     for (let l = 0; l < 2; l++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = Math.min(ANTRIEB.zug(t, v[i]).F / m, mu * 9.81 * .75) - K * aero.cw * v[i] ** 2 / m - .15; v[j] = Math.min(v[j], Math.sqrt(Math.max(1, v[i] ** 2 + 2 * a * ds))); }
     for (let l = 0; l < 2; l++) for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] ** 2 + 2 * mu * 9.81 * .88 * ds)); }
@@ -4223,8 +4291,8 @@ const SPIEL = (() => {
     const aeroFuer = (kit, w) => AERO.berechne({ kmh: 100, temp: 15, druck: 1013, winkel: w, kit, aktiv });
     for (const fl of optionen('fluegel')) for (const w of (fl === 'lippe' ? [8] : [0, 4, 8, 12, 16])) for (const sp of optionen('splitter')) for (const di of optionen('diffusor')) {
       const kit = { fluegel: fl, splitter: sp, diffusor: di }, ae = aeroFuer(kit, w);
-      for (const reifen of ANTRIEB.WAHL.reifen) erg.push({ kit, winkel: w, reifen, zeit: rundenmodell(welt.linie.p, welt.linie.ds, { ...k.tuning, reifen }, ae, wahl.wetter, wahl.lenkung === 'direkt') }); }
-    const jetzt = rundenmodell(welt.linie.p, welt.linie.ds, k.tuning, aeroFuer(k.kit, k.winkel), wahl.wetter, wahl.lenkung === 'direkt');
+      for (const reifen of ANTRIEB.WAHL.reifen) erg.push({ kit, winkel: w, reifen, zeit: rundenmodell(welt.linie.p, welt.linie.ds, { ...k.tuning, reifen }, ae, wahl.wetter, wahl.lenkung === 'direkt', welt.thema) }); }
+    const jetzt = rundenmodell(welt.linie.p, welt.linie.ds, k.tuning, aeroFuer(k.kit, k.winkel), wahl.wetter, wahl.lenkung === 'direkt', welt.thema);
     erg.sort((a, b) => a.zeit - b.zeit); const beste = erg[0], name = (g, v) => (N_(g)[v] || v), text = e => `${S.setupFluegel}: ${name('fluegel', e.kit.fluegel)}${e.kit.fluegel === 'lippe' ? '' : ' ' + e.winkel + '°'} · ${S.setupSplitter}: ${name('splitter', e.kit.splitter)} · ${S.setupDiffusor}: ${name('diffusor', e.kit.diffusor)} · ${S.setupReifen}: ${T.tun.werte.reifen[e.reifen]}`;
     function N_(g) { return T.kit.namen[g]; }
     setupEmpfehlung = { id: AUTO.id, modus: wahl.modus, wetter: wahl.wetter, kit: beste.kit, winkel: beste.winkel, reifen: beste.reifen };
@@ -4312,7 +4380,7 @@ const SPIEL = (() => {
     const welt = SPIELWELT.erzeuge(wahl.modus), gelaende = GELAENDE.Gelaende(welt), zeitfahren = welt.geschlossen;
     if (setupNutzen && setupEmpfehlung && setupEmpfehlung.id === AUTO.id && setupEmpfehlung.modus === wahl.modus && setupEmpfehlung.wetter === wahl.wetter) { k.kit = { ...k.kit, ...setupEmpfehlung.kit }; k.winkel = setupEmpfehlung.winkel; k.tuning = { ...k.tuning, reifen: setupEmpfehlung.reifen }; }
     const aero = AERO.berechne({ kmh: 100, temp: 15, druck: 1013, winkel: k.winkel, kit: k.kit, aktiv: Object.fromEntries(['fluegel', 'splitter', 'diffusor'].map(id => [id, !!(k.zustand[id] && k.zustand[id].sichtbar)])) });
-    const autodaten = { tuning: k.tuning, cw: aero.cw, ca: aero.ca, A: aero.A, heck: AUTOS[AUTO.id].antrieb.heck, antrieb: ANTRIEB };
+    const autodaten = { tuning: k.tuning, cw: aero.cw, ca: aero.ca, A: aero.A, heck: AUTOS[AUTO.id].antrieb.heck, offroad: !!AUTOS[AUTO.id].form.offroad, antrieb: ANTRIEB };
     /* gewählte Bodykit-Teile aus dem Labor übernehmen */
     const teile = FAHRZEUG.teile.map(t => { for (const g in k.kit) { const v = FAHRZEUG.varianten[g] && FAHRZEUG.varianten[g][k.kit[g]]; if (v && v[t.id]) return { ...t, pos: v[t.id].pos, nor: v[t.id].nor }; } return t; });
     /* Aktive Aero: Heckflügel (oder Spoiler) wird während der Fahrt verstellt */
@@ -4402,7 +4470,7 @@ const SPIEL = (() => {
     }
     const tore = zeitfahren ? [welt.L / 3, welt.L * 2 / 3] : [];
     /* Richtzeit aus einem Punktmassenmodell mit den Fahrzeugdaten */
-    function richtzeit() { return rundenmodell(welt.linie.p, welt.linie.ds, k.tuning, autodaten, wahl.wetter, wahl.lenkung === 'direkt'); }
+    function richtzeit() { return rundenmodell(welt.linie.p, welt.linie.ds, k.tuning, autodaten, wahl.wetter, wahl.lenkung === 'direkt', welt.thema); }
     const richt = zeitfahren ? richtzeit() : 0, medaillen = zeitfahren ? [['gold', richt * 1.14], ['silber', richt * 1.25], ['bronze', richt * 1.42]] : [];
     /* ----- Gegner und Rennen ----- */
     const rennen = zeitfahren && wahl.rennen !== 'zeit' ? +wahl.rennen : 0, nGegner = zeitfahren ? +wahl.gegner : 0;
@@ -4771,7 +4839,7 @@ const SPIEL = (() => {
     }
     /* ----- Lichter ----- */
     function lichtZustand(H) { const dunkel = H.nacht > .15 || H.abend > .55 || H.wolken > .7, an = lichtStufe === 'an' || (lichtStufe === 'auto' && dunkel), b = k2 => (blinker === k2 || blinker === 'warn') && Math.floor(zeit / .38) % 2 === 0 ? 1.8 : 0, br = f.bremst && f.gang > 0;
-      return { werte: { scheinwerfer: an ? .9 : 1.5, projektor: an ? 1.3 : 0, fernlicht: an && fern ? 1.6 : 0, rueckleuchten: br ? 1.5 : an ? .65 : 0, bremsleuchte: br ? 1.6 : 0, blinkerL: b('links'), blinkerR: b('rechts') }, an }; }
+      return { werte: { scheinwerfer: an ? .9 : 1.5, projektor: an ? 1.3 : 0, fernlicht: an && fern ? 1.6 : 0, offroad_zusatzlicht: AUTOS[AUTO.id]?.form.offroad && an && fern ? 1.6 : 0, rueckleuchten: br ? 1.5 : an ? .65 : 0, bremsleuchte: br ? 1.6 : 0, blinkerL: b('links'), blinkerR: b('rechts') }, an }; }
     /* ----- Effekte ----- */
     const radpunkt = (L, dl, dq) => { const p = M.welt(L, [dl, 0, dq]); return [p[0], welt.boden(p[0], p[2]).y, p[2]]; };
     /* Auspuff: Endrohre hinten (Annahme: Lage des Serienfahrzeugs), Abgaswolke je nach Gas, Flamme bei Fehlzündungen */
@@ -5060,7 +5128,7 @@ function starte(){
   try{const s=JSON.parse(localStorage.getItem(LKEY));if(s&&Object.hasOwn(T.licht.stufen,s.stufe))licht.stufe=s.stufe;if(s)licht.nacht=s.nacht===true;}catch(e){}
   const blinkAn=()=>licht.blinker!=='aus'&&Math.floor(performance.now()/370)%2===0;
   function lichtwerte(){const s=licht.stufe,an=s!=='aus',nah=s==='abblend'||s==='fern',bremst=licht.bremse||(modus==='renn'&&fahrbild.laengs<-.3),b=k=>blinkAn()&&(licht.blinker===k||licht.blinker==='warn')?1.7:0;
-    return {nacht:licht.nacht,werte:{scheinwerfer:s==='tagfahr'?1.5:an?.8:0,projektor:nah?1.3:0,fernlicht:s==='fern'?1.6:0,rueckleuchten:bremst?1.5:nah?.65:an?.4:0,bremsleuchte:bremst?1.6:0,blinkerL:b('links'),blinkerR:b('rechts')}};}
+    return {nacht:licht.nacht,werte:{scheinwerfer:s==='tagfahr'?1.5:an?.8:0,projektor:nah?1.3:0,fernlicht:s==='fern'?1.6:0,offroad_zusatzlicht:AUTOS[AUTO.id]?.form.offroad&&s==='fern'?1.6:0,rueckleuchten:bremst?1.5:nah?.65:an?.4:0,bremsleuchte:bremst?1.6:0,blinkerL:b('links'),blinkerR:b('rechts')}};}
   function lichtfeld(){const L=T.licht,box=$('#licht');box.textContent='';const speichern=()=>{try{localStorage.setItem(LKEY,JSON.stringify(licht));}catch(e){}neu();};
     const wahl=(k,titel,liste)=>{const s=el('select',{id:'l-'+k,onchange:()=>{licht[k]=s.value;speichern();}},...Object.entries(liste).map(([v,n])=>el('option',{value:v},n)));s.value=licht[k];return el('label',{},titel,s);};
     const haken=(k,titel)=>{const c=el('input',{type:'checkbox',id:'l-'+k,onchange:()=>{licht[k]=c.checked;$('#mitte').classList.toggle('nacht',licht.nacht);speichern();}});c.checked=licht[k];return el('label',{class:'haken'},c,titel);};
