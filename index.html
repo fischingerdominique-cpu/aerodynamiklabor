@@ -135,6 +135,7 @@ nav button[aria-current]{color:#ffd18b;text-shadow:0 0 16px #ffae3c45}
 <script type="module" src="./minimap-orientation.js"></script>
 <script type="module" src="./adaptive-resolution.js"></script>
 <script src="./osm-city.js"></script>
+<script src="./osm-city-extra.js"></script>
 <script>
 /* Sprachpaket Deutsch (Standard). Weitere Sprachen: SPRACHEN.en = {...} mit denselben Schlüsseln. */
 const SPRACHEN = { de: {
@@ -265,12 +266,15 @@ SPRACHEN.de.renn.live.abstand = 'Abstand zum Vergleich';
 Object.assign(SPRACHEN.de, { spiel: {
   knopf:'▶ Fahren', titel:'Fahren', zurueck:'Zurück zum Labor', einleitung:'Fahre dein Fahrzeug selbst: frei über die offene Karte oder gegen die Zeit auf der Rennstrecke.', start:'Losfahren', laedt:'Welt wird aufgebaut …', fehler:'Das Spiel konnte nicht starten:', sicht:'Fahransicht',
   einstGruppen:{ welt:'Wetter und Tageszeit', rennen:'Rennen und Gegner', fahren:'Fahrverhalten und Fahrhilfen', autopilot:'Autopilot', darstellung:'Grafik und Ton' },
-  modiGruppen:{ freie:'Freie Fahrt', strecken:'Rennstrecken gegen die Uhr', schnell:'Technisch und schnell', landschaft:'Landschaften und Nacht', offroad:'Offroad-Rallyes', stadt:'OpenStreetMap-Stadt' },
+  modiGruppen:{ freie:'Freie Fahrt und OpenStreetMap-Städte', strecken:'Rennstrecken gegen die Uhr', schnell:'Technisch und schnell', landschaft:'Landschaften und Nacht', offroad:'Offroad-Rallyes', stadt:'OpenStreetMap-Stadt' },
   modi:{ offen:['Freie Fahrt','Endlose Landstraße durch Hügel, Wälder und Seen. Abseits der Straße darfst du überall hin. Mit Autopilot zum Zurücklehnen.'], waldring:['Zeitfahren: Waldring','2,3 km, flüssig, mit Randsteinen, Tribüne und Flutlicht. Gegen deine beste Runde als Geisterauto.'], bergkurs:['Zeitfahren: Bergkurs','3,2 km mit Kuppen und Senken, schmaler und anspruchsvoller. Gegen die Uhr und dein Geisterauto.'],
     autobahn:['Freie Fahrt: Hochgeschwindigkeitsstrecke','Endlose, breite und sehr gleichmäßige Autobahn mit Kurvenradien von mehreren Kilometern und flachem Gelände. Zum Ausfahren von Höchsttempo und Aero.'],
     speedring:['Hochgeschwindigkeit: Speedring','6,8 km langes Oval aus zwei 1,5-km-Geraden und weiten Kurven. Für Höchsttempo, Abtrieb gegen Luftwiderstand und Reifenbelastung.'],
     stadtkurs:['Nacht: Stadtkurs','Enger Straßenkurs zwischen Häusern bei Nacht, Fahrbahn mit Flutlicht. Kaum Auslauf, Fehler kosten sofort Zeit.'],
-    berlin:['Berlin-Mitte · OpenStreetMap','Freie Fahrt auf echten OSM-Stadtstraßen mit einem zusätzlichen mehrspurigen Schnellstraßenring. Parkhaus, Garage, Tuning und Autohaus. Solo- und Mehrspieler-Events. © OpenStreetMap-Mitwirkende · ODbL 1.0.'],
+    berlin:['Berlin-Mitte · OpenStreetMap','Freie Stadterkundung auf echten OSM-Straßen und zwischen erfassten Gebäuden. Parkhaus, Garage, Tuning, Autohaus und Schnellstraßenring. Solo und im Mehrspieler. © OpenStreetMap-Mitwirkende · ODbL 1.0.'],
+    hamburg:['Hamburg · OpenStreetMap','Freie Fahrt auf realen Straßen und Gebäuden aus der Hamburger Innenstadt. Ohne Rundenzwang, solo oder im Mehrspieler. © OpenStreetMap-Mitwirkende · ODbL 1.0.'],
+    munich:['München · OpenStreetMap','Freie Fahrt durch reale Straßen und Gebäudeblöcke der Münchner Innenstadt. Ohne Rundenzwang, solo oder im Mehrspieler. © OpenStreetMap-Mitwirkende · ODbL 1.0.'],
+    amsterdam:['Amsterdam · OpenStreetMap','Freie Fahrt durch reale Straßen und Gebäudeblöcke in Amsterdam. Ohne Rundenzwang, solo oder im Mehrspieler. © OpenStreetMap-Mitwirkende · ODbL 1.0.'],
     wuestenpiste:['Landschaft: Wüstenpiste','Weite Sandpiste mit wenig Bewuchs, breite Fahrbahn, lange Auslaufzonen. Abseits der Fahrbahn ist der Sand rutschig (angenommene Haftung).'],
     schneepass:['Landschaft: Schneepass','Verschneiter Bergkurs mit Nadelwald und Höhenunterschieden. Abseits der Fahrbahn ist Schnee sehr rutschig (angenommene Haftung); Basistempo etwas niedriger.'],
     kuestenpass:['Landstraße: Küstenpass','4,4 km schmal und kurvig mit starken Höhenunterschieden und engen Kehren. Belohnt Bremsen, Traktion und Abtrieb.'],
@@ -2862,10 +2866,18 @@ const SPIELWELT = (() => {
   }
 
   function erzeuge(id) {
-    const W = id === 'offen' || id === 'autobahn' ? offen(id) : rennstrecke(id);
-    if (id === 'berlin') { W.osm = window.R1OSM || null; W.highway=[[-990,-520],[-700,-550],[-350,-560],[0,-540],[350,-520],[700,-470],[980,-370]]; W.pois = [{ name: 'Parkhaus', x: -420, z: 90, farbe: [.15,.48,.78] }, { name: 'Garage', x: -120, z: 240, farbe: [.18,.68,.38] }, { name: 'Tuning', x: 180, z: -130, farbe: [.95,.48,.08] }, { name: 'Autohaus', x: 430, z: 160, farbe: [.72,.24,.3] }]; }
+    const stadtIDs = ['berlin','hamburg','munich','amsterdam'], istStadt = stadtIDs.includes(id);
+    const W = istStadt || id === 'offen' || id === 'autobahn' ? offen(id === 'autobahn' ? id : 'offen') : rennstrecke(id);
+    if (istStadt) {
+      W.id = id; W.stadt = true; W.thema = 'stadt'; W.wald = .08; W.breite = 0;
+      W.osm = window.R1OSMCities?.[id] || (id === 'berlin' ? window.R1OSM : null);
+      W.grund = () => 0; W.hoehe = () => 0;
+      if (id === 'berlin') { W.highway=[[-990,-520],[-700,-550],[-350,-560],[0,-540],[350,-520],[700,-470],[980,-370]]; W.pois = [{ name: 'Parkhaus', x: -420, z: 90, farbe: [.15,.48,.78] }, { name: 'Garage', x: -120, z: 240, farbe: [.18,.68,.38] }, { name: 'Tuning', x: 180, z: -130, farbe: [.95,.48,.08] }, { name: 'Autohaus', x: 430, z: 160, farbe: [.72,.24,.3] }]; }
+    }
     const GROESSE = 64;
-    if(W.osm){const zellen=new Map(),klasse=k=>k==='motorway'?21:k==='trunk'?16:k==='primary'?13:k==='secondary'?11:k==='tertiary'?9:k==='service'?5:7,add=(a,b,width)=>{const k=Math.floor((a.x+b.x)/2/GROESSE)+','+Math.floor((a.z+b.z)/2/GROESSE);if(!zellen.has(k))zellen.set(k,[]);zellen.get(k).push({a,b,width});};for(const [art,c] of W.osm.roads)for(let i=0;i<c.length-2;i+=2)add({x:c[i]*3,z:c[i+1]*3},{x:c[i+2]*3,z:c[i+3]*3},klasse(art));for(let i=0;i<(W.highway||[]).length-1;i++)add({x:W.highway[i][0],z:W.highway[i][1]},{x:W.highway[i+1][0],z:W.highway[i+1][1]},21);W.osmRoadAt=(x,z)=>{let best=null;const cx=Math.floor(x/GROESSE),cz=Math.floor(z/GROESSE);for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++)for(const s of zellen.get((cx+ix)+','+(cz+iz))||[]){const dx=s.b.x-s.a.x,dz=s.b.z-s.a.z,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-s.a.x)*dx+(z-s.a.z)*dz)/l2)),ex=x-(s.a.x+t*dx),ez=z-(s.a.z+t*dz),d=Math.hypot(ex,ez);if(d<s.width/2&&(!best||d<best.d))best={d,width:s.width,q:(dx*ez-dz*ex)/Math.sqrt(l2),psi:Math.atan2(dz,dx)};}return best;};}
+    if(W.osm){const zellen=new Map(),klasse=k=>({motorway:21,motorway_link:10,trunk:16,trunk_link:9,primary:13,primary_link:8,secondary:11,secondary_link:7,tertiary:9,tertiary_link:6,service:5,residential:7,unclassified:7,living_street:6}[k]||7),add=(a,b,width,art)=>{const k=Math.floor((a.x+b.x)/2/GROESSE)+','+Math.floor((a.z+b.z)/2/GROESSE);if(!zellen.has(k))zellen.set(k,[]);zellen.get(k).push({a,b,width,art});};for(const [art,c] of W.osm.roads)for(let i=0;i<c.length-2;i+=2)add({x:c[i]*3,z:c[i+1]*3},{x:c[i+2]*3,z:c[i+3]*3},klasse(art),art);for(let i=0;i<(W.highway||[]).length-1;i++)add({x:W.highway[i][0],z:W.highway[i][1]},{x:W.highway[i+1][0],z:W.highway[i+1][1]},21,'motorway');W.osmRoadAt=(x,z)=>{let best=null;const cx=Math.floor(x/GROESSE),cz=Math.floor(z/GROESSE);for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++)for(const s of zellen.get((cx+ix)+','+(cz+iz))||[]){const dx=s.b.x-s.a.x,dz=s.b.z-s.a.z,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-s.a.x)*dx+(z-s.a.z)*dz)/l2)),ex=x-(s.a.x+t*dx),ez=z-(s.a.z+t*dz),d=Math.hypot(ex,ez);if(d<s.width/2&&(!best||d<best.d))best={d,width:s.width,q:(dx*ez-dz*ex)/Math.sqrt(l2),psi:Math.atan2(dz,dx)};}return best;};
+      if(istStadt){let nearest=null;for(const [,c]of W.osm.roads)for(let i=0;i<c.length-2;i+=2){const ax=c[i]*3,az=c[i+1]*3,bx=c[i+2]*3,bz=c[i+3]*3,dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,-(ax*dx+az*dz)/(dx*dx+dz*dz||1))),px=ax+t*dx,pz=az+t*dz,d=px*px+pz*pz;if(!nearest||d<nearest.d)nearest={x:px,z:pz,psi:Math.atan2(dz,dx),d};}if(nearest)W.start={x:nearest.x-Math.sin(nearest.psi)*2,z:nearest.z+Math.cos(nearest.psi)*2,psi:nearest.psi};}
+    }
     /* Untergrund an einer Stelle: Höhe, Art und Haftfaktor */
     /* Boxengasse (vereinfacht, alle Maße Annahmen): eigene Straße rechts der Start-Ziel-Geraden. Zwischen Strecke und Gasse steht eine
        Boxenmauer; Einfahrt und Ausfahrt sind je 60 m lange Verbindungen. Schnellspur (Limiter 80 km/h), Arbeitsspur, dahinter die Garagen. */
@@ -2974,16 +2986,17 @@ const GELAENDE = (() => {
 
   /* Rechengrößen je Welt: Straßenstücke je Kachel (nur für Rennstrecken vorberechnet) */
   function Gelaende(welt) {
-    const S = W_(), VOR = vorlagen(welt), G = welt.GROESSE, halb = welt.breite / 2, stuecke = new Map(), osmKacheln = new Map();
+    const S = W_(), VOR = vorlagen(welt), G = welt.GROESSE, halb = welt.breite / 2, stuecke = new Map(), osmKacheln = new Map(), osmGebaeudeKacheln = new Map();
     const kachelVon = (x, z) => Math.floor(x / G) + ',' + Math.floor(z / G);
     if (welt.geschlossen) { const P = welt.linie.p; P.forEach((p, i) => { const q = P[(i + 1) % P.length], k = kachelVon((p.x + q.x) / 2, (p.z + q.z) / 2); if (!stuecke.has(k)) stuecke.set(k, []); stuecke.get(k).push(i); }); }
-    if (welt.osm) for (const [art, coords] of welt.osm.roads) { const breite = art === 'motorway' ? 21 : art === 'trunk' ? 16 : art === 'primary' ? 13 : art === 'secondary' ? 11 : art === 'tertiary' ? 9 : art === 'service' ? 5 : 7; for (let i=0;i<coords.length-2;i+=2) { const a={x:coords[i]*3,z:coords[i+1]*3}, b={x:coords[i+2]*3,z:coords[i+3]*3}, k=kachelVon((a.x+b.x)/2,(a.z+b.z)/2); if(!osmKacheln.has(k))osmKacheln.set(k,[]);osmKacheln.get(k).push({a,b,breite,art}); } }
+    if (welt.osm) for (const [art, coords] of welt.osm.roads) { const breite = ({motorway:21,motorway_link:10,trunk:16,trunk_link:9,primary:13,primary_link:8,secondary:11,secondary_link:7,tertiary:9,tertiary_link:6,service:5,residential:7,unclassified:7,living_street:6}[art] || 7); for (let i=0;i<coords.length-2;i+=2) { const a={x:coords[i]*3,z:coords[i+1]*3}, b={x:coords[i+2]*3,z:coords[i+3]*3}, k=kachelVon((a.x+b.x)/2,(a.z+b.z)/2); if(!osmKacheln.has(k))osmKacheln.set(k,[]);osmKacheln.get(k).push({a,b,breite,art}); } }
+    if (welt.osm?.buildings) for (const building of welt.osm.buildings) { const k=kachelVon(building[0]*3,building[1]*3); if(!osmGebaeudeKacheln.has(k))osmGebaeudeKacheln.set(k,[]);osmGebaeudeKacheln.get(k).push(building); }
     if (welt.highway) for(let i=0;i<welt.highway.length-1;i++){const a={x:welt.highway[i][0],z:welt.highway[i][1]},b={x:welt.highway[i+1][0],z:welt.highway[i+1][1]},k=kachelVon((a.x+b.x)/2,(a.z+b.z)/2);if(!osmKacheln.has(k))osmKacheln.set(k,[]);osmKacheln.get(k).push({a,b,breite:21,art:'motorway'});}
     /* Straßenstücke einer Kachel als Paare von Querschnitten */
     function abschnitte(cx, cz) {
       const aus = [];
       if (welt.geschlossen) for (const i of stuecke.get(cx + ',' + cz) || []) { const P = welt.linie.p, a = P[i], b = P[(i + 1) % P.length]; aus.push({ i, s: a.s, a: { ...a, y: welt.grund(a.x, a.z) }, b: { ...b, y: welt.grund(b.x, b.z) }, k: a.kruemmung }); }
-      else { const dx = 1.5, von = Math.ceil(cx * G / dx), bis = Math.ceil((cx + 1) * G / dx);
+      else if (!welt.stadt) { const dx = 1.5, von = Math.ceil(cx * G / dx), bis = Math.ceil((cx + 1) * G / dx);
         for (let i = von; i < bis; i++) { const x0 = i * dx, x1 = x0 + dx, zm = welt.f((x0 + x1) / 2); if (Math.floor(zm / G) !== cz) continue; const p = x => { const q = welt.punkt(x, 0); return { x: q.x, z: q.z, psi: q.psi, y: q.y, kruemmung: q.kruemmung }; }, a = p(x0); aus.push({ i, s: i * 1.7, a, b: p(x1), k: a.kruemmung }); } }
       return aus;
     }
@@ -3061,6 +3074,12 @@ const GELAENDE = (() => {
         }
       }
       if (welt.osm) for (const {a,b,breite: bw,art} of osmKacheln.get(cx+','+cz)||[]) { const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*bw/2,nz=dx/l*bw/2,y0=welt.hoehe(a.x,a.z)+.055,y1=welt.hoehe(b.x,b.z)+.055,farbe=art==='motorway'?[.105,.11,.12]:[.125,.13,.14]; B.viereck([a.x+nx,y0,a.z+nz],[b.x+nx,y1,b.z+nz],[b.x-nx,y1,b.z-nz],[a.x-nx,y0,a.z-nz],farbe,1,[0,1,0]); if(lod===0&&bw>8){ for(const s of [-1,1]){const e=.025,xx=nx/bw*s*(bw-.4),zz=nz/bw*s*(bw-.4);B.viereck([a.x+xx-e,y0+.018,a.z+zz],[b.x+xx-e,y1+.018,b.z+zz],[b.x+xx+e,y1+.018,b.z+zz],[a.x+xx+e,y0+.018,a.z+zz],[.72,.72,.68],2,[0,1,0]);} } }
+      if (welt.stadt && lod === 0) for (const {a,b,breite:bw,art} of osmKacheln.get(cx+','+cz)||[]) {
+        const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,sw=Math.min(1.05,Math.max(.5,bw*.11)),y0=welt.hoehe(a.x,a.z)+.11,y1=welt.hoehe(b.x,b.z)+.11;
+        for(const side of [-1,1]) { const e0=side*bw/2,e1=side*(bw/2+sw),c0=[a.x+nx*e0,y0,a.z+nz*e0],c1=[b.x+nx*e0,y1,b.z+nz*e0],d0=[a.x+nx*e1,y0,a.z+nz*e1],d1=[b.x+nx*e1,y1,b.z+nz*e1]; B.viereck(c0,c1,d1,d0,[.25,.27,.29],1,[0,1,0]);
+          const curb=.16,q0=side*(bw/2-.02),q1=side*(bw/2+curb); B.viereck([a.x+nx*q0,y0+.06,a.z+nz*q0],[b.x+nx*q0,y1+.06,b.z+nz*q0],[b.x+nx*q1,y1+.06,b.z+nz*q1],[a.x+nx*q1,y0+.06,a.z+nz*q1],[.48,.5,.52],2,[0,1,0]); }
+        if((art.startsWith('primary')||art.startsWith('secondary')||art.startsWith('tertiary'))&&l>9){const count=Math.max(1,Math.floor(l/12)),ex=-dz/l*.12,ez=dx/l*.12;for(let j=0;j<count;j++){const t=(j+.5)/count,px=a.x+dx*t,pz=a.z+dz*t,py=welt.hoehe(px,pz)+.09,halfDash=Math.min(1.2,l/count*.18);B.viereck([px+ex,py,pz+ez],[px+dx/l*halfDash+ex,py,pz+dz/l*halfDash+ez],[px+dx/l*halfDash-ex,py,pz+dz/l*halfDash-ez],[px-ex,py,pz-ez],[.68,.67,.61],2,[0,1,0]);}}
+      }
     }
     /* Start-Ziel-Bogen und Tribüne */
     function bauwerke(B, cx, cz) {
@@ -3083,7 +3102,7 @@ const GELAENDE = (() => {
       const B = Bauer(), N = [16, 8, 4][lod], w = G / N, H = [], RA = [], BG = [];
       for (let i = -1; i <= N + 1; i++) { H[i + 1] = []; RA[i + 1] = []; BG[i + 1] = []; for (let j = -1; j <= N + 1; j++) { const x = cx * G + i * w, z = cz * G + j * w, r = welt.strasse(x, z); H[i + 1][j + 1] = welt.hoehe(x, z, r); RA[i + 1][j + 1] = r.abstand; BG[i + 1][j + 1] = welt.boxen && r.q > halb - .2 && r.q < halb + welt.boxen.breiteBei(welt.boxen.rel(r.s)) + (lod ? w * .6 : 1.4); } }
       const obj = welt.objekte(cx, cz);
-      const punkt = (i, j, tief = 0) => { const x = cx * G + i * w, z = cz * G + j * w, h = H[i + 1][j + 1], d = RA[i + 1][j + 1], senk = d < halb + (lod ? w * .6 : .9) || BG[i + 1][j + 1] ? [.2, .7, 1.6][lod] : 0; return [x, h - senk - tief, z]; };
+      const punkt = (i, j, tief = 0) => { const x = cx * G + i * w, z = cz * G + j * w, h = H[i + 1][j + 1], d = RA[i + 1][j + 1], senk = !welt.stadt && (d < halb + (lod ? w * .6 : .9) || BG[i + 1][j + 1]) ? [.2, .7, 1.6][lod] : 0; return [x, h - senk - tief, z]; };
       const normale = (i, j) => norm([H[i][j + 1] - H[i + 2][j + 1], 2 * w, H[i + 1][j] - H[i + 1][j + 2]]);
       const farbe = (i, j) => { const x = cx * G + i * w, z = cz * G + j * w, h = H[i + 1][j + 1], n = normale(i, j), a = S.fbm(x / 47, z / 47), b = S.fbm(x / 13 + 8, z / 13);
         let c = [.045 + .1 * a * a, .105 + .075 * b, .018 + .02 * a];
@@ -3091,7 +3110,7 @@ const GELAENDE = (() => {
         if (welt.eissee && Math.hypot(x - welt.eissee.x, z - welt.eissee.z) < welt.eissee.radius) { const riss = Math.min(Math.abs(Math.sin((x + z * .61) * .026)), Math.abs(Math.sin((z - x * .47) * .031))); c = riss < .022 ? [.24, .45, .54] : [.40 + .05 * b, .66 + .035 * a, .74 + .04 * a]; }
         if (a > .6 && !welt.thema) { const t = S.glatt(.6, .75, a); c = c.map((v, k) => v * (1 - t) + [.2, .165, .055][k] * t); }
         const fels = S.glatt(.86, .7, n[1]); c = c.map((v, k) => v * (1 - fels) + [.13, .12, .105][k] * fels * (.7 + .6 * b));
-        if (RA[i + 1][j + 1] < halb + 2.2 || BG[i + 1][j + 1]) c = [.11 + .03 * b, .095 + .025 * b, .07];
+        if (!welt.stadt && (RA[i + 1][j + 1] < halb + 2.2 || BG[i + 1][j + 1])) c = [.11 + .03 * b, .095 + .025 * b, .07];
         if (h < welt.WASSER + 3.2) { const t = S.glatt(welt.WASSER + 3.2, welt.WASSER + 1.2, h); c = c.map((v, k) => v * (1 - t) + [.42, .36, .22][k] * (.9 + .2 * b) * t); }
         if (lod === 0) for (const o of obj) { const d = Math.hypot(o.x - x, o.z - z); if (d < 3.5 * o.gr) c = c.map(v => v * (.55 + .45 * d / (3.5 * o.gr))); }
         return c; };
@@ -3106,7 +3125,20 @@ const GELAENDE = (() => {
       if (welt.thema === 'stadt' && lod < 2 && !welt.osm) for (const o of obj) { const br = 6 * o.gr, hh = 9 + 26 * S.zufall(o.x | 0, o.z | 0, 5), ton = .12 + .1 * S.zufall(o.x | 0, o.z | 0, 6);
         B.kasten([o.x, o.y + hh / 2, o.z], br * 1.7, hh, br * 1.3, o.dreh, [ton, ton * 1.02, ton * 1.12], 0);
         if (lod === 0) for (let w = 0; w < 4; w++) for (let h2 = 0; h2 < Math.floor(hh / 4); h2++) if (S.zufall(o.x | 0, h2 + w * 7, o.z | 0) > .35) { const cw = Math.cos(o.dreh), sw = Math.sin(o.dreh), lx = br * .85 + .05, lz = (w - 1.5) * br * .3; B.kasten([o.x + cw * lx - sw * lz, o.y + 2.5 + h2 * 4, o.z + sw * lx + cw * lz], .1, 1.4, br * .18, o.dreh, [.95, .78, .35], 6); } }
-      if (welt.osm && lod < 2) { for(const [x,z,bw,bd,kind] of welt.osm.buildings){const px=x*3,pz=z*3;if(Math.floor(px/G)!==cx||Math.floor(pz/G)!==cz)continue;const hh=kind==='apartments'?25:kind==='industrial'?11:kind==='commercial'?16:10+S.zufall(x,z,51)*8,base=welt.hoehe(px,pz),tone=.14+.06*S.zufall(x,z,52);B.kasten([px,base+hh/2,pz],bw*3,hh,bd*3,S.zufall(x,z,53)*.3,[tone,tone*1.04,tone*1.12],0);if(lod===0&&S.zufall(x,z,54)>.52)for(let k=-1;k<=1;k++)B.kasten([px+k*bw*.72,base+2.6,pz+bd*1.48],.7,1.3,.12,.02,[.9,.7,.32],6);}}
+      if (welt.osm && lod < 2) for(const [x,z,bw,bd,kind,levels,height] of osmGebaeudeKacheln.get(cx+','+cz)||[]) {
+        const px=x*3,pz=z*3,wide=bw*3,deep=bd*3,measured=height||levels*3.1,base=welt.hoehe(px,pz),seed=S.zufall(x,z,52),hh=Math.max(6,Math.min(95,measured|| (kind==='apartments'?22:kind==='industrial'?10:kind==='commercial'?15:9+seed*9))),palette=kind==='industrial'?[.22,.25,.27]:kind==='commercial'?[.26,.29,.31]:[.25+.07*seed,.22+.06*seed,.19+.05*seed],turn=0;
+        B.kasten([px,base+hh/2,pz],wide,hh,deep,turn,palette,0);
+        if(lod===0){
+          const floors=Math.min(10,Math.max(1,Math.floor((hh-2.8)/3.2))),cols=Math.min(6,Math.max(1,Math.floor(wide/2.5))),rows=Math.min(5,Math.max(1,Math.floor(deep/2.5))),win=kind==='industrial'?[.42,.51,.55]:[.31,.48,.56];
+          B.kasten([px,base+.24,pz],wide+.12,.46,deep+.12,turn,[.18,.19,.2],0);
+          if(wide>4&&deep>4)for(let floor=0;floor<floors;floor++){
+            const wy=base+1.8+floor*3.2;
+            for(let col=0;col<cols;col++){const wx=px+(col-(cols-1)/2)*Math.min(2.4,(wide-1)/cols);B.kasten([wx,wy,pz+deep/2+.055],.78,1.12,.08,0,win,2);B.kasten([wx,wy,pz-deep/2-.055],.78,1.12,.08,0,win,2);}
+            for(let col=0;col<rows;col++){const wz=pz+(col-(rows-1)/2)*Math.min(2.4,(deep-1)/rows);B.kasten([px+wide/2+.055,wy,wz],.08,1.12,.78,0,win,2);B.kasten([px-wide/2-.055,wy,wz],.08,1.12,.78,0,win,2);}
+          }
+          B.kasten([px,base+hh+.12,pz],wide+.34,.24,deep+.34,0,palette.map(c=>Math.min(.5,c*1.22)),0);
+        }
+      }
       if (welt.pois && lod === 0) for(const poi of welt.pois){if(Math.floor(poi.x/G)!==cx||Math.floor(poi.z/G)!==cz)continue;const y=welt.hoehe(poi.x,poi.z);B.kasten([poi.x,y+3,poi.z],18,6,12,.2,[.24,.25,.27],4);B.kasten([poi.x,y+6.3,poi.z],12,.3,1,.2,poi.farbe,8);B.kasten([poi.x,y+8.8,poi.z],.35,5,.35,.2,[.2,.2,.21],5);}
       /* Bäume und Felsen */
       if (lod < 3) obj.forEach((o, k) => { if (o.art === 'haus') return; if (lod === 2 && k % 2) return; const v = VOR[o.art][k % 4], c = Math.cos(o.dreh), s = Math.sin(o.dreh), g = o.art === 'fels' ? o.gr * .95 : o.gr * 1.05, schritt = lod === 2 && o.art !== 'fels' ? 2 : 1;
@@ -4374,10 +4406,10 @@ const SPIEL = (() => {
   const S_ = () => T.spiel, KEY = 'aerolabor.spiel.v1', BEST = 'aerolabor.spiel.bestzeiten.v1';
   const klemme = (v, a, b) => Math.max(a, Math.min(b, v));
   const el = (tag, attr = {}, ...kinder) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attr)) { if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v); } e.append(...kinder); return e; };
-  const standard = { modus: 'offen', wetter: 'trocken', stunde: 17.6, zeitlauf: false, grafik: matchMedia('(pointer:coarse)').matches ? 'niedrig' : 'mittel', abs: true, asr: true, esp: true, automatik: true, ton: true, lenkung: 'direkt', linie: 'voll', bremshilfe: 'auto', aero: 'auto', rennen: 'zeit', gegner: '0', staerke: 'mittel', platz: 'hinten', verschleiss: 'aus', autostil: 'neutral', autoumfang: 'voll' };
+  const standard = { modus: 'offen', wetter: 'trocken', stunde: 17.6, zeitlauf: false, grafik: matchMedia('(pointer:coarse)').matches ? 'mittel' : 'hoch', abs: true, asr: true, esp: true, automatik: true, ton: true, lenkung: 'direkt', linie: 'voll', bremshilfe: 'auto', aero: 'auto', rennen: 'zeit', gegner: '0', staerke: 'mittel', platz: 'hinten', verschleiss: 'aus', autostil: 'neutral', autoumfang: 'voll' };
   let wahl = { ...standard };
   try { const g = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in standard) if (typeof g[k] === typeof standard[k]) wahl[k] = g[k]; } catch (e) {}
-  if (!['voll', 'lenken', 'lenkenpur', 'gas'].includes(wahl.autoumfang)) wahl.autoumfang = 'voll'; if (!['offen', 'autobahn', ...Object.keys(SPIELWELT.STRECKEN)].includes(wahl.modus)) wahl.modus = 'offen'; if (!['zeit', '3', '5', '10', '20'].includes(wahl.rennen)) wahl.rennen = 'zeit'; if (!['0', '1', '2', '3', '4', '5'].includes(wahl.gegner)) wahl.gegner = '0'; if (!['leicht', 'mittel', 'schwer'].includes(wahl.staerke)) wahl.staerke = 'mittel'; if (!['vorn', 'hinten'].includes(wahl.platz)) wahl.platz = 'hinten'; if (!['aus', 'real', 'schnell'].includes(wahl.verschleiss)) wahl.verschleiss = 'aus'; if (!['niedrig', 'mittel', 'hoch'].includes(wahl.grafik)) wahl.grafik = 'mittel'; if (!Object.hasOwn(WETTER.ARTEN, wahl.wetter)) wahl.wetter = 'trocken';
+  if (!['voll', 'lenken', 'lenkenpur', 'gas'].includes(wahl.autoumfang)) wahl.autoumfang = 'voll'; if (!['offen', 'autobahn', 'berlin', 'hamburg', 'munich', 'amsterdam', ...Object.keys(SPIELWELT.STRECKEN)].includes(wahl.modus)) wahl.modus = 'offen'; if (!['zeit', '3', '5', '10', '20'].includes(wahl.rennen)) wahl.rennen = 'zeit'; if (!['0', '1', '2', '3', '4', '5'].includes(wahl.gegner)) wahl.gegner = '0'; if (!['leicht', 'mittel', 'schwer'].includes(wahl.staerke)) wahl.staerke = 'mittel'; if (!['vorn', 'hinten'].includes(wahl.platz)) wahl.platz = 'hinten'; if (!['aus', 'real', 'schnell'].includes(wahl.verschleiss)) wahl.verschleiss = 'aus'; if (!['niedrig', 'mittel', 'hoch'].includes(wahl.grafik)) wahl.grafik = 'mittel'; if (!Object.hasOwn(WETTER.ARTEN, wahl.wetter)) wahl.wetter = 'trocken';
   const merke = () => { try { localStorage.setItem(KEY, JSON.stringify(wahl)); } catch (e) {} };
   const ladeBest = () => { try { return JSON.parse(localStorage.getItem(BEST)) || {}; } catch (e) { return {}; } };
   const zeitText = t => t === null || !Number.isFinite(t) ? '–:––,–––' : Math.floor(t / 60) + ':' + (t % 60).toFixed(3).padStart(6, '0').replace('.', ',');
@@ -4439,13 +4471,13 @@ const SPIEL = (() => {
     stoppe(); karriereEvent = null; const S = S_();
     const kartenKnopf = ([k, [name, text]]) => el('button', { type: 'button', class: 'skarte', id: 's-modus-' + k, 'aria-pressed': wahl.modus === k, onclick: () => { wahl.modus = k; merke(); karten.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 's-modus-' + k)); bestzeile(); vorschau(); } }, el('b', {}, name), el('span', {}, text));
     /* Spielarten nach Art geordnet */
-    const GRUPPEN = [['freie', ['offen', 'autobahn']], ['stadt', ['berlin']], ['strecken', ['waldring', 'bergkurs', 'seenschleife', 'hochland', 'grossring', 'waldsprint', 'kuestenring']], ['schnell', ['flugfeld', 'speedring']], ['landschaft', ['kuestenpass', 'wuestenpiste', 'schneepass', 'stadtkurs']], ['offroad', ['eissee', 'dschungelpfad', 'duenenrallye']]], bekannt = new Set(GRUPPEN.flatMap(g => g[1]));
+    const GRUPPEN = [['freie', ['offen', 'autobahn', 'berlin', 'hamburg', 'munich', 'amsterdam']], ['strecken', ['waldring', 'bergkurs', 'seenschleife', 'hochland', 'grossring', 'waldsprint', 'kuestenring']], ['schnell', ['flugfeld', 'speedring']], ['landschaft', ['kuestenpass', 'wuestenpiste', 'schneepass', 'stadtkurs']], ['offroad', ['eissee', 'dschungelpfad', 'duenenrallye']]], bekannt = new Set(GRUPPEN.flatMap(g => g[1]));
     const karten = el('div', { class: 'skartengruppen' }, ...GRUPPEN.map(([g, ids], gi) => { const eintraege = Object.entries(S.modi).filter(([k]) => ids.includes(k) || (gi === GRUPPEN.length - 1 && !bekannt.has(k))); return eintraege.length ? el('section', { class: 'sgruppe' }, el('h3', {}, S.modiGruppen[g]), el('div', { class: 'skarten' }, ...eintraege.map(kartenKnopf))) : null; }).filter(Boolean));
     const best = el('p', { class: 'leise', id: 's-best' });
     /* Streckenvorschau: Verlauf, Länge, Höhenprofil, engste Kurve (aus den Streckendaten berechnet) */
     const vorCache = {}, vorBild = el('canvas', { id: 's-vorschau', width: 720, height: 220, 'aria-label': S.vorschau }), vorText = el('p', { class: 'leise', id: 's-vortext' });
     function vorschau() {
-      const id = wahl.modus, g = vorBild.getContext('2d'), W2 = vorBild.width, H2 = vorBild.height; g.clearRect(0, 0, W2, H2); vorBild.hidden = vorText.hidden = id === 'offen' || id === 'autobahn'; if (id === 'offen' || id === 'autobahn') return;
+      const id = wahl.modus, g = vorBild.getContext('2d'), W2 = vorBild.width, H2 = vorBild.height, frei = ['offen','autobahn','berlin','hamburg','munich','amsterdam'].includes(id); g.clearRect(0, 0, W2, H2); vorBild.hidden = vorText.hidden = frei; if (frei) return;
       let d = vorCache[id]; if (!d) { const w = SPIELWELT.erzeuge(id), p = w.linie.p, ys = p.map(q => w.boden(q.x, q.z).y); let kmax = 0; for (const q of p) kmax = Math.max(kmax, Math.abs(q.kruemmung)); d = vorCache[id] = { p, ys, L: w.L, breite: w.breite, rmin: 1 / kmax }; }
       const xs = d.p.map(q => q.x), zs = d.p.map(q => q.z), x0 = Math.min(...xs), z0 = Math.min(...zs), kw = H2 - 24, sk = Math.min((kw) / (Math.max(...xs) - x0), (H2 - 24) / (Math.max(...zs) - z0)), P2 = (x, z) => [12 + (x - x0) * sk, 12 + (z - z0) * sk];
       g.lineJoin = g.lineCap = 'round'; g.beginPath(); d.p.forEach((q, i) => { const [a, b] = P2(q.x, q.z); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath(); g.strokeStyle = '#000a'; g.lineWidth = 9; g.stroke(); g.strokeStyle = '#dfe6ec'; g.lineWidth = 4; g.stroke();
@@ -4455,7 +4487,7 @@ const SPIEL = (() => {
       g.fillStyle = '#8b99a8'; g.font = '14px sans-serif'; g.fillText(S.hoehenprofil, hx, H2 - 8);
       vorText.textContent = S.vorschauText.replace('{l}', (d.L / 1000).toFixed(1).replace('.', ',')).replace('{h}', Math.round(ymax - ymin)).replace('{r}', Math.round(d.rmin)).replace('{b}', d.breite);
     }
-    const bestzeile = () => { const b = ladeBest()[wahl.modus + '|' + AUTO.id + '|' + wahl.wetter + (wahl.lenkung === 'direkt' ? '|direkt' : '') + (wahl.bremshilfe === 'auto' ? '|bremshilfe' : '') + (wahl.aero !== 'fest' ? '|aero' : '')]; best.textContent = wahl.modus === 'offen' ? '' : b ? S.bestzeit + ' (' + AUTOS[AUTO.id].kurz + ', ' + T.wetter.arten[wahl.wetter] + '): ' + zeitText(b.zeit) : S.keineBestzeit; };
+    const bestzeile = () => { const b = ladeBest()[wahl.modus + '|' + AUTO.id + '|' + wahl.wetter + (wahl.lenkung === 'direkt' ? '|direkt' : '') + (wahl.bremshilfe === 'auto' ? '|bremshilfe' : '') + (wahl.aero !== 'fest' ? '|aero' : '')]; best.textContent = ['offen','berlin','hamburg','munich','amsterdam'].includes(wahl.modus) ? '' : b ? S.bestzeit + ' (' + AUTOS[AUTO.id].kurz + ', ' + T.wetter.arten[wahl.wetter] + '): ' + zeitText(b.zeit) : S.keineBestzeit; };
     const autos = el('select', { id: 's-auto', onchange: () => { window.wechsleFahrzeug(autos.value); menue(); } }, ...Object.entries(AUTOS).map(([k, a]) => el('option', { value: k }, a.name))); autos.value = AUTO.id;
     /* Fahrzeugkarten mit Seitenprofil-Vorschau, gezeichnet aus den Formdaten des Autos (schematisch, nicht fotorealistisch) */
     const fahrzeugKarten = el('div', { class: 'sautokarten', id: 's-autokarten', role: 'group', 'aria-label': S.fahrzeug }, ...Object.keys(AUTOS).map(k => AutoKarten.karte(k, el, k2 => { autos.value = k2; window.wechsleFahrzeug(k2); menue(); }, AUTO.id)));
@@ -4465,7 +4497,7 @@ const SPIEL = (() => {
       el('p', { class: 'leise' }, S.einleitung), karten, vorBild, vorText, el('h3', { class: 'sautotitel' }, S.fahrzeug), fahrzeugKarten, autos, el('p', { class: 'leise' }, S.farbhinweis));
     einstellungen(box); box.querySelector('#s-wetter').addEventListener('change', bestzeile); box.querySelector('#s-lenkung').addEventListener('change', bestzeile); box.querySelector('#s-bremshilfe').addEventListener('change', bestzeile); box.querySelector('#s-aero').addEventListener('change', bestzeile);
     const setupAus = el('div', { id: 's-setup-aus' }), setupHaken = el('input', { type: 'checkbox', id: 's-setup-nutzen', onchange: () => { setupNutzen = setupHaken.checked; } }); setupHaken.checked = setupNutzen && !!setupEmpfehlung;
-    const setupBox = el('details', { class: 'stasten', id: 's-setup' }, el('summary', {}, S.setup), el('p', { class: 'leise' }, S.setupText), el('div', { class: 'reihe' }, el('button', { type: 'button', class: 'knopf', id: 's-setup-rechnen', onclick: e => { if (wahl.modus === 'offen') { setupAus.textContent = S.setupNurStrecke; return; } setupAus.textContent = S.setupRechnet; setTimeout(() => { try { setupBerechnen(setupAus); setupHaken.checked = setupNutzen = true; } catch (x) { setupAus.textContent = x.message; } }, 30); } }, S.setupRechnen)), setupAus, el('label', { class: 'haken' }, setupHaken, S.setupNutzen));
+    const setupBox = el('details', { class: 'stasten', id: 's-setup' }, el('summary', {}, S.setup), el('p', { class: 'leise' }, S.setupText), el('div', { class: 'reihe' }, el('button', { type: 'button', class: 'knopf', id: 's-setup-rechnen', onclick: e => { if (!SPIELWELT.erzeuge(wahl.modus).geschlossen) { setupAus.textContent = S.setupNurStrecke; return; } setupAus.textContent = S.setupRechnet; setTimeout(() => { try { setupBerechnen(setupAus); setupHaken.checked = setupNutzen = true; } catch (x) { setupAus.textContent = x.message; } }, 30); } }, S.setupRechnen)), setupAus, el('label', { class: 'haken' }, setupHaken, S.setupNutzen));
     box.append(best, setupBox, el('button', { type: 'button', class: 'sstart', id: 's-start', onclick: () => { if (window.R1Multiplayer) window.R1Multiplayer.isMultiplayer = false; karriereEvent = null; starte(); } }, S.start), el('button', { type: 'button', class: 'knopf', id: 's-karriere', onclick: () => karriereMenue() }, T.karr.knopf), tasten(), el('p', { class: 'leise' }, S.ehrlich));
     wurzel.replaceChildren(box); bestzeile(); vorschau();
   }
@@ -5114,9 +5146,8 @@ const SPIEL = (() => {
       } else {
         const scale = w / 520, c = Math.cos(-f.psi - Math.PI / 2), si = Math.sin(-f.psi - Math.PI / 2);
         P2 = (x, z) => { const dx = x - f.x, dz = z - f.z; return [w / 2 + (dx * c - dz * si) * scale, w * .62 + (dx * si + dz * c) * scale]; };
-        kg.beginPath(); const road = welt.strasse(f.x, f.z);
-        for (let x = road.s - 520; x <= road.s + 520; x += 12) { const [a, b] = P2(x, welt.f(x)); x === road.s - 520 ? kg.moveTo(a, b) : kg.lineTo(a, b); }
-        kg.strokeStyle = '#000a'; kg.lineWidth = 15; kg.stroke(); kg.strokeStyle = '#d8e4ed'; kg.lineWidth = 6; kg.stroke();
+        if(welt.stadt&&welt.osm){for(const [art,coords]of welt.osm.roads){kg.beginPath();for(let i=0;i<coords.length;i+=2){const [x,y]=P2(coords[i]*3,coords[i+1]*3);i?kg.lineTo(x,y):kg.moveTo(x,y);}kg.strokeStyle=art.startsWith('motorway')||art.startsWith('trunk')?'#f0aa55':'#697887';kg.lineWidth=art.startsWith('motorway')||art.startsWith('trunk')?4:2;kg.stroke();}if(welt.highway?.length){kg.beginPath();welt.highway.forEach(([x,z],i)=>{const [px,py]=P2(x,z);i?kg.lineTo(px,py):kg.moveTo(px,py);});kg.strokeStyle='#f0aa55';kg.lineWidth=4;kg.stroke();}}
+        else {kg.beginPath(); const road = welt.strasse(f.x, f.z);for (let x = road.s - 520; x <= road.s + 520; x += 12) { const [a, b] = P2(x, welt.f(x)); x === road.s - 520 ? kg.moveTo(a, b) : kg.lineTo(a, b); }kg.strokeStyle = '#000a'; kg.lineWidth = 15; kg.stroke(); kg.strokeStyle = '#d8e4ed'; kg.lineWidth = 6; kg.stroke();}
         if (gegnerFeld) for (const a of gegnerFeld.autos) punktM(...P2(a.x, a.z), 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 5);
         const mapRotation = -f.psi - Math.PI / 2;
         for (const a of remote) pfeilM(...P2(a.x, a.z), globalThis.R1MinimapOrientation.minimapArrowRotation(a.psi, mapRotation), 'rgb(' + a.farbe.map(c => Math.round(c * 255)).join(',') + ')', 8);

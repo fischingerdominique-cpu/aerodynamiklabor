@@ -12,7 +12,7 @@ const MAX_PLAYERS = 20;
 const POSITION_INTERVAL_MS = 50;
 const COUNTDOWN_OPTIONS = new Set([5, 10]);
 const MAPS = new Set([
-  "offen", "autobahn", "berlin", "waldring", "bergkurs", "seenschleife",
+  "offen", "autobahn", "berlin", "hamburg", "munich", "amsterdam", "waldring", "bergkurs", "seenschleife",
   "hochland", "grossring", "flugfeld", "speedring",
   "kuestenpass", "wuestenpiste", "schneepass", "stadtkurs", "waldsprint", "kuestenring", "eissee", "dschungelpfad", "duenenrallye"
 ]);
@@ -109,7 +109,7 @@ const cleanConfig = (input = {}, fallbackMode = "free") => {
   const mode = input.mode === "race" ? "race" : input.mode === "free" ? "free" : fallbackMode;
   const fallbackMap = mode === "race" ? "waldring" : "offen";
   const requestedMap = MAPS.has(input.map) ? input.map : fallbackMap;
-  const map = mode === "race" && ["offen", "autobahn"].includes(requestedMap) ? "waldring" : requestedMap;
+  const map = mode === "race" && ["offen", "autobahn", "berlin", "hamburg", "munich", "amsterdam"].includes(requestedMap) ? "waldring" : requestedMap;
   const laps = ["3", "5", "10", "20"].includes(String(input.laps)) ? String(input.laps) : "3";
   const countdownSeconds = Math.max(5, COUNTDOWN_OPTIONS.has(Number(input.countdownSeconds)) ? Number(input.countdownSeconds) : 5);
   const weather = WEATHER.has(input.weather) ? input.weather : "trocken";

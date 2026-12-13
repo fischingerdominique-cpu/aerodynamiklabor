@@ -176,6 +176,8 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
     "</div>",
     "<button id=\"r1mp-close\" class=\"secondary\">Schließen</button>"
   ].join("");
+  const OSM_MAPS = [["berlin", "Berlin-Mitte (OSM)"], ["hamburg", "Hamburg (OSM)"], ["munich", "München (OSM)"], ["amsterdam", "Amsterdam (OSM)"]], OPEN_MAPS = ["offen", "autobahn", ...OSM_MAPS.map(([id]) => id)];
+  for (const id of ["r1mp-map", "r1mp-room-map"]) for (const [value, label] of OSM_MAPS.slice(1)) panel.querySelector("#" + id)?.append(Object.assign(document.createElement("option"), { value, textContent: label }));
   document.body.append(panel);
   const $ = id => document.getElementById(id);
   function status(message) { $("r1mp-status").textContent = message; }
@@ -261,7 +263,7 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
     syncPlayers(data.players || []);
     $("r1mp-setup").hidden = true; $("r1mp-inside").hidden = false;
     $("r1mp-count").textContent = data.room.playerCount + "/" + data.room.maxPlayers;
-    const mapNames = { offen:"Offene Welt", autobahn:"Autobahn", waldring:"Waldring", bergkurs:"Bergkurs", seenschleife:"Seenschleife", hochland:"Hochland", grossring:"Großer Ring", flugfeld:"Flugfeld", speedring:"Speedring", kuestenpass:"Küstenpass", wuestenpiste:"Wüstenpiste", schneepass:"Schneepass", stadtkurs:"Stadtkurs", berlin:"Berlin-Mitte (OSM)", waldsprint:"Waldsprint", kuestenring:"Küstenring", eissee:"Eissee-Rallye", dschungelpfad:"Dschungelpfad", duenenrallye:"Dünenrallye" };
+    const mapNames = { offen:"Offene Welt", autobahn:"Autobahn", waldring:"Waldring", bergkurs:"Bergkurs", seenschleife:"Seenschleife", hochland:"Hochland", grossring:"Großer Ring", flugfeld:"Flugfeld", speedring:"Speedring", kuestenpass:"Küstenpass", wuestenpiste:"Wüstenpiste", schneepass:"Schneepass", stadtkurs:"Stadtkurs", berlin:"Berlin-Mitte (OSM)", hamburg:"Hamburg (OSM)", munich:"München (OSM)", amsterdam:"Amsterdam (OSM)", waldsprint:"Waldsprint", kuestenring:"Küstenring", eissee:"Eissee-Rallye", dschungelpfad:"Dschungelpfad", duenenrallye:"Dünenrallye" };
     const isHost = data.room.hostId === socket?.id;
     const mapName = mapNames[data.room.map] || data.room.map;
     const weatherNames = { trocken: "Trocken", nass: "Nasse Fahrbahn", regen: "Regen", stark: "Starkregen", nebel: "Nebel", schnee: "Schneefall", sand: "Sandsturm" };
@@ -350,7 +352,7 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
     rooms.forEach(room => {
       const row = document.createElement("div"); row.className = "r1mp-room";
       const info = document.createElement("span");
-      const mapNames = { offen:"Offene Welt", waldsprint:"Waldsprint", kuestenring:"Küstenring", eissee:"Eissee-Rallye", dschungelpfad:"Dschungelpfad", duenenrallye:"Dünenrallye" };
+      const mapNames = { offen:"Offene Welt", berlin:"Berlin-Mitte (OSM)", hamburg:"Hamburg (OSM)", munich:"München (OSM)", amsterdam:"Amsterdam (OSM)", waldsprint:"Waldsprint", kuestenring:"Küstenring", eissee:"Eissee-Rallye", dschungelpfad:"Dschungelpfad", duenenrallye:"Dünenrallye" };
       const mapName = mapNames[room.map] || room.map;
       const weatherNames = { trocken: "Trocken", nass: "Nass", regen: "Regen", stark: "Starkregen", nebel: "Nebel", schnee: "Schnee", sand: "Sand" };
       info.textContent = room.name + " · " + (room.mode === "race" ? "Rennen" : "Freifahrt") + " · " + mapName + " · " + (weatherNames[room.weather] || "Trocken") + " · " + room.playerCount + "/" + room.maxPlayers;
@@ -565,9 +567,10 @@ import { appendSnapshot, sampleSnapshots, SNAPSHOT_BUFFER_MS } from "./remote-mo
   }
   ["r1mp-room-mode", "r1mp-room-map", "r1mp-room-weather", "r1mp-room-laps", "r1mp-room-countdown"].forEach(id => {
     $(id).addEventListener("change", () => {
-      if (id === "r1mp-room-mode" && $("r1mp-room-mode").value === "race" &&
-          ["offen", "autobahn"].includes($("r1mp-room-map").value)) {
+      if (id === "r1mp-room-mode" && $("r1mp-room-mode").value === "race" && OPEN_MAPS.includes($("r1mp-room-map").value)) {
         $("r1mp-room-map").value = "waldring";
+      } else if (id === "r1mp-room-map" && $("r1mp-room-mode").value === "race" && OPEN_MAPS.includes($("r1mp-room-map").value)) {
+        $("r1mp-room-mode").value = "free";
       }
       updateRoomConfig();
     });
