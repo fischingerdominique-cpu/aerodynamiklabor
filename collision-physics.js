@@ -99,7 +99,20 @@ export function kollision(body, welt, remoteCars = []) {
     let c = Math.cos(body.psi), s = Math.sin(body.psi);
     const px = body.x + c * dl, pz = body.z + s * dl, contacts = [];
     for (const obstacle of welt.hindernisse(px, pz, 2)) {
-      const dx = px - obstacle.x, dz = pz - obstacle.z, distance = Math.hypot(dx, dz), min = obstacle.r + halfWidth;
+      const dx = px - obstacle.x, dz = pz - obstacle.z;
+      if (obstacle.osmGebaeude) {
+        /* Axis-aligned OSM footprints: expand by the sampled vehicle half-width,
+           then resolve against the nearest face instead of a huge circumscribed circle. */
+        const ex = obstacle.hx + halfWidth, ez = obstacle.hz + halfWidth, ax = Math.abs(dx), az = Math.abs(dz);
+        if (ax < ex && az < ez) {
+          const depthX = ex - ax, depthZ = ez - az;
+          contacts.push(depthX < depthZ
+            ? { nx: Math.sign(dx) || 1, nz: 0, depth: depthX, restitution: .2, friction: .3 }
+            : { nx: 0, nz: Math.sign(dz) || 1, depth: depthZ, restitution: .2, friction: .3 });
+        }
+        continue;
+      }
+      const distance = Math.hypot(dx, dz), min = obstacle.r + halfWidth;
       if (distance < min && distance > .001) contacts.push({ nx: dx / distance, nz: dz / distance, depth: min - distance, restitution: .2, friction: .3 });
     }
 

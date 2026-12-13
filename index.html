@@ -2911,6 +2911,9 @@ const SPIELWELT = (() => {
         W._leitplankenAenderungen.add(Math.floor((a.x + b.x) / 2 / GROESSE) + ',' + Math.floor((a.z + b.z) / 2 / GROESSE)); }
     };
     W.objekte = (cx, cz) => { const key = cx + ',' + cz; let l = merk.get(key); if (l) return l; l = [];
+      /* OSM-Städte haben eigene sichtbare Gebäude und Kollisionsflächen. Die früheren
+         prozeduralen Häuser wurden dort nicht gezeichnet und erzeugten Phantomwände. */
+      if (W.osm) { merk.set(key, l); return l; }
       const anzahl = W.thema === 'dschungel' ? 56 : W.thema === 'wueste' ? 44 : 46;
       for (let i = 0; i < anzahl; i++) { const x = (cx + zufall(cx, cz, i * 3)) * GROESSE, z = (cz + zufall(cx, cz, i * 3 + 1)) * GROESSE, w = zufall(cx, cz, i * 3 + 2);
         if (fbm(x / 170 + 71, z / 170) < (W.thema === 'wueste' ? .9 : .62 - .22 * W.wald)) continue;
@@ -2922,7 +2925,12 @@ const SPIELWELT = (() => {
           gr = W.thema === 'stadt' ? 1 + zufall(cz, cx, i) * .8 : art === 'strauch' ? .65 + zufall(cz, cx, i) * .65 : .75 + zufall(cz, cx, i) * .75;
         l.push({ x, y, z, art, gr, dreh: zufall(i, cx, cz) * 6.28, r: art === 'haus' ? 6.5 * gr : art === 'fels' ? .9 * gr : art === 'strauch' ? .9 * gr : .32 * gr }); }
       merk.set(key, l); if (merk.size > 600) merk.delete(merk.keys().next().value); return l; };
-    W.hindernisse = (x, z, weite = 4) => { const aus = [], c = GROESSE; for (let i = Math.floor((x - weite) / c); i <= Math.floor((x + weite) / c); i++) for (let j = Math.floor((z - weite) / c); j <= Math.floor((z + weite) / c); j++) for (const o of W.objekte(i, j)) if (Math.hypot(o.x - x, o.z - z) < weite + o.r) aus.push(o); return aus; };
+    const osmGebaeudeZellen = new Map();
+    if (W.osm?.buildings) for (const gebaeude of W.osm.buildings) {
+      const [x,z,bw,bd] = gebaeude, o = { x:x*3, z:z*3, hx:Math.max(.5,bw*1.5), hz:Math.max(.5,bd*1.5), r:0, osmGebaeude:true };
+      for (let i=Math.floor((o.x-o.hx)/GROESSE);i<=Math.floor((o.x+o.hx)/GROESSE);i++) for(let j=Math.floor((o.z-o.hz)/GROESSE);j<=Math.floor((o.z+o.hz)/GROESSE);j++) { const k=i+','+j; if(!osmGebaeudeZellen.has(k))osmGebaeudeZellen.set(k,[]);osmGebaeudeZellen.get(k).push(o); }
+    }
+    W.hindernisse = (x, z, weite = 4) => { const aus = [], gesehen=new Set(), c = GROESSE; for (let i = Math.floor((x - weite) / c); i <= Math.floor((x + weite) / c); i++) for (let j = Math.floor((z - weite) / c); j <= Math.floor((z + weite) / c); j++) { const k=i+','+j; for (const o of W.objekte(i, j)) if (Math.hypot(o.x - x, o.z - z) < weite + o.r) aus.push(o); for(const o of osmGebaeudeZellen.get(k)||[])if(!gesehen.has(o)&&Math.abs(o.x-x)<o.hx+weite&&Math.abs(o.z-z)<o.hz+weite){gesehen.add(o);aus.push(o);} } return aus; };
     return W;
   }
   return { erzeuge, STRECKEN, zufall, rauschen, fbm, glatt };
