@@ -134,6 +134,7 @@ nav button[aria-current]{color:#ffd18b;text-shadow:0 0 16px #ffae3c45}
 <script type="module" src="./remote-engine-audio.js"></script>
 <script type="module" src="./minimap-orientation.js"></script>
 <script type="module" src="./adaptive-resolution.js"></script>
+<script src="./osm-city.js"></script>
 <script>
 /* Sprachpaket Deutsch (Standard). Weitere Sprachen: SPRACHEN.en = {...} mit denselben Schlüsseln. */
 const SPRACHEN = { de: {
@@ -227,8 +228,8 @@ Object.assign(SPRACHEN.de, { tun: {
   profile:{ titel:'Schnellauswahl', text:'Beispiele als Startpunkt, immer ab Serie (außer „Alles leichter“). Die Wirkung steht unten in der Tabelle; danach kannst du frei weiter verstellen.',
     namen:{ strasse:'Straße komfortabel', runde:'Rundstrecke', sprint:'Beschleunigung', spitze:'Höchstgeschwindigkeit', leicht:'Alles leichter' },
     tips:{ strasse:'Weicher, höher, Straßenreifen', runde:'Sportreifen, Keramikbremse, straffes Fahrwerk', sprint:'Starker Lader, Allrad, kurze Übersetzung (nur mit Verbrennungsmotor)', spitze:'Lange Übersetzung, tief, wenig Luftwiderstand im Modell', leicht:'Alle Leichtbauteile an' } },
-  felder:{ lader:'Turbolader', kraftstoff:'Kraftstoff', getriebe:'Getriebesteuerung', bauart:'Motorbauart (Zylinder)', motor:'Motorkonzept', ladedruck:'Ladedruck', kennfeld:'Motorkennfeld', abgas:'Abgasanlage', drehzahl:'Drehzahlgrenze', achse:'Achsübersetzung', antrieb:'Antrieb', feder:'Federsteifigkeit', stabi:'Stabilisatoren', hoehe:'Fahrzeughöhe', sperre:'Differenzialsperre', druck:'Reifendruck', sturz:'Sturz (Betrag)', bremsbalance:'Bremsbalance', reifen:'Reifentyp', bremse:'Bremsscheiben' },
-  werte:{ lader:{ klein:'Kleiner Lader (früh, weniger Spitze)', serie:'Serie', gross:'Großer Lader (Spitze, träger, +10 kg)' }, kraftstoff:{ normal:'Superbenzin', e85:'E85 (+4 % Drehmoment)', rennen:'Rennbenzin (+6 % Drehmoment)' }, getriebe:{ serie:'Serie (0,12 s Schaltzeit)', sport:'Sport (0,08 s)', dct:'Doppelkupplung (0,04 s, +25 kg)' }, motor:{ elektro:'Elektromotor', sauger:'Saugmotor', turbo:'Turboaufladung', kompressor:'Kompressor' }, kennfeld:{ serie:'Serie', sport:'Sport' }, abgas:{ serie:'Serie', sport:'Sportanlage (−8 kg)', xpipe:'X-Rohr-Anlage (−10 kg)', gerade:'Gerades Rohr ohne Dämpfer (−14 kg)' }, bauart:{ r4:'Reihen-Vierzylinder', r6:'Reihen-Sechszylinder', v6:'V6', v8:'V8', v10:'V10', v12:'V12', w12:'W12', w16:'W16', elektro:'Elektro (keine Zylinder)' }, achse:{ kurz:'Kurz', serie:'Serie', lang:'Lang' }, antrieb:{ heck:'Heckantrieb', allrad:'Allradantrieb (+65 kg)' }, reifen:{ strasse:'Straßenreifen', sport:'Sportreifen', semislick:'Semislick', slick:'Slick', winter:'Winterreifen (im Schnee viel Grip, trocken weniger)', allterrain:'All-Terrain-Reifen (mehr Grip auf losem Untergrund)' }, bremse:{ stahl:'Stahl', keramik:'Carbon-Keramik (−16 kg)' } },
+  felder:{ lader:'Turbolader', kraftstoff:'Kraftstoff', getriebe:'Getriebesteuerung', bauart:'Motorbauart', motor:'Motorkonzept', ladedruck:'Ladedruck', kennfeld:'Motorkennfeld', abgas:'Abgasanlage', drehzahl:'Drehzahlgrenze', achse:'Achsübersetzung', antrieb:'Antrieb', feder:'Federsteifigkeit', stabi:'Stabilisatoren', hoehe:'Fahrzeughöhe', sperre:'Differenzialsperre', druck:'Reifendruck', sturz:'Sturz (Betrag)', bremsbalance:'Bremsbalance', reifen:'Reifentyp', bremse:'Bremsscheiben', motorradgetriebe:'Motorradgetriebe', ansaugung:'Ansaugung', nocken:'Nockenwellen' },
+  werte:{ lader:{ klein:'Kleiner Lader (früh, weniger Spitze)', serie:'Serie', gross:'Großer Lader (Spitze, träger, +10 kg)' }, kraftstoff:{ normal:'Superbenzin', e85:'E85 (+4 % Drehmoment)', rennen:'Rennbenzin (+6 % Drehmoment)' }, getriebe:{ serie:'Serie (0,12 s Schaltzeit)', sport:'Sport (0,08 s)', dct:'Doppelkupplung (0,04 s, +25 kg)' }, motor:{ elektro:'Elektromotor', sauger:'Saugmotor', turbo:'Turboaufladung', kompressor:'Kompressor' }, kennfeld:{ serie:'Serie', sport:'Sport' }, abgas:{ serie:'Serie', sport:'Sportanlage', xpipe:'X-Rohr-Anlage', gerade:'Gerades Rohr ohne Dämpfer' }, bauart:{ r3:'Reihen-Dreizylinder', r4:'Reihen-Vierzylinder', v2:'V-Zweizylinder', boxer2:'Boxer-Zweizylinder', r6:'Reihen-Sechszylinder', v6:'V6', v8:'V8', v10:'V10', v12:'V12', w12:'W12', w16:'W16', elektro:'Elektro (keine Zylinder)' }, achse:{ kurz:'Kürzere Übersetzung', serie:'Serie', lang:'Längere Übersetzung' }, antrieb:{ heck:'Heckantrieb', allrad:'Allradantrieb (+65 kg)' }, reifen:{ strasse:'Straßenreifen', sport:'Sportreifen', semislick:'Semislick', slick:'Slick', winter:'Winterreifen', allterrain:'All-Terrain-Reifen' }, bremse:{ stahl:'Stahl', keramik:'Carbon-Keramik' }, motorradgetriebe:{ serie:'Seriengetriebe', quickshifter:'Quickshifter (schnellere Schaltvorgänge)' }, ansaugung:{ serie:'Serienluftfilter', sport:'Sportluftfilter (+2,5 %)' }, nocken:{ serie:'Seriennockenwellen', sport:'Sportnockenwellen (+4,5 %)' } },
   leicht:{ dach:'Carbondach', haube:'Carbonhaube', tueren:'Carbontüren', sitze:'Leichte Schalensitze', interieur:'Carbon-Innenraumteile', raeder:'Carbonfelgen', batterie:'Leichtbaubatterie' },
   fahrwerkText:'Federn, Stabilisatoren und Fahrzeughöhe wirken auf Wankneigung und Schwerpunkt, nicht auf die Aerodynamik. Bauart und Abgasanlage: Hubraum, Gewicht und Reibung wachsen mit der Zylinderzahl, die Rohrformen verschieben das Drehmoment nur leicht (alles Annahmen). Sperre, Reifendruck, Sturz und Bremsbalance sind einfache Modelle mit angenommenen Optima (2,2 bar, 2,5°, 66 % vorn). Dämpfer, Spur und Bremsbeläge sind noch nicht modelliert.',
   reset:'Technik auf Serie', ergebnis:'Auswirkung', groesse:'Größe', serie:'Serie', deine:'Deine Technik', ps:'Leistung', kw:'Leistung in kW', bei:'Höchstleistung bei', nm:'Drehmoment', hubraum:'Hubraum', drehzahl:'Drehzahlgrenze', gewicht:'Fahrzeuggewicht', schwerpunkt:'Schwerpunkthöhe', verhaeltnis:'Leistungsgewicht', vmax:'Höchstgeschwindigkeit', wank:'Wankneigung',
@@ -264,11 +265,12 @@ SPRACHEN.de.renn.live.abstand = 'Abstand zum Vergleich';
 Object.assign(SPRACHEN.de, { spiel: {
   knopf:'▶ Fahren', titel:'Fahren', zurueck:'Zurück zum Labor', einleitung:'Fahre dein Fahrzeug selbst: frei über die offene Karte oder gegen die Zeit auf der Rennstrecke.', start:'Losfahren', laedt:'Welt wird aufgebaut …', fehler:'Das Spiel konnte nicht starten:', sicht:'Fahransicht',
   einstGruppen:{ welt:'Wetter und Tageszeit', rennen:'Rennen und Gegner', fahren:'Fahrverhalten und Fahrhilfen', autopilot:'Autopilot', darstellung:'Grafik und Ton' },
-  modiGruppen:{ freie:'Freie Fahrt', strecken:'Rennstrecken gegen die Uhr', schnell:'Technisch und schnell', landschaft:'Landschaften und Nacht', offroad:'Offroad-Rallyes' },
+  modiGruppen:{ freie:'Freie Fahrt', strecken:'Rennstrecken gegen die Uhr', schnell:'Technisch und schnell', landschaft:'Landschaften und Nacht', offroad:'Offroad-Rallyes', stadt:'OpenStreetMap-Stadt' },
   modi:{ offen:['Freie Fahrt','Endlose Landstraße durch Hügel, Wälder und Seen. Abseits der Straße darfst du überall hin. Mit Autopilot zum Zurücklehnen.'], waldring:['Zeitfahren: Waldring','2,3 km, flüssig, mit Randsteinen, Tribüne und Flutlicht. Gegen deine beste Runde als Geisterauto.'], bergkurs:['Zeitfahren: Bergkurs','3,2 km mit Kuppen und Senken, schmaler und anspruchsvoller. Gegen die Uhr und dein Geisterauto.'],
     autobahn:['Freie Fahrt: Hochgeschwindigkeitsstrecke','Endlose, breite und sehr gleichmäßige Autobahn mit Kurvenradien von mehreren Kilometern und flachem Gelände. Zum Ausfahren von Höchsttempo und Aero.'],
     speedring:['Hochgeschwindigkeit: Speedring','6,8 km langes Oval aus zwei 1,5-km-Geraden und weiten Kurven. Für Höchsttempo, Abtrieb gegen Luftwiderstand und Reifenbelastung.'],
     stadtkurs:['Nacht: Stadtkurs','Enger Straßenkurs zwischen Häusern bei Nacht, Fahrbahn mit Flutlicht. Kaum Auslauf, Fehler kosten sofort Zeit.'],
+    berlin:['Berlin-Mitte · OpenStreetMap','Freie Fahrt auf echten OSM-Stadtstraßen mit einem zusätzlichen mehrspurigen Schnellstraßenring. Parkhaus, Garage, Tuning und Autohaus. Solo- und Mehrspieler-Events. © OpenStreetMap-Mitwirkende · ODbL 1.0.'],
     wuestenpiste:['Landschaft: Wüstenpiste','Weite Sandpiste mit wenig Bewuchs, breite Fahrbahn, lange Auslaufzonen. Abseits der Fahrbahn ist der Sand rutschig (angenommene Haftung).'],
     schneepass:['Landschaft: Schneepass','Verschneiter Bergkurs mit Nadelwald und Höhenunterschieden. Abseits der Fahrbahn ist Schnee sehr rutschig (angenommene Haftung); Basistempo etwas niedriger.'],
     kuestenpass:['Landstraße: Küstenpass','4,4 km schmal und kurvig mit starken Höhenunterschieden und engen Kehren. Belohnt Bremsen, Traktion und Abtrieb.'],
@@ -306,7 +308,7 @@ Object.assign(SPRACHEN.de, { karr: {
   zurueckset:'Karriere zurücksetzen', sicher:'Wirklich zurücksetzen?', modusInfo:'{s}, {r} Runden, {g} Gegner ({k}), {w}',
   ergebnis:'Karriere-Ergebnis', zeilen:{ preis:'Preisgeld nach Platz', schnell:'Schnellste Runde', sauber:'Fahrt ohne harte Schäden', stern:'Neue Sterne', wieder:'Wiederholung (50 %)', autopilot:'Autopilot benutzt (25 %)', summe:'Gesamt', stand:'Neuer Kontostand' }, weiter:'Zur Karriere',
   erfolgeTitel:'Erfolge', erfolgeNeu:'Erfolg: {n} (+{p} Cr)', erfolge:{ v300:['Dreihundert','300 km/h auf der Hochgeschwindigkeitsstrecke erreichen.'], v350:['Dreihundertfünfzig','350 km/h auf der Hochgeschwindigkeitsstrecke erreichen. Dafür braucht es ein sehr windschlüpfiges, starkes Auto.'], schnee:['Schneekönig','Ein Rennen bei Schneefall gewinnen. Winterreifen helfen dabei.'], sand:['Sandsturm-Sieger','Ein Rennen im Sandsturm gewinnen.'], v420:['Vierhundertzwanzig','420 km/h auf der Hochgeschwindigkeitsstrecke erreichen. Das schafft im Modell nur der V9 Zenit Rekordwagen.'], sauber:['Saubere Runde','Eine volle Runde auf einer Rennstrecke ohne harte Schäden beenden.'], regen:['Regenmeister','Ein Rennen bei Nässe oder Regen gewinnen.'], strecken3:['Weltenbummler','Rennen auf drei verschiedenen Strecken beenden.'], sammler:['Sammler','Fünf Fahrzeuge besitzen.'], siege3:['Dreifachsieger','Drei Rennen gewinnen.'], rennen10:['Routinier','Zehn Rennen beenden.'] }, erledigt:'erreicht', offen:'offen',
-  namen:{ e1:'Waldring-Cup', e2:'Bergkurs-Sprint', e3:'Seen-Regenrennen', e4:'Elektro-Cup', e5:'Kompakt-Pokal', e6:'Hochland-Regen', e7:'Großer Ring', e8:'Meisterschaftsfinale', e9:'Küstenpass im Regen', e10:'Speedring-Finale', e11:'Flugfeld-Cup', e12:'Prototypen-Pokal', e13:'Wüsten-Rallye', e14:'Schneepass-Finale', e15:'Wüsten-Marathon', e16:'Winter-Meisterschaft', e17:'V9-Finale: Speedring' } } });
+  namen:{ e1:'Waldring-Cup', e2:'Bergkurs-Sprint', e3:'Seen-Regenrennen', e4:'Elektro-Cup', e5:'Kompakt-Pokal', e6:'Hochland-Regen', e7:'Großer Ring', e8:'Meisterschaftsfinale', e9:'Küstenpass im Regen', e10:'Speedring-Finale', e11:'Flugfeld-Cup', e12:'Prototypen-Pokal', e13:'Wüsten-Rallye', e14:'Schneepass-Finale', e15:'Wüsten-Marathon', e16:'Winter-Meisterschaft', e17:'V9-Finale: Speedring', e18:'Berlin-Mitte Nachtlauf' } } });
 /* Fahrzeugdaten: Form (Stützstellen [x, Wert] in m), Aerodynamik und Antrieb. Eigene Entwürfe; ALLE technischen Werte sind Annahmen. */
 const AUTOS = {
   r1: { kurz: 'R1', name: 'R1 Rennstrecke',
@@ -449,8 +451,8 @@ const AUTOS = {
   spezial('tw1','TW1','TW1 Turbo-Rollstuhl','#39c9b0','rollstuhl',{spurV:.50,spurH:.68,radstand:.70,radV:.11,radH:.31,aero:{A:.65,cw:.72,ca:0},antrieb:{bauart:'elektro',elektro:{M:18,n:4200},hubraum:null,drehmoment:1,grundmasse:105,schwerpunkt:.42,heck:.5,radradius:.31,gaenge:[1],achse:10,anfahr:0,drehzahl:[4200,4800,4500],serie:{motor:'elektro',antrieb:'heck',reifen:'allterrain'}}},{});
   spezial('ms1','MS1','MS1 Senioren-Mobil','#e8bb48','mobil',{spurV:.52,spurH:.48,radstand:.86,radV:.17,radH:.17,aero:{A:.82,cw:.68,ca:0},antrieb:{bauart:'elektro',elektro:{M:1.2,n:3000},hubraum:null,drehmoment:1,grundmasse:115,schwerpunkt:.68,heck:.5,radradius:.17,gaenge:[1],achse:8,anfahr:0,drehzahl:[3000,3500,3200],serie:{motor:'elektro',antrieb:'heck',reifen:'strasse'}}},{});
   spezial('motoS','MTS','MTS Supersport','#d92b39','motorrad',{spurV:0,spurH:0,radstand:1.40,radV:.31,radH:.31,aero:{A:.62,cw:.48,ca:0},antrieb:{bauart:'r4',hubraum:999,drehmoment:.88,grundmasse:205,schwerpunkt:.56,heck:.48,radradius:.31,gaenge:[2.8,2.0,1.58,1.32,1.14,1.02],achse:3.1,anfahr:6500,drehzahl:[13500,15000,14500],serie:{motor:'sauger',antrieb:'heck',reifen:'sport'}}},'sport');
-  spezial('motoN','MTN','MTN Naked','#2679cf','motorrad',{spurV:0,spurH:0,radstand:1.43,radV:.30,radH:.30,aero:{A:.68,cw:.62,ca:0},antrieb:{bauart:'v6',hubraum:900,drehmoment:.82,grundmasse:215,schwerpunkt:.55,heck:.49,radradius:.30,gaenge:[2.6,1.9,1.5,1.28,1.12,1.0],achse:3.0,anfahr:5000,drehzahl:[9500,11000,10500],serie:{motor:'sauger',antrieb:'heck',reifen:'sport'}}},'naked');
-  spezial('motoA','MTA','MTA Reise-Enduro','#6c9c4a','motorrad',{spurV:0,spurH:0,radstand:1.52,radV:.36,radH:.34,aero:{A:.78,cw:.58,ca:0},antrieb:{bauart:'v6',hubraum:1100,drehmoment:.95,grundmasse:245,schwerpunkt:.58,heck:.50,radradius:.36,gaenge:[2.7,1.9,1.5,1.28,1.12,1.0],achse:2.9,anfahr:4500,drehzahl:[9000,10500,10000],serie:{motor:'sauger',antrieb:'heck',reifen:'allterrain'}}},'adventure');
+  spezial('motoN','MTN','MTN Naked','#2679cf','motorrad',{spurV:0,spurH:0,radstand:1.43,radV:.30,radH:.30,aero:{A:.68,cw:.62,ca:0},antrieb:{bauart:'r3',hubraum:900,drehmoment:.82,grundmasse:215,schwerpunkt:.55,heck:.49,radradius:.30,gaenge:[2.6,1.9,1.5,1.28,1.12,1.0],achse:3.0,anfahr:5000,drehzahl:[9500,11000,10500],serie:{motor:'sauger',antrieb:'heck',reifen:'sport'}}},'naked');
+  spezial('motoA','MTA','MTA Reise-Enduro','#6c9c4a','motorrad',{spurV:0,spurH:0,radstand:1.52,radV:.36,radH:.34,aero:{A:.78,cw:.58,ca:0},antrieb:{bauart:'v2',hubraum:1100,drehmoment:.95,grundmasse:245,schwerpunkt:.58,heck:.50,radradius:.36,gaenge:[2.7,1.9,1.5,1.28,1.12,1.0],achse:2.9,anfahr:4500,drehzahl:[9000,10500,10000],serie:{motor:'sauger',antrieb:'heck',reifen:'allterrain'}}},'adventure');
   const radstaende={r1:2.70,g9:2.62,s4:2.84,e5:2.90,m8:2.72,l3:2.35,h2:2.60,x1:2.86,fr1:3.60,c2:2.48,a4:2.78,t5:2.82,d6:2.68,p2:2.95,ht:2.72,z9:2.68,s2:2.35,u7:2.78,n1:3.05,v9:2.72,o4:2.86,k8:2.86,g5:2.92,t9:2.70,e9:2.84,i7:2.92,j7:2.85,d7:2.48,o9:3.10};
   for(const [id,wb] of Object.entries(radstaende)) AUTOS[id].form.radstand ??= wb;
 })();
@@ -1646,9 +1648,9 @@ const ANTRIEB = (() => {
   const SERIE = { lader: 'serie', kraftstoff: 'normal', getriebe: 'serie', bauart: 'v6', motor: 'sauger', ladedruck: .6, kennfeld: 'serie', abgas: 'serie', drehzahl: 8800, achse: 'serie', antrieb: 'heck', reifen: 'sport', bremse: 'stahl', feder: 100, stabi: 100, hoehe: 0, sperre: 25, bremsbalance: 66, druck: 2.2, sturz: 1.5,
     leicht: { dach: true, haube: false, tueren: false, sitze: false, interieur: false, raeder: false, batterie: false } };
   /* Bauarten: ANNAHMEN. Hubraum je Zylinder bleibt wie beim Serienmotor des Fahrzeugs; mehr Zylinder = mehr Hubraum, Gewicht und Reibung. W-Motoren bauen kürzer (leichter je Zylinder). */
-  const BAUART = { r4: { zyl: 4, kg: 10, unregel: .3, rau: .75 }, r6: { zyl: 6, kg: 10, unregel: .06, rau: .35 }, v6: { zyl: 6, kg: 11, unregel: .2, rau: .8 }, v8: { zyl: 8, kg: 11, unregel: .22, rau: .85 }, v10: { zyl: 10, kg: 11, unregel: .1, rau: .7 }, v12: { zyl: 12, kg: 11, unregel: .07, rau: .6 }, w12: { zyl: 12, kg: 9, unregel: .12, rau: .65 }, w16: { zyl: 16, kg: 9, unregel: .1, rau: .7 } };
+  const BAUART = { r3: { zyl: 3, kg: 2.4, unregel: .2, rau: .5 }, r4: { zyl: 4, kg: 2.6, unregel: .3, rau: .75 }, v2: { zyl: 2, kg: 3.2, unregel: .34, rau: .58 }, boxer2: { zyl: 2, kg: 3.8, unregel: .06, rau: .3 }, r6: { zyl: 6, kg: 10, unregel: .06, rau: .35 }, v6: { zyl: 6, kg: 11, unregel: .2, rau: .8 }, v8: { zyl: 8, kg: 11, unregel: .22, rau: .85 }, v10: { zyl: 10, kg: 11, unregel: .1, rau: .7 }, v12: { zyl: 12, kg: 11, unregel: .07, rau: .6 }, w12: { zyl: 12, kg: 9, unregel: .12, rau: .65 }, w16: { zyl: 16, kg: 9, unregel: .1, rau: .7 } };
   const REIBUNG = .012; // Leistungsverlust je zusätzlichem Zylinder gegenüber dem Serienmotor (Annahme)
-  const WAHL = { lader: ['klein', 'serie', 'gross'], kraftstoff: ['normal', 'e85', 'rennen'], getriebe: ['serie', 'sport', 'dct'], bauart: Object.keys(BAUART), motor: ['sauger', 'turbo', 'kompressor'], kennfeld: ['serie', 'sport'], abgas: ['serie', 'sport', 'xpipe', 'gerade'], achse: Object.keys(ACHSE), antrieb: ['heck', 'allrad'], reifen: Object.keys(REIFEN), bremse: ['stahl', 'keramik'] };
+  const WAHL = { lader: ['klein', 'serie', 'gross'], kraftstoff: ['normal', 'e85', 'rennen'], getriebe: ['serie', 'sport', 'dct'], bauart: Object.keys(BAUART), motor: ['sauger', 'turbo', 'kompressor'], kennfeld: ['serie', 'sport'], abgas: ['serie', 'sport', 'xpipe', 'gerade'], achse: Object.keys(ACHSE), antrieb: ['heck', 'allrad'], reifen: Object.keys(REIFEN), bremse: ['stahl', 'keramik'], motorradgetriebe: ['serie', 'quickshifter'], ansaugung: ['serie', 'sport'], nocken: ['serie', 'sport'] };
   const BEREICH = { ladedruck: [.3, 1.2], drehzahl: [8000, 9500], feder: [60, 180], stabi: [60, 180], hoehe: [-30, 20], sperre: [0, 100], bremsbalance: [54, 76], druck: [1.6, 2.8], sturz: [0, 4] };
   function pruefe(t) {
     const r = JSON.parse(JSON.stringify(SERIE)); if (!t || typeof t !== 'object') return r;
@@ -1660,6 +1662,13 @@ const ANTRIEB = (() => {
   const zylFaktor = t => { const z = (BAUART[t.bauart] || BAUART.v6).zyl, z0 = (BAUART[F.bauart] || BAUART.v6).zyl; return F.elektro ? 1 : z / z0 * (1 - REIBUNG * (z - z0)); };
   function moment(t, n) {
     if (F.elektro) return F.elektro.M * Math.min(1, F.elektro.n / n) * (t.kennfeld === 'sport' ? 1.03 : 1);
+    if (F.motorrad) {
+      const basis = F.motoKurve; let i = 1; while (i < basis.length - 1 && n > basis[i][0]) i++;
+      const [a, u] = basis[i - 1], [b, v] = basis[i]; let M = u + (v - u) * Math.max(0, Math.min(1, (n - a) / (b - a)));
+      const arch = { r3: 1, r4: 1, v2: 1.02, boxer2: .98 }[t.bauart] || 1;
+      M *= arch * ({ serie: 1, sport: 1.035 }[t.kennfeld] || 1) * ({ serie: 1, sport: 1.025 }[t.ansaugung] || 1) * ({ serie: 1, sport: 1.035 }[t.abgas] || 1) * ({ serie: 1, sport: 1.045 }[t.nocken] || 1);
+      return M;
+    }
     let i = 1; while (i < BASIS.length - 1 && n > BASIS[i][0]) i++;
     const [a, u] = BASIS[i - 1], [b, v] = BASIS[i]; let M = (u + (v - u) * Math.max(0, Math.min(1.0, (n - a) / (b - a)))) * F.drehmoment;
     /* ANNAHMEN Lader: kleiner Lader spricht früh an, gibt oben weniger; großer Lader umgekehrt */
@@ -1694,7 +1703,7 @@ const ANTRIEB = (() => {
     const { m, schwerpunkt } = masse(t);
     /* ANNAHMEN: Reifendruck-Optimum 2,2 bar (Abweichung kostet Grip), Sturz-Optimum bei 2,5° (mehr Seitenhalt, aber kleinere Aufstandsfläche) */
     const druckF = 1 - .05 * ((t.druck - 2.2) / .5) ** 2, sturzF = 1 + .02 * t.sturz - .004 * t.sturz * t.sturz, sturzSerie = 1 + .02 * 1.5 - .004 * 2.25;
-    return { masse: m, schaltzeit: { serie: .12, sport: .08, dct: .04 }[t.getriebe] || .12, haftwert: REIFEN[t.reifen] * druckF * sturzF / sturzSerie, sperre: t.sperre / 100, bremsV: t.bremsbalance / 100, wankgradient: 1.5 / (.6 * t.feder / 100 + .4 * t.stabi / 100) * (schwerpunkt / F.schwerpunkt) };
+    return { masse: m, schaltzeit: F.motorrad && t.motorradgetriebe === 'quickshifter' ? .045 : ({ serie: .12, sport: .08, dct: .04 }[t.getriebe] || .12), haftwert: REIFEN[t.reifen] * druckF * sturzF / sturzSerie, sperre: t.sperre / 100, bremsV: t.bremsbalance / 100, wankgradient: 1.5 / (.6 * t.feder / 100 + .4 * t.stabi / 100) * (schwerpunkt / F.schwerpunkt) };
   }
   /* Beste Zugkraft über alle Gänge bei Tempo v (Gangwechsel ohne Zeitverlust) */
   function zug(t, v) {
@@ -1719,14 +1728,19 @@ const ANTRIEB = (() => {
   const R1 = { F: { ...F }, serie: JSON.parse(JSON.stringify(SERIE)), leichtbau: { ...LEICHTBAU }, wahl: { motor: WAHL.motor, abgas: WAHL.abgas }, drehzahl: BEREICH.drehzahl };
   function waehle(auto) {
     const a = auto.antrieb; F = { ...a };
-    const d = a.drehzahl || [...R1.drehzahl, R1.serie.drehzahl];
+    const d = a.drehzahl || [...R1.drehzahl, R1.serie.drehzahl], sonder=auto.form?.spezial;
     BEREICH.drehzahl = [d[0], d[1]]; WAHL.motor = a.elektro ? ['elektro'] : R1.wahl.motor; WAHL.abgas = a.elektro ? ['serie'] : R1.wahl.abgas;
-    F.bauart = a.bauart || 'v6'; WAHL.bauart = a.elektro ? ['elektro'] : Object.keys(BAUART);
-    const sonder=auto.form?.spezial, leicht={...R1.serie.leicht};
+    F.bauart = a.bauart || 'v6'; F.motorrad = sonder === 'motorrad';
+    F.motoKurve = F.motorrad ? (sonder === 'motorrad' && auto.kurz === 'MTS' ? [[1000,55],[3000,78],[5000,96],[7000,108],[9000,113],[11000,108],[13000,92],[15000,0]] : auto.kurz === 'MTN' ? [[1000,58],[2500,78],[4500,88],[6500,91],[8000,86],[10000,70],[11000,0]] : [[1000,62],[2500,82],[4000,96],[6000,105],[7500,103],[9000,90],[10500,0]]) : null;
+    WAHL.bauart = a.elektro ? ['elektro'] : F.motorrad ? [F.bauart] : Object.keys(BAUART).filter(k=>!['r3','v2','boxer2'].includes(k));
+    if(F.motorrad)WAHL.abgas=['serie','sport'];
+    if (F.motorrad) { WAHL.motorradgetriebe=['serie','quickshifter']; WAHL.ansaugung=['serie','sport']; WAHL.nocken=['serie','sport']; }
+    else { WAHL.motorradgetriebe=['serie']; WAHL.ansaugung=['serie']; WAHL.nocken=['serie']; }
+    const leicht={...R1.serie.leicht};
     Object.assign(LEICHTBAU,{...R1.leichtbau});
     const sonderLeicht={motorrad:{haube:[-1.2,.82],sitze:[-.9,.88],interieur:[-.35,1.0],raeder:[-2.4,.31],batterie:[-1.0,.48]},rollstuhl:{tueren:[-1.6,.62],sitze:[-1.8,.56],interieur:[-.5,.78],raeder:[-2.5,.30],batterie:[-2.0,.40]},mobil:{haube:[-1.4,.48],sitze:[-1.6,.88],interieur:[-.35,.95],raeder:[-1.4,.17],batterie:[-2.4,.35]}}[sonder];
     if(sonderLeicht){for(const k of Object.keys(leicht))leicht[k]=false;for(const [k,v] of Object.entries(sonderLeicht)){LEICHTBAU[k]=v;}}
-    Object.assign(SERIE, JSON.parse(JSON.stringify(R1.serie)), { drehzahl: d[2], bauart: a.elektro ? 'elektro' : F.bauart, ...(sonderLeicht?{leicht}:{}) }, a.serie);
+    Object.assign(SERIE, JSON.parse(JSON.stringify(R1.serie)), { drehzahl: d[2], bauart: a.elektro ? 'elektro' : F.bauart, ...(sonderLeicht?{leicht}:{}), ...(F.motorrad?{motorradgetriebe:'serie',ansaugung:'serie',nocken:'serie'}:{}) }, a.serie);
   }
   const uebersetzung = t => ({ gaenge: F.gaenge, achse: F.achse * ACHSE[t.achse], elektro: !!F.elektro });
   return { uebersetzung, waehle, get HUBRAUM() { return F.hubraum; }, hubraum: t => Math.round(F.hubraum * (F.elektro ? 1 : (BAUART[t.bauart] || BAUART.v6).zyl / (BAUART[F.bauart] || BAUART.v6).zyl)), BAUART, get RADRADIUS() { return F.radradius; }, get HECKANTEIL() { return F.heck; }, SERIE, WAHL, BEREICH, LEICHTBAU, ROLLWIDERSTAND, REIFEN, pruefe, moment, leistung, kurve, spitzen, wirkungsgrad, masse, fahrwerk, zug, fahrleistung };
@@ -2541,7 +2555,7 @@ function Tuning(el, { aero, uebernehmen, sichtbarMachen, neu, haube, zubehoer })
       sprint: { motor: 'turbo', lader: 'gross', ladedruck: .9, kraftstoff: 'e85', kennfeld: 'sport', abgas: 'gerade', getriebe: 'dct', antrieb: 'allrad', reifen: 'slick', achse: 'kurz', hoehe: -10, sperre: 60 },
       spitze: { achse: 'lang', getriebe: 'sport', hoehe: -30, feder: 140, stabi: 100, sperre: 20, reifen: 'sport', abgas: 'sport', kennfeld: 'sport', drehzahl: 9200 },
       leicht: { leicht: Object.fromEntries(Object.keys(t.leicht).map(k => [k, LEICHT_KEYS.includes(k)])) } };
-    if(TYP==='motorrad')Object.assign(PROFILE,{strasse:{feder:90,stabi:85,hoehe:0,sperre:10,druck:2.2,sturz:1.5,reifen:'sport',bremse:'stahl',kennfeld:'serie',abgas:'serie',getriebe:'serie'},runde:{kennfeld:'sport',abgas:'sport',getriebe:'sport',reifen:'sport',bremse:'keramik',feder:135,stabi:125,hoehe:-15,sperre:35,druck:2.0,sturz:2.8,bremsbalance:63},sprint:{kennfeld:'sport',getriebe:'sport',achse:'kurz',reifen:'sport',sturz:2,feder:115},spitze:{achse:'lang',getriebe:'sport',feder:125,stabi:110,reifen:'sport',abgas:'sport',kennfeld:'sport',drehzahl:Math.min(ANTRIEB.BEREICH.drehzahl[1],ANTRIEB.SERIE.drehzahl+500)}});
+    if(TYP==='motorrad')Object.assign(PROFILE,{strasse:{feder:90,stabi:85,hoehe:0,sperre:10,druck:2.2,sturz:1.5,reifen:'sport',bremse:'stahl',kennfeld:'serie',abgas:'serie',motorradgetriebe:'serie'},runde:{kennfeld:'sport',abgas:'sport',motorradgetriebe:'quickshifter',reifen:'sport',bremse:'keramik',feder:135,stabi:125,hoehe:-15,sperre:35,druck:2.0,sturz:2.8,bremsbalance:63},sprint:{kennfeld:'sport',motorradgetriebe:'quickshifter',achse:'kurz',reifen:'sport',sturz:2,feder:115},spitze:{achse:'lang',motorradgetriebe:'quickshifter',feder:125,stabi:110,reifen:'sport',abgas:'sport',kennfeld:'sport',drehzahl:Math.min(ANTRIEB.BEREICH.drehzahl[1],ANTRIEB.SERIE.drehzahl+500)}});
     if(TYP==='rollstuhl')Object.assign(PROFILE,{strasse:{feder:85,stabi:80,hoehe:0,sperre:10,druck:2.0,sturz:1,reifen:'strasse',bremse:'stahl',kennfeld:'serie',getriebe:'serie',achse:'serie'},runde:{kennfeld:'sport',getriebe:'sport',reifen:'allterrain',bremse:'keramik',feder:145,stabi:120,hoehe:15,sperre:40,druck:1.8,antrieb:'allrad'},sprint:{kennfeld:'sport',getriebe:'sport',achse:'kurz',reifen:'allterrain',feder:120,antrieb:'allrad'},spitze:{achse:'lang',getriebe:'sport',feder:105,stabi:90,reifen:'strasse',kennfeld:'serie',drehzahl:Math.min(ANTRIEB.BEREICH.drehzahl[1],ANTRIEB.SERIE.drehzahl+200)}});
     if(TYP==='mobil')Object.assign(PROFILE,{strasse:{feder:80,stabi:80,hoehe:0,sperre:0,druck:2.0,sturz:1,reifen:'strasse',bremse:'stahl',kennfeld:'serie',getriebe:'serie',achse:'serie'},runde:{kennfeld:'sport',getriebe:'sport',reifen:'allterrain',bremse:'stahl',feder:115,stabi:105,hoehe:10,sperre:15,druck:1.8},sprint:{kennfeld:'sport',getriebe:'sport',achse:'kurz',reifen:'strasse',feder:100},spitze:{achse:'lang',getriebe:'sport',feder:100,stabi:90,reifen:'strasse',kennfeld:'sport',drehzahl:Math.min(ANTRIEB.BEREICH.drehzahl[1],ANTRIEB.SERIE.drehzahl+200)}});
   function zubehoerBox(){const optionen=EXTRAS[TYP];if(!optionen)return null;const d=el('details',{class:'tabschnitt',id:'tab-sonderteile',open:''},el('summary',{},'Tuningteile für dieses Fahrzeug'),el('p',{class:'leise'},'Anbauteile ein- oder ausschalten. Die Auswahl wird für dieses Fahrzeug gespeichert.'));for(const [id,name]of optionen){const c=el('input',{type:'checkbox',id:'tun-extra-'+id,onchange:()=>zubehoer(id,c.checked)});c.checked=zubehoer(id);d.append(el('label',{class:'haken'},c,' '+name));}return d;}
@@ -2554,8 +2568,8 @@ function Tuning(el, { aero, uebernehmen, sichtbarMachen, neu, haube, zubehoer })
     const extraBox=zubehoerBox();
     box.append(el('p', { class: 'leise' }, N.stufe), ...haubeKnopf, profilBox,
       ...(extraBox?[extraBox]:[]),
-      abschnitt('motor', N.motorTitel, ...wahl('bauart'), ...wahl('motor'), ...(['sauger', 'elektro'].includes(t.motor) ? [] : [regler('ladedruck', .05, 2, ' bar')]), ...(t.motor === 'turbo' ? wahl('lader') : []), ...(t.motor==='elektro'?[]:wahl('kraftstoff')), ...wahl('kennfeld'), ...(t.motor==='elektro'?[]:wahl('abgas')), regler('drehzahl', 100, 0, ' /min')),
-      abschnitt('getriebe', N.getriebeTitel, ...wahl('getriebe'), ...wahl('achse'), ...wahl('antrieb')),
+      abschnitt('motor', N.motorTitel, ...(TYP==='motorrad'?[]:wahl('bauart')), ...(TYP==='motorrad'?[...wahl('ansaugung'),...wahl('nocken'),...wahl('kennfeld'),...wahl('abgas'),regler('drehzahl',100,0,' /min')]:[...wahl('motor'),...(['sauger','elektro'].includes(t.motor)?[]:[regler('ladedruck',.05,2,' bar')]),...(t.motor==='turbo'?wahl('lader'):[]),...(t.motor==='elektro'?[]:wahl('kraftstoff')),...wahl('kennfeld'),...(t.motor==='elektro'?[]:wahl('abgas')),regler('drehzahl',100,0,' /min')])),
+      abschnitt('getriebe', N.getriebeTitel, ...(TYP==='motorrad'?[...wahl('motorradgetriebe'),...wahl('achse')]:[...wahl('getriebe'),...wahl('achse'),...wahl('antrieb')])),
       abschnitt('gewicht', N.gewichtTitel, ...LEICHT_KEYS.map(haken)),
       abschnitt('fahrwerk', N.fahrwerkTitel, regler('feder', 5, 0, ' %'), regler('stabi', 5, 0, ' %'), regler('hoehe', 5, 0, ' mm'), regler('sperre', 5, 0, ' %'), regler('druck', .05, 2, ' bar'), regler('sturz', .1, 1, ' °'), ...wahl('reifen'), ...wahl('bremse'), regler('bremsbalance', 1, 0, ' % vorn'), el('p', { class: 'leise' }, N.fahrwerkText)),
       el('button', { class: 'knopf', id: 'tunreset', onclick: () => { setze(ANTRIEB.SERIE); wieder(); neu(); } }, N.reset),
@@ -2765,6 +2779,7 @@ const SPIELWELT = (() => {
     wuestenpiste: { thema: 'wueste', breite: 14, auslauf: 14, massstab: 1.9, relief: 6, wald: .1, punkte: [[0,0],[110,0],[220,-4],[300,-34],[335,-115],[290,-195],[190,-196],[125,-135],[45,-150],[20,-255],[-75,-300],[-195,-265],[-228,-160],[-165,-85],[-190,-8],[-105,14]] },
     schneepass: { thema: 'schnee', tempo: .93, breite: 11, auslauf: 7, massstab: 1.3, relief: 18, wald: .7, punkte: [[0,0],[120,0],[230,4],[335,62],[435,32],[455,-85],[360,-150],[385,-262],[285,-335],[165,-278],[125,-175],[10,-195],[-95,-298],[-215,-282],[-255,-165],[-185,-78],[-205,-2],[-95,26]] },
     stadtkurs: { thema: 'stadt', stunde: 22.4, tempo: .95, breite: 10, auslauf: 4, massstab: 1, relief: 2, wald: 1.4, punkte: [[0,0],[150,0],[300,0],[420,-25],[470,-100],[420,-175],[320,-200],[240,-260],[260,-350],[360,-390],[460,-370],[540,-420],[530,-520],[430,-570],[300,-555],[200,-500],[100,-520],[20,-590],[-90,-610],[-170,-550],[-160,-450],[-80,-390],[-90,-300],[-250,-260],[-380,-200],[-420,-100],[-390,-25],[-320,-3],[-200,0],[-100,0]] },
+    berlin: { thema: 'stadt', stunde: 15.5, tempo: .92, breite: 13, auslauf: 7, massstab: 1, relief: 1.1, wald: .75, punkte: [[-1020,-650],[-700,-750],[-300,-770],[120,-730],[540,-680],[910,-490],[1080,-180],[1050,160],[900,500],[640,700],[280,760],[-120,740],[-500,650],[-820,480],[-1030,180],[-1080,-180]] },
     speedring: { breite: 16, auslauf: 20, massstab: 1, relief: 2, wald: .15, punkte: [[0,0],[750,0],[1500,0],[1800,80],[2020,300],[2100,600],[2020,900],[1800,1120],[1500,1200],[750,1200],[0,1200],[-300,1120],[-520,900],[-600,600],[-520,300],[-300,80],[-150,4]] },
     kuestenpass: { wasser: { kueste: { z0: -520, stg: .25, x0: 960 } }, tempo: .9, breite: 11, auslauf: 6, massstab: 1, relief: 30, wald: .45, punkte: [[0,0],[150,0],[300,0],[480,-5],[600,-70],[640,-180],[560,-280],[430,-320],[340,-380],[350,-450],[450,-470],[560,-430],[620,-330],[700,-250],[820,-230],[900,-150],[880,-40],[800,40],[690,110],[700,220],[790,290],[780,400],[650,460],[500,430],[380,480],[270,560],[130,570],[10,520],[-70,430],[-60,320],[-150,250],[-270,260],[-360,190],[-410,100],[-380,25],[-310,3],[-200,0],[-100,0]] },
     flugfeld: { breite: 14, auslauf: 25, massstab: 1, relief: 1, wald: .05, punkte: [[0,0],[150,0],[300,0],[420,25],[470,100],[420,175],[320,200],[240,260],[260,350],[360,390],[460,370],[540,420],[530,520],[430,570],[300,555],[200,500],[100,520],[20,590],[-90,610],[-170,550],[-160,450],[-80,390],[-90,300],[-250,260],[-380,200],[-420,100],[-390,25],[-320,3],[-200,0],[-100,0]] },
@@ -2848,6 +2863,9 @@ const SPIELWELT = (() => {
 
   function erzeuge(id) {
     const W = id === 'offen' || id === 'autobahn' ? offen(id) : rennstrecke(id);
+    if (id === 'berlin') { W.osm = window.R1OSM || null; W.highway=[[-990,-520],[-700,-550],[-350,-560],[0,-540],[350,-520],[700,-470],[980,-370]]; W.pois = [{ name: 'Parkhaus', x: -420, z: 90, farbe: [.15,.48,.78] }, { name: 'Garage', x: -120, z: 240, farbe: [.18,.68,.38] }, { name: 'Tuning', x: 180, z: -130, farbe: [.95,.48,.08] }, { name: 'Autohaus', x: 430, z: 160, farbe: [.72,.24,.3] }]; }
+    const GROESSE = 64;
+    if(W.osm){const zellen=new Map(),klasse=k=>k==='motorway'?21:k==='trunk'?16:k==='primary'?13:k==='secondary'?11:k==='tertiary'?9:k==='service'?5:7,add=(a,b,width)=>{const k=Math.floor((a.x+b.x)/2/GROESSE)+','+Math.floor((a.z+b.z)/2/GROESSE);if(!zellen.has(k))zellen.set(k,[]);zellen.get(k).push({a,b,width});};for(const [art,c] of W.osm.roads)for(let i=0;i<c.length-2;i+=2)add({x:c[i]*3,z:c[i+1]*3},{x:c[i+2]*3,z:c[i+3]*3},klasse(art));for(let i=0;i<(W.highway||[]).length-1;i++)add({x:W.highway[i][0],z:W.highway[i][1]},{x:W.highway[i+1][0],z:W.highway[i+1][1]},21);W.osmRoadAt=(x,z)=>{let best=null;const cx=Math.floor(x/GROESSE),cz=Math.floor(z/GROESSE);for(let ix=-1;ix<=1;ix++)for(let iz=-1;iz<=1;iz++)for(const s of zellen.get((cx+ix)+','+(cz+iz))||[]){const dx=s.b.x-s.a.x,dz=s.b.z-s.a.z,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-s.a.x)*dx+(z-s.a.z)*dz)/l2)),ex=x-(s.a.x+t*dx),ez=z-(s.a.z+t*dz),d=Math.hypot(ex,ez);if(d<s.width/2&&(!best||d<best.d))best={d,width:s.width,q:(dx*ez-dz*ex)/Math.sqrt(l2),psi:Math.atan2(dz,dx)};}return best;};}
     /* Untergrund an einer Stelle: Höhe, Art und Haftfaktor */
     /* Boxengasse (vereinfacht, alle Maße Annahmen): eigene Straße rechts der Start-Ziel-Geraden. Zwischen Strecke und Gasse steht eine
        Boxenmauer; Einfahrt und Ausfahrt sind je 60 m lange Verbindungen. Schnellspur (Limiter 80 km/h), Arbeitsspur, dahinter die Garagen. */
@@ -2863,10 +2881,11 @@ const SPIELWELT = (() => {
     W.boden = (x, z) => { const r = W.strasse(x, z), a = Math.abs(r.q), halb = r.breite / 2, eis = W.thema === 'eis', schnee = W.thema === 'schnee', lose = W.thema === 'wueste' || W.thema === 'dschungel';
       if (W.boxen && r.q > halb - .2 && r.q < halb + W.boxen.breiteBei(W.boxen.rel(r.s))) return { y: r.y, art: 'asphalt', haft: schnee ? .88 : 1, r };
       if (r.abstand < halb + .15) return { y: r.y, art: lose ? 'gras' : 'asphalt', haft: eis ? .68 : schnee ? .88 : W.thema === 'wueste' ? .78 : W.thema === 'dschungel' ? .84 : 1, r };
+      const osm=W.osmRoadAt?.(x,z);if(osm)return {y:W.hoehe(x,z,r),art:'asphalt',haft:1,r:{...r,q:osm.q,abstand:osm.d,breite:osm.width,psi:osm.psi}};
       if (W.geschlossen && !W.offroad && r.abstand < halb + 1.3 && Math.abs(r.kruemmung) > .008) return { y: r.y + .015, art: 'randstein', haft: .9, r };
       return { y: W.hoehe(x, z, r), art: 'gras', haft: eis ? .34 : schnee ? .42 : W.thema === 'wueste' ? .46 : W.thema === 'dschungel' ? .5 : W.thema === 'stadt' ? .75 : .58, r }; };
     /* Bäume und Felsen je Kachel (64 m), immer gleich für dieselbe Kachel */
-    const GROESSE = 64, merk = new Map();
+    const merk = new Map();
     W.GROESSE = GROESSE;
     W.leitplankenschaden = new Map();
     W._leitplankenAenderungen = new Set();
@@ -2955,9 +2974,11 @@ const GELAENDE = (() => {
 
   /* Rechengrößen je Welt: Straßenstücke je Kachel (nur für Rennstrecken vorberechnet) */
   function Gelaende(welt) {
-    const S = W_(), VOR = vorlagen(welt), G = welt.GROESSE, halb = welt.breite / 2, stuecke = new Map();
+    const S = W_(), VOR = vorlagen(welt), G = welt.GROESSE, halb = welt.breite / 2, stuecke = new Map(), osmKacheln = new Map();
     const kachelVon = (x, z) => Math.floor(x / G) + ',' + Math.floor(z / G);
     if (welt.geschlossen) { const P = welt.linie.p; P.forEach((p, i) => { const q = P[(i + 1) % P.length], k = kachelVon((p.x + q.x) / 2, (p.z + q.z) / 2); if (!stuecke.has(k)) stuecke.set(k, []); stuecke.get(k).push(i); }); }
+    if (welt.osm) for (const [art, coords] of welt.osm.roads) { const breite = art === 'motorway' ? 21 : art === 'trunk' ? 16 : art === 'primary' ? 13 : art === 'secondary' ? 11 : art === 'tertiary' ? 9 : art === 'service' ? 5 : 7; for (let i=0;i<coords.length-2;i+=2) { const a={x:coords[i]*3,z:coords[i+1]*3}, b={x:coords[i+2]*3,z:coords[i+3]*3}, k=kachelVon((a.x+b.x)/2,(a.z+b.z)/2); if(!osmKacheln.has(k))osmKacheln.set(k,[]);osmKacheln.get(k).push({a,b,breite,art}); } }
+    if (welt.highway) for(let i=0;i<welt.highway.length-1;i++){const a={x:welt.highway[i][0],z:welt.highway[i][1]},b={x:welt.highway[i+1][0],z:welt.highway[i+1][1]},k=kachelVon((a.x+b.x)/2,(a.z+b.z)/2);if(!osmKacheln.has(k))osmKacheln.set(k,[]);osmKacheln.get(k).push({a,b,breite:21,art:'motorway'});}
     /* Straßenstücke einer Kachel als Paare von Querschnitten */
     function abschnitte(cx, cz) {
       const aus = [];
@@ -3039,6 +3060,7 @@ const GELAENDE = (() => {
             B.viereck(pf(-.2, .27), pf(-.02, .27), pf(.2, 0), pf(.02, 0), [.9, .91, .92], 6, [-Math.cos(a.psi), 0, -Math.sin(a.psi)]); B.viereck(pf(.02, 0), pf(.2, 0), pf(-.02, -.27), pf(-.2, -.27), [.9, .91, .92], 6, [-Math.cos(a.psi), 0, -Math.sin(a.psi)]); }
         }
       }
+      if (welt.osm) for (const {a,b,breite: bw,art} of osmKacheln.get(cx+','+cz)||[]) { const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*bw/2,nz=dx/l*bw/2,y0=welt.hoehe(a.x,a.z)+.055,y1=welt.hoehe(b.x,b.z)+.055,farbe=art==='motorway'?[.105,.11,.12]:[.125,.13,.14]; B.viereck([a.x+nx,y0,a.z+nz],[b.x+nx,y1,b.z+nz],[b.x-nx,y1,b.z-nz],[a.x-nx,y0,a.z-nz],farbe,1,[0,1,0]); if(lod===0&&bw>8){ for(const s of [-1,1]){const e=.025,xx=nx/bw*s*(bw-.4),zz=nz/bw*s*(bw-.4);B.viereck([a.x+xx-e,y0+.018,a.z+zz],[b.x+xx-e,y1+.018,b.z+zz],[b.x+xx+e,y1+.018,b.z+zz],[a.x+xx+e,y0+.018,a.z+zz],[.72,.72,.68],2,[0,1,0]);} } }
     }
     /* Start-Ziel-Bogen und Tribüne */
     function bauwerke(B, cx, cz) {
@@ -3081,9 +3103,11 @@ const GELAENDE = (() => {
       if (H.some(r => r.some(h => h < welt.WASSER))) { const x = cx * G, z = cz * G, y = welt.WASSER; B.viereck([x, y, z], [x + G, y, z], [x + G, y, z + G], [x, y, z + G], welt.wasserFarbe || [.012, .03, .035], 7, [0, 1, 0]); }
       strasse(B, cx, cz, lod); if (lod < 2) bauwerke(B, cx, cz);
       /* Stadtkurs: Häuser statt Bäume (Quader mit beleuchteten Fenstern, gestalterisch) */
-      if (welt.thema === 'stadt' && lod < 2) for (const o of obj) { const br = 6 * o.gr, hh = 9 + 26 * S.zufall(o.x | 0, o.z | 0, 5), ton = .12 + .1 * S.zufall(o.x | 0, o.z | 0, 6);
+      if (welt.thema === 'stadt' && lod < 2 && !welt.osm) for (const o of obj) { const br = 6 * o.gr, hh = 9 + 26 * S.zufall(o.x | 0, o.z | 0, 5), ton = .12 + .1 * S.zufall(o.x | 0, o.z | 0, 6);
         B.kasten([o.x, o.y + hh / 2, o.z], br * 1.7, hh, br * 1.3, o.dreh, [ton, ton * 1.02, ton * 1.12], 0);
         if (lod === 0) for (let w = 0; w < 4; w++) for (let h2 = 0; h2 < Math.floor(hh / 4); h2++) if (S.zufall(o.x | 0, h2 + w * 7, o.z | 0) > .35) { const cw = Math.cos(o.dreh), sw = Math.sin(o.dreh), lx = br * .85 + .05, lz = (w - 1.5) * br * .3; B.kasten([o.x + cw * lx - sw * lz, o.y + 2.5 + h2 * 4, o.z + sw * lx + cw * lz], .1, 1.4, br * .18, o.dreh, [.95, .78, .35], 6); } }
+      if (welt.osm && lod < 2) { for(const [x,z,bw,bd,kind] of welt.osm.buildings){const px=x*3,pz=z*3;if(Math.floor(px/G)!==cx||Math.floor(pz/G)!==cz)continue;const hh=kind==='apartments'?25:kind==='industrial'?11:kind==='commercial'?16:10+S.zufall(x,z,51)*8,base=welt.hoehe(px,pz),tone=.14+.06*S.zufall(x,z,52);B.kasten([px,base+hh/2,pz],bw*3,hh,bd*3,S.zufall(x,z,53)*.3,[tone,tone*1.04,tone*1.12],0);if(lod===0&&S.zufall(x,z,54)>.52)for(let k=-1;k<=1;k++)B.kasten([px+k*bw*.72,base+2.6,pz+bd*1.48],.7,1.3,.12,.02,[.9,.7,.32],6);}}
+      if (welt.pois && lod === 0) for(const poi of welt.pois){if(Math.floor(poi.x/G)!==cx||Math.floor(poi.z/G)!==cz)continue;const y=welt.hoehe(poi.x,poi.z);B.kasten([poi.x,y+3,poi.z],18,6,12,.2,[.24,.25,.27],4);B.kasten([poi.x,y+6.3,poi.z],12,.3,1,.2,poi.farbe,8);B.kasten([poi.x,y+8.8,poi.z],.35,5,.35,.2,[.2,.2,.21],5);}
       /* Bäume und Felsen */
       if (lod < 3) obj.forEach((o, k) => { if (o.art === 'haus') return; if (lod === 2 && k % 2) return; const v = VOR[o.art][k % 4], c = Math.cos(o.dreh), s = Math.sin(o.dreh), g = o.art === 'fels' ? o.gr * .95 : o.gr * 1.05, schritt = lod === 2 && o.art !== 'fels' ? 2 : 1;
         for (let t = 0; t < v.length; t += 3 * schritt) for (let m = 0; m < 3; m++) { const [p, n, f, mat] = v[t + m], gross = schritt > 1 ? 1.2 : 1; B.ecke([o.x + (c * p[0] - s * p[2]) * g * gross, o.y + p[1] * g, o.z + (s * p[0] + c * p[2]) * g * gross], [c * n[0] - s * n[2], n[1], s * n[0] + c * n[2]], f, mat); } });
@@ -3694,6 +3718,7 @@ const KARRIERE = (() => {
     { id: 'e15', modus: 'wuestenpiste', runden: '10', gegner: '5', staerke: 'schwer', wetter: 'sand', verschleiss: 'real', basis: 16000, braucht: 'e13' },
     { id: 'e16', modus: 'schneepass', runden: '5', gegner: '5', staerke: 'schwer', wetter: 'schnee', verschleiss: 'real', basis: 15000, braucht: 'e14' },
     { id: 'e17', modus: 'speedring', runden: '5', gegner: '5', staerke: 'schwer', wetter: 'trocken', verschleiss: 'real', basis: 25000, braucht: 'e10', autos: ['v9', 'ht', 'z9', 'n1', 'p2'] },
+    { id: 'e18', modus: 'berlin', runden: '3', gegner: '4', staerke: 'mittel', wetter: 'trocken', verschleiss: 'aus', basis: 6500, braucht: 'e1', autos: ['motoS', 'motoN', 'motoA'] },
     { id: 'e8', modus: 'grossring', runden: '10', gegner: '5', staerke: 'schwer', wetter: 'trocken', verschleiss: 'real', basis: 14000, braucht: 'e7' },
   ];
   /* Einmalige Erfolge mit Credit-Prämie (frei gewählte Spielwerte) */
@@ -4414,7 +4439,7 @@ const SPIEL = (() => {
     stoppe(); karriereEvent = null; const S = S_();
     const kartenKnopf = ([k, [name, text]]) => el('button', { type: 'button', class: 'skarte', id: 's-modus-' + k, 'aria-pressed': wahl.modus === k, onclick: () => { wahl.modus = k; merke(); karten.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.id === 's-modus-' + k)); bestzeile(); vorschau(); } }, el('b', {}, name), el('span', {}, text));
     /* Spielarten nach Art geordnet */
-    const GRUPPEN = [['freie', ['offen', 'autobahn']], ['strecken', ['waldring', 'bergkurs', 'seenschleife', 'hochland', 'grossring', 'waldsprint', 'kuestenring']], ['schnell', ['flugfeld', 'speedring']], ['landschaft', ['kuestenpass', 'wuestenpiste', 'schneepass', 'stadtkurs']], ['offroad', ['eissee', 'dschungelpfad', 'duenenrallye']]], bekannt = new Set(GRUPPEN.flatMap(g => g[1]));
+    const GRUPPEN = [['freie', ['offen', 'autobahn']], ['stadt', ['berlin']], ['strecken', ['waldring', 'bergkurs', 'seenschleife', 'hochland', 'grossring', 'waldsprint', 'kuestenring']], ['schnell', ['flugfeld', 'speedring']], ['landschaft', ['kuestenpass', 'wuestenpiste', 'schneepass', 'stadtkurs']], ['offroad', ['eissee', 'dschungelpfad', 'duenenrallye']]], bekannt = new Set(GRUPPEN.flatMap(g => g[1]));
     const karten = el('div', { class: 'skartengruppen' }, ...GRUPPEN.map(([g, ids], gi) => { const eintraege = Object.entries(S.modi).filter(([k]) => ids.includes(k) || (gi === GRUPPEN.length - 1 && !bekannt.has(k))); return eintraege.length ? el('section', { class: 'sgruppe' }, el('h3', {}, S.modiGruppen[g]), el('div', { class: 'skarten' }, ...eintraege.map(kartenKnopf))) : null; }).filter(Boolean));
     const best = el('p', { class: 'leise', id: 's-best' });
     /* Streckenvorschau: Verlauf, Länge, Höhenprofil, engste Kurve (aus den Streckendaten berechnet) */
@@ -5076,8 +5101,9 @@ const SPIEL = (() => {
       let P2;
       if (zeitfahren) {
         const l = welt.linie.p;
-        if (!kartenbild.m) { const xs = l.map(p => p.x), zs = l.map(p => p.z), x0 = Math.min(...xs), z0 = Math.min(...zs), scale = (w - 40) / Math.max(Math.max(...xs) - x0, Math.max(...zs) - z0); kartenbild.m = (x, z) => [20 + (x - x0) * scale, 20 + (z - z0) * scale]; }
+        if (!kartenbild.m) { let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;for(const p of l){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}if(welt.osm)for(const [,c]of welt.osm.roads)for(let i=0;i<c.length;i+=2){const x=c[i]*3,z=c[i+1]*3;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);}const scale=(w-40)/Math.max(x1-x0,z1-z0);kartenbild.m=(x,z)=>[20+(x-x0)*scale,20+(z-z0)*scale];}
         P2 = kartenbild.m;
+        if(welt.osm){for(const [art,c] of welt.osm.roads){kg.beginPath();for(let i=0;i<c.length;i+=2){const [x,y]=P2(c[i]*3,c[i+1]*3);i?kg.lineTo(x,y):kg.moveTo(x,y);}kg.strokeStyle=art==='motorway'||art==='trunk'?'#f0aa55':'#697887';kg.lineWidth=art==='motorway'||art==='trunk'?3:1.15;kg.stroke();}if(welt.highway?.length){kg.beginPath();welt.highway.forEach(([x,z],i)=>{const [px,py]=P2(x,z);i?kg.lineTo(px,py):kg.moveTo(px,py);});kg.strokeStyle='#f0aa55';kg.lineWidth=4;kg.stroke();}for(const [label,x,z,color] of [['P',-420,90,'#3b9bea'],['G',-120,240,'#42bd78'],['T',180,-130,'#ffa53b'],['A',430,160,'#ec5972']]){const [px,py]=P2(x,z);punktM(px,py,color,6);kg.fillStyle='#fff';kg.font='bold 10px system-ui';kg.textAlign='center';kg.fillText(label,px,py+3);}kg.textAlign='left';}
         kg.beginPath(); l.forEach((p, i) => { const [x, y] = P2(p.x, p.z); i ? kg.lineTo(x, y) : kg.moveTo(x, y); }); kg.closePath();
         kg.strokeStyle = '#000a'; kg.lineWidth = 18; kg.stroke(); kg.strokeStyle = '#d8e4ed'; kg.lineWidth = 7; kg.stroke();
         for (const gate of [0, ...tore]) { const p = welt.punkt(gate), [x, y] = P2(p.x, p.z); punktM(x, y, gate ? '#43b9f5' : '#ffb52e', 6); }
@@ -5171,7 +5197,7 @@ const SPIEL = (() => {
   }
   window.r1MultiplayerPrepareGame = config => {
     const mode = typeof config === 'string' ? config : config?.mode;
-    const maps = ['offen','autobahn','waldring','bergkurs','seenschleife','hochland','grossring','flugfeld','speedring','kuestenpass','wuestenpiste','schneepass','stadtkurs'];
+    const maps = ['offen','autobahn','waldring','bergkurs','seenschleife','hochland','grossring','flugfeld','speedring','kuestenpass','wuestenpiste','schneepass','stadtkurs','berlin'];
     const map = typeof config === 'object' && maps.includes(config.map) ? config.map : (mode === 'race' ? 'waldring' : 'offen');
     stoppe();
     wahl.modus = map;
@@ -5196,7 +5222,7 @@ function starte(){
   const $=s=>document.querySelector(s), el=(tag,attr={},...kinder)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(attr)){if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v);}e.append(...kinder);return e;};
   const R1=FAHRZEUG.teile, index=l=>Object.fromEntries(l.map(t=>[t.id,t]));
   let teile=R1, nachId=index(R1), eigen=false, r1Zustand=null;
-  const tname=id=>nachId[id].name??T.teile[id];
+  const tname=id=>nachId[id]?.name??T.teile[id]??id;
   const KEY=AUTO.key('v1');
   $('#marke').textContent=AUTOS[AUTO.id].kurz;
   const autowahl=$('#autowahl');autowahl.setAttribute('aria-label',T.autos.wahl);autowahl.append(...Object.entries(AUTOS).map(([k,a])=>el('option',{value:k},a.name)));autowahl.value=AUTO.id;autowahl.onchange=()=>wechsle(autowahl.value);
@@ -5347,7 +5373,8 @@ function starte(){
   const geoeffnet=new Set(['karosserie','aero']);
   function liste(){const box=$('#liste'),oben=box.scrollTop;box.textContent='';
     for(const [g,name] of Object.entries(T.gruppen)){if(!teile.some(t=>t.gruppe===g))continue;const d=el('details',{},el('summary',{},name));if(geoeffnet.has(g)||(auswahl&&nachId[auswahl].gruppe===g))d.open=true;d.ontoggle=()=>d.open?geoeffnet.add(g):geoeffnet.delete(g);
-      for(const t of teile.filter(t=>t.gruppe===g&&!t.motor&&!t.motorHaube&&!t.vorne&&!t.vorneHaube&&(!AUTOS[AUTO.id].form.spezial||t.pos.length))){const z=zustand[t.id];
+      const spezial=AUTOS[AUTO.id].form.spezial,praefix={motorrad:'moto',rollstuhl:'stuhl',mobil:'mobil'}[spezial],gezeigt=new Set();
+      for(const t of teile.filter(t=>t.gruppe===g&&!t.motor&&!t.motorHaube&&!t.vorne&&!t.vorneHaube&&(!spezial||t.id.startsWith(praefix)))){if(gezeigt.has(t.id)||!tname(t.id)||!zustand[t.id])continue;gezeigt.add(t.id);const z=zustand[t.id];
         const haken=el('input',{type:'checkbox',id:'s-'+t.id,'aria-label':T.sichtbar+': '+tname(t.id),onchange:()=>{z.sichtbar=haken.checked;merken();inspektor();neu();if(modus==='vergl')vgl.zeige();}});haken.checked=z.sichtbar;
         d.append(el('div',{class:'zeile'+(auswahl===t.id?' an':'')},haken,el('button',{id:'t-'+t.id,onclick:()=>waehle(t.id),onpointerenter:()=>{hover=t.id;neu();},onpointerleave:()=>{hover=null;neu();}},tname(t.id))));}
       box.append(d);}box.scrollTop=oben;}
