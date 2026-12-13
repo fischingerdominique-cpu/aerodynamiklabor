@@ -1142,7 +1142,6 @@ function baueFahrzeug(id) {
       fahrzeugMetadaten={...fahrzeugMetadaten,radV:.17,radH:.17,achsV:.46,achsH:-.40,spurV:.54,spurH:.50,halbLaenge:.72,halbBreite:.38,radstand:.86,typ:'mobil'};
     }
   }
-  if(FORM.spezial)teile.splice(0,teile.length,...teile.filter(t=>t.pos.length));
   return { id, name:A.name, teile, varianten, radius:RADIUS, ...fahrzeugMetadaten, spiegel, scheibe, lenkachse, lampen, kamerapunkt, augSenk, dachY: x => FORM.offen ? null : dachY(x) };
 }
 let FAHRZEUG = baueFahrzeug(AUTO.id);
@@ -5348,7 +5347,7 @@ function starte(){
   const geoeffnet=new Set(['karosserie','aero']);
   function liste(){const box=$('#liste'),oben=box.scrollTop;box.textContent='';
     for(const [g,name] of Object.entries(T.gruppen)){if(!teile.some(t=>t.gruppe===g))continue;const d=el('details',{},el('summary',{},name));if(geoeffnet.has(g)||(auswahl&&nachId[auswahl].gruppe===g))d.open=true;d.ontoggle=()=>d.open?geoeffnet.add(g):geoeffnet.delete(g);
-      for(const t of teile.filter(t=>t.gruppe===g&&!t.motor&&!t.motorHaube&&!t.vorne&&!t.vorneHaube)){const z=zustand[t.id];
+      for(const t of teile.filter(t=>t.gruppe===g&&!t.motor&&!t.motorHaube&&!t.vorne&&!t.vorneHaube&&(!AUTOS[AUTO.id].form.spezial||t.pos.length))){const z=zustand[t.id];
         const haken=el('input',{type:'checkbox',id:'s-'+t.id,'aria-label':T.sichtbar+': '+tname(t.id),onchange:()=>{z.sichtbar=haken.checked;merken();inspektor();neu();if(modus==='vergl')vgl.zeige();}});haken.checked=z.sichtbar;
         d.append(el('div',{class:'zeile'+(auswahl===t.id?' an':'')},haken,el('button',{id:'t-'+t.id,onclick:()=>waehle(t.id),onpointerenter:()=>{hover=t.id;neu();},onpointerleave:()=>{hover=null;neu();}},tname(t.id))));}
       box.append(d);}box.scrollTop=oben;}
