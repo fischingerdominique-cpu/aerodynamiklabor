@@ -440,6 +440,19 @@ const AUTOS = {
     f => { f.offroad = true; f.radius = .45; f.offen = true; f.boden = f.boden.map(([x, y]) => [x, y + .16]); f.schulter = f.schulter.map(([x, y]) => [x, y + .035]); });
   ableiten('o9', 'e5', 'O9', 'O9 Titan Hochlader', '#d84b27', { A: 2.95, cw: .425, ca: -.06 }, { bauart: 'v8', hubraum: 5200, drehmoment: 1.24, grundmasse: 2680, schwerpunkt: .78, heck: .50, radradius: .57, serie: { motor: 'turbo', antrieb: 'allrad', reifen: 'allterrain', feder: 128, stabi: 108 } },
     f => { f.offroad = true; f.radius = .57; f.innenDy += .28; f.flDy += .30; for (const k of ['breite', 'schulter', 'mitte', 'boden', 'dach']) f[k] = f[k].map(([x, y]) => [x, y + .28]); f.breite = f.breite.map(([x, y]) => [x, y + .035]); });
+  /* Leichtfahrzeuge: eigenständige Radstände, Spuren und Formen statt Pkw-Karosserien. */
+  const spezial = (id, kurz, name, lack, typ, phys, form) => {
+    const b = structuredClone(AUTOS.l3); b.kurz = kurz; b.name = name; b.form.lack = lack; b.form.spezial = typ;
+    b.form.spurV = phys.spurV; b.form.spurH = phys.spurH; b.form.radstand = phys.radstand; b.form.radV = phys.radV; b.form.radH = phys.radH;
+    b.form.style = form; b.form.offen = true; b.aero = phys.aero; b.antrieb = { ...b.antrieb, ...phys.antrieb }; AUTOS[id] = b;
+  };
+  spezial('tw1','TW1','TW1 Turbo-Rollstuhl','#39c9b0','rollstuhl',{spurV:.50,spurH:.68,radstand:.70,radV:.11,radH:.31,aero:{A:.65,cw:.72,ca:0},antrieb:{bauart:'elektro',elektro:{M:18,n:4200},hubraum:null,drehmoment:1,grundmasse:105,schwerpunkt:.42,heck:.5,radradius:.31,gaenge:[1],achse:10,anfahr:0,drehzahl:[4200,4800,4500],serie:{motor:'elektro',antrieb:'heck',reifen:'allterrain'}}},{});
+  spezial('ms1','MS1','MS1 Senioren-Mobil','#e8bb48','mobil',{spurV:.52,spurH:.48,radstand:.86,radV:.17,radH:.17,aero:{A:.82,cw:.68,ca:0},antrieb:{bauart:'elektro',elektro:{M:1.2,n:3000},hubraum:null,drehmoment:1,grundmasse:115,schwerpunkt:.68,heck:.5,radradius:.17,gaenge:[1],achse:8,anfahr:0,drehzahl:[3000,3500,3200],serie:{motor:'elektro',antrieb:'heck',reifen:'strasse'}}},{});
+  spezial('motoS','MTS','MTS Supersport','#d92b39','motorrad',{spurV:0,spurH:0,radstand:1.40,radV:.31,radH:.31,aero:{A:.62,cw:.48,ca:0},antrieb:{bauart:'r4',hubraum:999,drehmoment:.88,grundmasse:205,schwerpunkt:.56,heck:.48,radradius:.31,gaenge:[2.8,2.0,1.58,1.32,1.14,1.02],achse:3.1,anfahr:6500,drehzahl:[13500,15000,14500],serie:{motor:'sauger',antrieb:'heck',reifen:'sport'}}},'sport');
+  spezial('motoN','MTN','MTN Naked','#2679cf','motorrad',{spurV:0,spurH:0,radstand:1.43,radV:.30,radH:.30,aero:{A:.68,cw:.62,ca:0},antrieb:{bauart:'v6',hubraum:900,drehmoment:.82,grundmasse:215,schwerpunkt:.55,heck:.49,radradius:.30,gaenge:[2.6,1.9,1.5,1.28,1.12,1.0],achse:3.0,anfahr:5000,drehzahl:[9500,11000,10500],serie:{motor:'sauger',antrieb:'heck',reifen:'sport'}}},'naked');
+  spezial('motoA','MTA','MTA Reise-Enduro','#6c9c4a','motorrad',{spurV:0,spurH:0,radstand:1.52,radV:.36,radH:.34,aero:{A:.78,cw:.58,ca:0},antrieb:{bauart:'v6',hubraum:1100,drehmoment:.95,grundmasse:245,schwerpunkt:.58,heck:.50,radradius:.36,gaenge:[2.7,1.9,1.5,1.28,1.12,1.0],achse:2.9,anfahr:4500,drehzahl:[9000,10500,10000],serie:{motor:'sauger',antrieb:'heck',reifen:'allterrain'}}},'adventure');
+  const radstaende={r1:2.70,g9:2.62,s4:2.84,e5:2.90,m8:2.72,l3:2.35,h2:2.60,x1:2.86,fr1:3.60,c2:2.48,a4:2.78,t5:2.82,d6:2.68,p2:2.95,ht:2.72,z9:2.68,s2:2.35,u7:2.78,n1:3.05,v9:2.72,o4:2.86,k8:2.86,g5:2.92,t9:2.70,e9:2.84,i7:2.92,j7:2.85,d7:2.48,o9:3.10};
+  for(const [id,wb] of Object.entries(radstaende)) AUTOS[id].form.radstand ??= wb;
 })();
 /* Gewähltes Fahrzeug; Speicherschlüssel des R1 bleiben unverändert */
 const AUTO = { id: 'r1', key: k => 'aerolabor.' + AUTO.id + '.' + k };
@@ -543,7 +556,7 @@ function baueFahrzeug(id) {
       FORM.dach=FORM.dach.map(([x,y])=>[x,y+.1*fl*ramp(x,.0,.45,1.0,1.2)]); }
     FORM.flachAnpassung=true; }
   const breite = kurve(FORM.breite), schulter = kurve(FORM.schulter), mitte = kurve(FORM.mitte), bodenY = kurve(FORM.boden);
-  const RADIUS=FORM.radius, ACHSEN=[1.35,-1.30], BOGEN=.43*FORM.radius/.345;
+  const RADIUS=FORM.radius, ACHSEN=[FORM.radstand ? FORM.radstand*.5 : 1.35, FORM.radstand ? -FORM.radstand*.5 : -1.30], SPUR=[FORM.spurV ?? breite(ACHSEN[0])*1.84, FORM.spurH ?? breite(ACHSEN[1])*1.84], BOGEN=.43*FORM.radius/.345;
   /* Flächen am Bug und Heck wurden für den R1 entworfen und werden auf die Stirnfläche des Fahrzeugs übertragen */
   const R1F = AUTOS.r1.form, r1Boden = kurve(R1F.boden), r1Schulter = kurve(R1F.schulter);
   const vy = (x, y) => bodenY(x) + (y - r1Boden(x)) * (schulter(x) - bodenY(x)) / (r1Schulter(x) - r1Boden(x));
@@ -734,7 +747,7 @@ function baueFahrzeug(id) {
   /* Räder */
   const fe=teil('felgen','raeder','aluB','#8b9096'), rf=teil('reifen','raeder','gummi','#101112'), bs=teil('scheiben','raeder','edelstahl','#8d8a84'), bz=teil('saettel','raeder','uni','#e0a100'), rh=teil('radhaus','technik','kunststoff','#0c0d0e');
   { const RADIUS=.345, BOGEN=.43;
-  ACHSEN.forEach((x,i)=>{ const b=i?.31:.27, zm=i?.84:.82; for(const s of [-1,1]){ const c=[x,RADIUS,s*zm], Z=v=>s*v;
+  ACHSEN.forEach((x,i)=>{ const b=i?.31:.27, zm=SPUR[i]/2; for(const s of [-1,1]){ const c=[x,RADIUS,s*zm], Z=v=>s*v;
     /* Lauffläche: echte Rillen im Gummi je nach Serienreifen (Straße: 4 Längsrillen + Lamellen, Sport: 3, Semislick: 2 flache, Slick: glatt mit Wölbung) */
     { const art = (A.antrieb.serie && A.antrieb.serie.reifen) || 'sport', RL = { strasse: [-.30, -.10, .10, .30], sport: [-.24, -.08, .08, .24], semislick: [-.18, 0, .18], slick: [], winter: [-.29, -.14, .14, .29], allterrain: [-.34, -.17, 0, .17, .34] }[art] || [], tief = { strasse: .0085, sport: .007, semislick: .0035, slick: 0, winter: .009, allterrain: .012 }[art], rb = art === 'allterrain' ? .009 : .0065, lauf = b / 2 - .05, kr = art === 'slick' ? .0025 : .0012;
       const pr = [[.255, Z(-b / 2)], [.30, Z(-b / 2 - .012)], [.335, Z(-b / 2 + .015)], [RADIUS - .006, Z(-lauf - .006)], [RADIUS - kr * 2, Z(-lauf)]];
@@ -790,7 +803,7 @@ function baueFahrzeug(id) {
       rohr(buegel, [[2.28, frontY, s * spur], [2.38, frontY + .12, s * spur], [2.38, frontY + .42, s * (spur - .12)], [2.28, frontY + .52, s * (spur - .2)]], .045, 10);
       rohr(buegel, [[-2.27, heckY, s * spur], [-2.38, heckY + .1, s * spur], [-2.38, heckY + .34, s * (spur - .12)]], .04, 10);
       rohr(buegel, [[-1.42, bodenY(-1.42) + .07, s * (spur + .03)], [-.48, bodenY(-.48) + .07, s * (spur + .03)], [.52, bodenY(.52) + .07, s * (spur + .03)], [1.30, bodenY(1.30) + .07, s * (spur + .03)]], .04, 10);
-      for (let i = 0; i < ACHSEN.length; i++) { const x = ACHSEN[i], zm = i ? .84 : .82, z = s * (zm - .16), y0 = RADIUS + .04, y1 = RADIUS + .39;
+      for (let i = 0; i < ACHSEN.length; i++) { const x = ACHSEN[i], zm = SPUR[i]/2, z = s * (zm - .16), y0 = RADIUS + .04, y1 = RADIUS + .39;
         stab(fahrwerk, [x + (i ? .02 : -.02), y0, z], [x, y1, z], .026, 10);
         rohr(fahrwerk, reihe(48, q => { const a = q * 6.2832 * 6, r = .044; return [x + r * Math.cos(a), y0 + (y1 - y0) * q, z + r * Math.sin(a)]; }), .008, 6);
         rohr(fahrwerk, [[x - .27, y0 + .02, s * .55], [x, y0 + .10, s * (zm - .12)], [x + .24, y0 + .02, s * .55]], .025, 8);
@@ -865,8 +878,9 @@ function baueFahrzeug(id) {
   const bo=innen('boden','alcantara','#202225'); quader(bo,[-.10,.20,0],[1.75,.03,1.50]); quader(bo,[-.98,.50,0],[.03,.62,1.45]); quader(bo,[.77,.45,0],[.03,.50,1.45]);
   /* ---------- Sitze: Bauformen. Lokale Lehnenkoordinaten u (nach oben), n (nach vorne), um 0,28 rad geneigt ---------- */
   const NEIG=.28, lehne=(u,n,z)=>[-.54-u*Math.sin(NEIG)+n*Math.cos(NEIG),.40+u*Math.cos(NEIG)+n*Math.sin(NEIG),z];
+  const einsitzer = ['fr1', 'd7'].includes(id);
   function bauSitz({hoehe,wange,schulter,kopf,schale,breite:br}){
-    const g={sitzF:netzLeer(),sitzB:netzLeer(),sitzschalen:netzLeer(),naehte:netzLeer(),gurte:netzLeer()}, sitzplaetze=['fr1','d7'].includes(id)?[['sitzF',-.37]]:[['sitzF',-.37],['sitzB',.37]];
+    const g={sitzF:netzLeer(),sitzB:netzLeer(),sitzschalen:netzLeer(),naehte:netzLeer(),gurte:netzLeer()}, sitzplaetze=einsitzer?[['sitzF',0]]:[['sitzF',-.37],['sitzB',.37]];
     for(const [id,z] of sitzplaetze){ const t=g[id], L=(u,n,dz,d,l,b,m=t)=>quader(m,lehne(u,n,z+dz),[d,l,b],NEIG);
       quader(t,[-.30,.34,z],[.48,.09,br],.08); L(hoehe/2,-.08,0,.09,hoehe,br-.02);
       for(const s of [-1,1]){ quader(t,[-.30,.365+wange/2,z+s*(br/2+.025)],[.46,.05+wange,.065],.08); L(hoehe*.38,-.08+wange/2,s*(br/2+.015),.07+wange,hoehe*.72,.065);
@@ -932,7 +946,8 @@ function baueFahrzeug(id) {
     const leer = id => { const t = teile.find(q => q.id === id); if (t) { t.pos = []; t.nor = []; } return t; };
     for (const id of ['dach','dachhimmel','saeulen','frontscheibe','heckscheibe','seitenscheiben','fugen','radlaeufe','einlass','spiegelL','spiegelR','scheinwerfer','scheinwerferglas','lichtring','projektor','fernlicht','klarglas','blinkerL','blinkerR','rueckglas','bremsleuchte','rueckleuchten','schweller','abgas','frontschuerze','haube','kotflVL','kotflVR','tuerL','tuerR','seitenteilL','seitenteilR','motorhaube','heckschuerze'])
       leer(id);
-    for (const t of teile) if (t.gruppe === 'innen' && !['lenkrad','lenkradnaht','wippen'].includes(t.id)) { t.pos = []; t.nor = []; }
+    const offenSichtbar = ['lenkrad','lenkradnaht','wippen', ...(einsitzer ? ['sitzF','sitzschalen','naehte','gurte'] : [])];
+    for (const t of teile) if (t.gruppe === 'innen' && !offenSichtbar.includes(t.id)) { t.pos = []; t.nor = []; }
     const PI2 = 2 * Math.PI, sup = (c, e) => Math.sign(c) * Math.pow(Math.abs(c), 2 / e), K = kurve;
     const prof = (s, x) => ({ w: x.w, yb: x.yb, yt: x.yt, zc: x.zc, e: x.e || 3, s });
     const pt = (S, x, th) => { const h = (S.yt(x) - S.yb(x)) / 2, ym = (S.yt(x) + S.yb(x)) / 2; return [x, ym + h * sup(Math.sin(th), S.e), (S.zc ? S.zc(x) * S.s : 0) + S.w(x) * sup(Math.cos(th), S.e)]; };
@@ -988,7 +1003,7 @@ function baueFahrzeug(id) {
     { const t = teile.find(q => q.id === 'stuetzen'), bw = bauFluegel([[-2.10,.36,.20,.012,.2]], .32, () => {}); t.pos = t.pos.concat(bw.fluegel.pos); t.nor = t.nor.concat(bw.fluegel.nor); const v = varianten.fluegel.gross; v.stuetzen.pos = t.pos.slice(); v.stuetzen.nor = t.nor.slice(); }
     /* Radblenden wie bei den heutigen Formelwagen: flache Scheibe vor der Felge mit farbiger Mutter */
     { const rb = teil('radblenden', 'karosserie', 'carbonM', '#16181b'), mu = teil('radmutter', 'karosserie', 'metallic', LACK);
-      ACHSEN.forEach((xa, i) => { for (const sg of [-1, 1]) { const z = sg * ((i ? .84 : .82) + (i ? .31 : .27) / 2 + .03); flaeche(rb, (r, w) => [xa + r * Math.cos(w), RADIUS + r * Math.sin(w), z], .001, .235, 0, PI2, 4, 28); flaeche(mu, (r, w) => [xa + r * Math.cos(w), RADIUS + r * Math.sin(w), z + sg * .006], .001, .05, 0, PI2, 2, 20); } }); }
+      ACHSEN.forEach((xa, i) => { for (const sg of [-1, 1]) { const z = sg * (SPUR[i]/2 + (i ? .31 : .27) / 2 + .03); flaeche(rb, (r, w) => [xa + r * Math.cos(w), RADIUS + r * Math.sin(w), z], .001, .235, 0, PI2, 4, 28); flaeche(mu, (r, w) => [xa + r * Math.cos(w), RADIUS + r * Math.sin(w), z + sg * .006], .001, .05, 0, PI2, 2, 20); } }); }
     /* Unterboden schmaler, Auspuff mittig, Rücklicht */
     for (const id of ['unterboden']) { const t = teile.find(q => q.id === id); for (let i = 2; i < t.pos.length; i += 3) t.pos[i] *= .6; }
     stab(teil('abgas', 'technik', 'titan', '#8a7f74'), [-2.18, .40, 0], [-2.30, .40, 0], .045, 20);
@@ -1078,7 +1093,42 @@ function baueFahrzeug(id) {
     /* Haubenzustand: nur sichtbar, wenn geöffnet */
     teile.find(q => q.id === 'motorhaubeAuf') && (teile.find(q => q.id === 'motorhaubeAuf').zeige = null);
   }
-  return { id, name:A.name, teile, varianten, radius:RADIUS, spiegel, scheibe, lenkachse, lampen, kamerapunkt, augSenk, dachY: x => FORM.offen ? null : dachY(x) };
+  let fahrzeugMetadaten = { radV: RADIUS, radH: RADIUS, achsV: ACHSEN[0], achsH: ACHSEN[1], spurV: SPUR[0], spurH: SPUR[1], halbLaenge: 2.3, halbBreite: Math.max(...SPUR)/2 + .12, radstand: ACHSEN[0]-ACHSEN[1], typ: FORM.spezial || 'auto' };
+  if (FORM.spezial) {
+    for (const t of teile) { t.pos=[]; t.nor=[]; }
+    const farbe=FORM.lack, rahmen=teil('spezialRahmen','karosserie','metallic',farbe), dunkel=teil('spezialDunkel','technik','kunststoff','#171a1d'), polster=teil('spezialPolster','innen','leder','#292a2b'), gummi=teil('spezialReifen','raeder','gummi','#101112'), alu=teil('spezialFelgen','raeder','aluB','#a9afb4'), glas=teil('spezialGlas','glas','glas','#6c929d');
+    const rad=(x,y,z,r,w=.11)=>{ drehkoerper(gummi,[x,y,z],[[r,-w/2],[r*1.03,-w*.38],[r*1.03,w*.38],[r,w/2]],32); drehkoerper(alu,[x,y,z],[[r*.65,-w*.53],[r*.65,w*.53]],24); };
+    if (FORM.spezial==='motorrad') {
+      const enduro=FORM.style==='adventure', sport=FORM.style==='sport', rf=FORM.radV, rr=FORM.radH, xf=FORM.radstand*.5, xr=-FORM.radstand*.5;
+      rad(xf,rf,0,rf,.13); rad(xr,rr,0,rr,.15);
+      rohr(rahmen,[[xr,.48,0],[-.28,.65,0],[.12,.69,0],[xf,.50,0]],.045,10); rohr(dunkel,[[xr,.48,0],[-.5,.57,0],[-.28,.65,0]],.038,10);
+      ellipsoid(dunkel,[-.10,.51,0],[.23,.20,.18],16); ellipsoid(rahmen,[.04,.87,0],[sport?.35:.28,sport?.19:.22,.23],20);
+      quader(polster,[-.35,.90,0],[.48,.10,.27],.06); quader(polster,[-.64,.86,0],[.24,.10,.26],-.08);
+      rohr(dunkel,[[xf,.52,-.045],[xf-.10,1.04,-.045]],.035,10); rohr(dunkel,[[xf,.52,.045],[xf-.10,1.04,.045]],.035,10);
+      stab(rahmen,[xf-.25,1.05,-.28],[xf-.25,1.05,.28],.022,10); stab(dunkel,[xf-.15,1.08,-.24],[xf-.15,1.08,.24],.018,10);
+      if (sport) { ellipsoid(rahmen,[.48,.90,0],[.34,.40,.25],20); ellipsoid(glas,[.59,1.22,0],[.18,.18,.20],16); }
+      else if(enduro){ quader(rahmen,[.27,1.04,0],[.42,.36,.38]); quader(glas,[.48,1.29,0],[.035,.34,.30]); quader(dunkel,[.53,.81,0],[.25,.25,.30]); }
+      else { ellipsoid(rahmen,[.40,.81,0],[.27,.23,.22],16); ellipsoid(dunkel,[.56,.90,0],[.15,.12,.17],16); }
+      for(const s of [-1,1]) { rohr(dunkel,[[.02,.52,s*.15],[.45,.49,s*.13]],.022,8); rohr(dunkel,[[-.48,.49,s*.14],[-.22,.47,s*.14]],.025,8); }
+      fahrzeugMetadaten={...fahrzeugMetadaten,radV:rf,radH:rr,achsV:xf,achsH:xr,spurV:0,spurH:0,halbLaenge:FORM.radstand/2+rf,halbBreite:.42,radstand:FORM.radstand,typ:'motorrad'};
+    } else if(FORM.spezial==='rollstuhl') {
+      rad(-.40,.31,-.34,.31,.055); rad(-.40,.31,.34,.31,.055); rad(.30,.105,-.23,.105,.07); rad(.30,.105,.23,.105,.07);
+      quader(rahmen,[-.16,.34,0],[.84,.10,.42]); quader(polster,[-.20,.59,0],[.40,.10,.38]); quader(polster,[-.48,.86,0],[.12,.60,.38]);
+      for(const s of [-1,1]) { stab(rahmen,[-.40,.33,s*.27],[.30,.26,s*.25],.025,10); quader(rahmen,[-.05,.66,s*.29],[.48,.045,.055]); }
+      stab(dunkel,[.10,.70,-.22],[.26,.78,-.22],.025,8); ellipsoid(rahmen,[.27,.80,-.22],[.10,.045,.06],12);
+      quader(rahmen,[.12,.37,0],[.38,.10,.20]); ellipsoid(rahmen,[.15,.47,0],[.16,.11,.14],16);
+      fahrzeugMetadaten={...fahrzeugMetadaten,radV:.105,radH:.31,achsV:.30,achsH:-.40,spurV:.46,spurH:.68,halbLaenge:.72,halbBreite:.41,radstand:.70,typ:'rollstuhl'};
+    } else {
+      rad(.46,.17,-.27,.17,.10); rad(.46,.17,.27,.17,.10); rad(-.40,.17,-.25,.17,.10); rad(-.40,.17,.25,.17,.10);
+      quader(rahmen,[0,.30,0],[.92,.17,.48],.02); quader(dunkel,[.02,.41,0],[.60,.07,.38]);
+      stab(rahmen,[.30,.35,0],[.49,.88,0],.045,12); stab(rahmen,[.49,.88,-.25],[.49,.88,.25],.035,10);
+      quader(rahmen,[.48,.70,0],[.24,.35,.34],.05); ellipsoid(rahmen,[.48,1.00,0],[.16,.13,.22],16);
+      stab(rahmen,[-.33,.40,0],[-.30,.81,0],.04,10); quader(polster,[-.24,.84,0],[.42,.10,.32]); quader(polster,[-.43,1.05,0],[.12,.42,.34]);
+      quader(dunkel,[.65,.57,0],[.24,.12,.34]);
+      fahrzeugMetadaten={...fahrzeugMetadaten,radV:.17,radH:.17,achsV:.46,achsH:-.40,spurV:.54,spurH:.50,halbLaenge:.72,halbBreite:.38,radstand:.86,typ:'mobil'};
+    }
+  }
+  return { id, name:A.name, teile, varianten, radius:RADIUS, ...fahrzeugMetadaten, spiegel, scheibe, lenkachse, lampen, kamerapunkt, augSenk, dachY: x => FORM.offen ? null : dachY(x) };
 }
 let FAHRZEUG = baueFahrzeug(AUTO.id);
 /* Darstellungshilfen: Umgebungsverdeckung je Eckpunkt und weicher Bodenschatten, aus der sichtbaren Geometrie berechnet. */
@@ -3034,8 +3084,9 @@ const FAHRPHYSIK = (() => {
   /* auto: { tuning, cw, ca, A, antrieb: Modul ANTRIEB } */
   function neu(auto, start, welt) {
     const A = auto.antrieb, t = auto.tuning, fw = A.fahrwerk(t), kennung = A.masse(t), m = fw.masse, heck = auto.heck;
-    const a = RADSTAND * heck, b = RADSTAND - a;           /* Abstand Schwerpunkt → Vorder- und Hinterachse */
-    const k = { m, a, b, h: kennung.schwerpunkt, Iz: m * a * b * 1.05, mu: fw.haftwert, sz: fw.schaltzeit, sperre: fw.sperre, bremsV: fw.bremsV, wankgradient: fw.wankgradient, u: A.uebersetzung(t), R: A.RADRADIUS, nmax: t.drehzahl, eta: t.antrieb === 'allrad' ? .84 : .87, allrad: t.antrieb === 'allrad' };
+    const radstand=auto.radstand||RADSTAND, vorn=auto.achsV??radstand*.5, hinten=auto.achsH??-radstand*.5, spurV=auto.spurV??1.64, spurH=auto.spurH??1.64;
+    const a = radstand * heck, b = radstand - a;
+    const k = { m, a, b, radstand, vorn, hinten, spurV, spurH, halfLength:auto.halbLaenge||2.15, halfWidth:auto.halbBreite||.98, typ:auto.typ||'auto', h: kennung.schwerpunkt, Iz: Math.max(m*a*b*1.05,m*(radstand**2+Math.max(spurV,spurH)**2)/12), mu: fw.haftwert, sz: fw.schaltzeit, sperre: fw.sperre, bremsV: fw.bremsV, wankgradient: fw.wankgradient, u: A.uebersetzung(t), R: A.RADRADIUS, nmax: t.drehzahl, eta: t.antrieb === 'allrad' ? .84 : .87, allrad: t.antrieb === 'allrad' };
     const y = welt.boden(start.x, start.z).y;
     return { auto, k, x: start.x, z: start.z, y, psi: start.psi, vx: 0, vy: 0, r: 0, vh: 0, luft: false, nick: 0, wank: 0, karNick: 0, karWank: 0,
       lenk: 0, gang: 1, drehzahl: 900, schalt: 0, rad: 0, ax: 0, ay: 0, schlupfV: 0, schlupfH: 0, boden: 'asphalt', bremst: false, stoss: 0, weg: 0 };
@@ -3047,7 +3098,7 @@ const FAHRPHYSIK = (() => {
   function teilschritt(f, ein, um, welt, dt) {
     const K = f.k, A = f.auto.antrieb, t = f.auto.tuning, c = Math.cos(f.psi), s = Math.sin(f.psi);
     const v = Math.hypot(f.vx, f.vy), lage = (dl, dq) => welt.boden(f.x + c * dl - s * dq, f.z + s * dl + c * dq);
-    const R = [lage(VORN, -.8), lage(VORN, .8), lage(-HINTEN, -.8), lage(-HINTEN, .8)];
+    const R = [lage(K.vorn, -K.spurV/2), lage(K.vorn, K.spurV/2), lage(K.hinten, -K.spurH/2), lage(K.hinten, K.spurH/2)];
     const nass = um.aqua && v > um.aqua ? .78 : 1;
     /* Reifenwahl greift auf losem Untergrund direkt in die Fahrphysik ein (Modellannahmen). */
     const loseFaktor = offroadReifenFaktor(t.reifen, welt.thema);
@@ -3071,66 +3122,89 @@ const FAHRPHYSIK = (() => {
     const ziel = f.luft ? 900 + gas * (K.nmax - 900) : Math.min(K.nmax, Math.max(n, K.u.elektro ? n : anfahr));
     f.drehzahl += (ziel - f.drehzahl) * Math.min(1, dt * 18);
     let zug = 0;
-    if (f.schalt <= 0 && n < K.nmax * 1.002) zug = gas * A.moment(t, Math.max(K.u.elektro ? 1 : 1000, Math.max(n, anfahr))) * g[j] * i * K.eta / K.R;
+    if (f.schalt <= 0 && n < K.nmax * 1.002) {
+      const motorMoment = A.moment(t, Math.max(K.u.elektro ? 1 : 1000, Math.max(n, anfahr)));
+      /* Beim Verbrenner bremst der geschlossene Gasweg über den eingelegten Gang mit. */
+      const schleppMoment = !K.u.elektro && f.gang > 0 && gas < .05 ? Math.min(58, 14 + n * .005) : 0;
+      zug = (gas * motorMoment - schleppMoment) * g[j] * i * K.eta / K.R;
+    }
     if (f.gang < 0) zug = Math.abs(f.vx) < 9 ? -zug * .5 : 0;
     f.schalt -= dt;
 
     /* Achslasten mit Abtrieb und Verlagerung beim Beschleunigen und Bremsen */
-    const q = .5 * um.dichte * v * v * f.auto.A, abtrieb = q * f.auto.ca, verlag = K.m * f.ax * K.h / RADSTAND, ha = f.auto.heckAnteil || .58;
-    const Nv = f.luft ? 0 : Math.max(0, K.m * G * K.b / RADSTAND + abtrieb * (1 - ha) - verlag), Nh = f.luft ? 0 : Math.max(0, K.m * G * K.a / RADSTAND + abtrieb * ha + verlag);
-    const bonus = um.direkt ? 1.28 : 1, muV = K.mu * um.haft * hv * nass * bonus, muH = K.mu * um.haft * hh * nass * 1.12 * bonus; /* hinten breitere Reifen */
+    const q = .5 * um.dichte * v * v * f.auto.A, abtrieb = q * f.auto.ca, verlag = K.m * f.ax * K.h / K.radstand, ha = f.auto.heck ?? .58;
+    const Nv = f.luft ? 0 : Math.max(0, K.m * G * K.b / K.radstand + abtrieb * (1 - ha) - verlag), Nh = f.luft ? 0 : Math.max(0, K.m * G * K.a / K.radstand + abtrieb * ha + verlag);
+    const muGrundV = K.mu * um.haft * hv * nass, muGrundH = K.mu * um.haft * hh * nass;
+    /* Lastempfindlichkeit und seitliche Lastverlagerung: zwei belastete Reifen liefern
+       zusammen etwas weniger Grip als vier gleichmäßig belastete Reifen. */
+    const muAchse = (normal, rollAnteil, grund) => {
+      if (normal <= 1) return grund;
+      const halb = normal / 2, spur = rollAnteil > .5 ? K.spurV : K.spurH, delta = Math.min(halb * .95, K.m * Math.abs(f.ay) * K.h * rollAnteil / Math.max(.25, spur));
+      const referenz = K.m * G / 4, sens = N => Math.pow(Math.max(1, N) / referenz, -.08);
+      return grund * ((halb + delta) * sens(halb + delta) + (halb - delta) * sens(halb - delta)) / normal;
+    };
+    const muV = muAchse(Nv, .56, muGrundV), muH = muAchse(Nh, .44, muGrundH);
     /* ANNAHME Differenzialsperre: unter Gas mehr Traktion hinten, dafür etwas weniger Einlenkgrip vorn */
     const sp = (K.sperre ?? .25) - .25, antr = zug > 0 && bremse < .05, maxV = muV * Nv * (antr ? 1 - .06 * sp : 1), maxH = muH * Nh * (antr ? 1 + .08 * sp : 1);
 
     /* Lenkung: mit steigendem Tempo wird der volle Einschlag begrenzt */
-    const grenz = lenkgrenze(v, muV);
+    const grenz = lenkgrenze(v, muV, K.radstand);
     const soll = klemme(ein.lenk, -1, 1) * grenz, tempoL = (um.direkt ? 5 : 2.4) * dt; f.lenk += klemme(soll - f.lenk, -tempoL, tempoL);
 
     /* Längskräfte je Achse */
     const richtung = Math.abs(f.vx) > .3 ? Math.sign(f.vx) : 0;
     let Fxv = 0, Fxh = 0;
-    if (K.allrad) { Fxv = zug * .4; Fxh = zug * .6; } else Fxh = zug;
+    if (K.allrad) { Fxv = zug * .5; Fxh = zug * .5; } else Fxh = zug;
     /* Querkräfte aus dem Schräglaufwinkel (Reifenkennlinie nach Pacejka, stark vereinfacht) */
-    const vref = Math.max(Math.abs(f.vx), 3.5), sv = f.vx >= -.5 ? 1 : -1;
-    const av = Math.atan2(f.vy + K.a * f.r, vref) - f.lenk * sv, ah = Math.atan2(f.vy - K.b * f.r, vref);
-    const reifen = (al, N, mu) => -mu * N * Math.sin(1.4 * Math.atan(10 * al));
+    const vref = Math.max(Math.abs(f.vx), 3.5), sv = f.vx >= -.5 ? 1 : -1, spurV = 1.66;
+    const radius = Math.abs(f.lenk) > .002 ? K.radstand / Math.tan(Math.abs(f.lenk)) : Infinity;
+    const lenkInnen = Number.isFinite(radius) ? Math.atan(K.radstand / Math.max(.25, radius - K.spurV / 2)) : 0;
+    const lenkAussen = Number.isFinite(radius) ? Math.atan(K.radstand / (radius + K.spurV / 2)) : 0;
+    const lenkV = Math.sign(f.lenk) * (lenkInnen + lenkAussen) / 2;
+    const av = Math.atan2(f.vy + K.a * f.r, vref) - lenkV * sv, ah = Math.atan2(f.vy - K.b * f.r, vref);
+    const reifen = (al, N, mu) => {
+      const B = 10.5, C = 1.32, spitzenSchlupf = .17;
+      return -mu * N * Math.sin(C * Math.atan(B * al)) / Math.sin(C * Math.atan(B * spitzenSchlupf));
+    };
     let Fyv = reifen(av, Nv, muV), Fyh = reifen(ah, Nh, muH);
     /* Bremsen: Das ABS lässt in der Kurve Seitenhalt übrig, hinten mehr als vorne, damit das Heck stabil bleibt */
     const brems = bremse * K.m * G * 1.7; const bv = K.bremsV ?? .66; let Bv = brems * bv, Bh = brems * (1 - bv);
-    if (um.abs) { const rest = (max, Fy, anteil, unten) => Math.min(anteil * max, Math.max(unten * max, Math.sqrt(Math.max(0, (anteil * max) ** 2 - Fy * Fy))));
-      Bv = Math.min(Bv, rest(maxV, Fyv, .96, .55)); Bh = Math.min(Bh, rest(maxH, Fyh, .9, .3)); }
+    if (um.abs) { const rest = (max, Fy, anteil) => Math.sqrt(Math.max(0, (anteil * max) ** 2 - Fy * Fy));
+      Bv = Math.min(Bv, rest(maxV, Fyv, .98)); Bh = Math.min(Bh, rest(maxH, Fyh, .96)); }
     Fxv -= richtung * Bv; Fxh -= richtung * Bh;
     if (ein.handbremse) Fxh = -richtung * maxH * .85;
     f.bremst = bremse > .05;
-    const kreis = (Fx, Fy, max, handbr) => { const ueber = Math.abs(Fx) / (max || 1); Fx = klemme(Fx, -max, max); const rest = Math.sqrt(Math.max(max * max - Fx * Fx, (max * (handbr ? .22 : .35)) ** 2)); return [Fx, klemme(Fy, -rest, rest), ueber]; };
+    const kreis = (Fx, Fy, max) => { const ueber = Math.abs(Fx) / (max || 1); Fx = klemme(Fx, -max, max); const rest = Math.sqrt(Math.max(0, max * max - Fx * Fx)); return [Fx, klemme(Fy, -rest, rest), ueber]; };
     if (um.asr && !ein.handbremse) { const frei = (max, Fy) => Math.sqrt(Math.max((max * .3) ** 2, (max * .97) ** 2 - Fy * Fy)); if (zug > 0 && bremse < .05) { Fxh = Math.min(Fxh, frei(maxH, Fyh)); if (K.allrad) Fxv = Math.min(Fxv, frei(maxV, Fyv)); } }
-    let uv, uh; [Fxv, Fyv, uv] = kreis(Fxv, Fyv, maxV, false); [Fxh, Fyh, uh] = kreis(Fxh, Fyh, maxH, ein.handbremse);
+    let uv, uh; [Fxv, Fyv, uv] = kreis(Fxv, Fyv, maxV); [Fxh, Fyh, uh] = kreis(Fxh, Fyh, maxH);
     f.schlupfV = v < 2 ? 0 : Math.max(Math.abs(av) > .13 ? (Math.abs(av) - .13) * 6 : 0, uv > 1.02 ? uv - 1 : 0);
     f.schlupfH = v < 2 && uh <= 1.02 ? 0 : Math.max(Math.abs(ah) > .13 && v >= 2 ? (Math.abs(ah) - .13) * 6 : 0, uh > 1.02 ? uh - 1 : 0, ein.handbremse && v > 3 ? 1 : 0);
 
     /* Luftwiderstand, Rollwiderstand, Hangabtrieb */
-    const roll = (f.boden === 'gras' ? .075 : .015) + (um.nassrollen || 0), widerstand = q * f.auto.cw;
+    const bodenCr = { asphalt:.014, gras:.045, randstein:.028, schotter:.035, sand:.055, schnee:.045, eis:.018 };
+    const roll = (bodenCr[f.boden] ?? .018) + (um.nassrollen || 0), widerstand = q * f.auto.cw;
     const hang = f.luft ? 0 : -G * Math.sin(f.nick), querhang = f.luft ? 0 : -G * Math.sin(f.wank);
     const cd = Math.cos(f.lenk), sd = Math.sin(f.lenk);
     const fx = Fxh + Fxv * cd - Fyv * sd, fy = Fyh + Fyv * cd + Fxv * sd;
     const lw = v > .01 ? widerstand / v : 0;
-    let ax = (fx - lw * f.vx) / K.m + hang - (f.luft ? 0 : roll * G * klemme(f.vx * 2, -1, 1));
+    const rollKraft = Math.abs(f.vx) > .15 ? roll * G * Math.sign(f.vx) : 0;
+    let ax = (fx - lw * f.vx) / K.m + hang - (f.luft ? 0 : rollKraft);
     const ay = (fy - lw * f.vy) / K.m + querhang * .5;
     f.vx += (ax + f.r * f.vy) * dt; f.vy += (ay - f.r * f.vx) * dt;
     f.r += (f.luft ? 0 : (K.a * (Fyv * cd + Fxv * sd) - K.b * Fyh) / K.Iz) * dt;
     f.ax += (ax - f.ax) * Math.min(1, dt * 12); f.ay += (ay - f.ay) * Math.min(1, dt * 12);
 
     /* Stabilitätshilfe: dämpft Gieren, das nicht zur Lenkung passt */
-    if (um.direkt && !ein.handbremse && f.vx > 2 && !f.luft) {
+    if (um.direkt && !ein.handbremse && f.vx > 2 && !f.luft && f.k.typ !== 'motorrad') {
       /* Gierassistent: Das Auto dreht so ein, wie gelenkt wird, soweit die Haftung reicht; Querrutschen klingt schneller ab */
-      const max = muV * G * .98 / f.vx, sollR = klemme(f.vx * f.lenk / RADSTAND, -max, max), w = Math.min(1, f.vx / 8) * Math.min(1, hh);
+      const max = muV * G * .98 / f.vx, sollR = klemme(f.vx * f.lenk / K.radstand, -max, max), w = Math.min(1, f.vx / 8) * Math.min(1, hh);
       f.r += (sollR - f.r) * Math.min(1, dt * 7 * w); f.vy -= f.vy * Math.min(1, dt * 2.5 * w);
-    } else if (um.esp && !ein.handbremse && f.vx > 6 && !f.luft) { const sollR = klemme(f.vx * f.lenk / (RADSTAND * (1 + (f.vx / 38) ** 2)), -muH * G / f.vx, muH * G / f.vx);
+    } else if (um.esp && !ein.handbremse && f.vx > 6 && !f.luft) { const sollR = klemme(f.vx * f.lenk / (K.radstand * (1 + (f.vx / 38) ** 2)), -muH * G / f.vx, muH * G / f.vx);
       const fehler = f.r - sollR; /* nur gegen Übersteuern eingreifen, nie zusätzliches Untersteuern erzeugen */
       if ((Math.abs(ah) > .12 || Math.abs(fehler) > .22) && fehler * f.r > 0) f.r -= fehler * Math.min(1, dt * 3.2) * Math.min(1, hh); }
     /* sehr langsam: Räder rollen ohne Schlupf, das hält das Modell ruhig */
     const w = klemme((v - 1) / 4, 0, 1);
-    if (w < 1) { const rk = f.vx * Math.tan(f.lenk) / RADSTAND, mix = Math.min(1, dt * 25 * (1 - w)); f.r += (rk - f.r) * mix; f.vy += (rk * K.b - f.vy) * mix; }
+    if (w < 1) { const rk = f.vx * Math.tan(f.lenk) / K.radstand, mix = Math.min(1, dt * 25 * (1 - w)); f.r += (rk - f.r) * mix; f.vy += (rk * K.b - f.vy) * mix; }
     if (Math.abs(f.vx) < .35 && gas < .05 && Math.abs(hang) < 1.2) { f.vx *= Math.max(0, 1 - dt * 12); f.vy *= Math.max(0, 1 - dt * 12); }
 
     f.psi += f.r * dt; const c2 = Math.cos(f.psi), s2 = Math.sin(f.psi);
@@ -3138,19 +3212,20 @@ const FAHRPHYSIK = (() => {
     f.weg += v * dt; f.rad = (f.rad + f.vx / K.R * dt) % (Math.PI * 2);
 
     /* Höhe: am Boden dem Gelände folgen, über Kuppen kurz abheben */
-    const yBoden = (R[0].y + R[1].y + R[2].y + R[3].y) / 4, nick = Math.atan(((R[0].y + R[1].y) - (R[2].y + R[3].y)) / 2 / RADSTAND), wank = Math.atan(((R[1].y + R[3].y) - (R[0].y + R[2].y)) / 2 / 1.6);
+    const yBoden = (R[0].y + R[1].y + R[2].y + R[3].y) / 4, nick = Math.atan(((R[0].y + R[1].y) - (R[2].y + R[3].y)) / 2 / K.radstand), wank = Math.atan(((R[1].y + R[3].y) - (R[0].y + R[2].y)) / 2 / Math.max(.25,(K.spurV+K.spurH)/2));
     const frei = f.vh - G * dt, yFrei = f.y + frei * dt, federweg = f.auto.offroad ? .12 : .06;
     if (yFrei > yBoden + (f.auto.offroad ? .04 : .015)) { f.y = yFrei; f.vh = frei; f.luft = f.y > yBoden + federweg; }
     else { const neuVh = klemme((yBoden - f.y) / dt, -8, 8); if (f.luft && f.vh < -2) f.stoss = Math.max(f.stoss, -f.vh * .25); f.vh += (neuVh - f.vh) * Math.min(1, dt * 30); f.y = yBoden; f.luft = false; }
     const folge = Math.min(1, dt * (f.luft ? 1 : 14)); f.nick += (nick - f.nick) * folge; f.wank += (wank - f.wank) * folge;
     /* Aufbau neigt sich nach kurvenaußen und taucht beim Bremsen ein; auf Gras und Randsteinen rüttelt es */
     const ruettel = f.boden === 'asphalt' || f.luft ? 0 : (SPIELZUFALL(f.weg * 3.1) - .5) * Math.min(1, v / 15) * (f.boden === 'gras' ? .03 : .018) * (f.auto.offroad ? .62 : 1);
-    f.karNick += (klemme(f.ax * .0033, -.05, .05) + ruettel - f.karNick) * Math.min(1, dt * 9); f.karWank += (klemme(-f.ay / G * K.wankgradient * Math.PI / 180, -.09, .09) + ruettel * .7 - f.karWank) * Math.min(1, dt * 9);
+    const rollZiel = K.typ==='motorrad' ? klemme(Math.atan(f.ay/G),-.62,.62) : klemme(-f.ay/G*K.wankgradient*Math.PI/180,-.09,.09);
+    f.karNick += (klemme(f.ax * .0033, -.05, .05) + ruettel - f.karNick) * Math.min(1, dt * 9); f.karWank += (rollZiel + ruettel * .7 - f.karWank) * Math.min(1, dt * 9);
   }
   const SPIELZUFALL = x => { const i = Math.floor(x), t = x - i, h = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }; return h(i) * (1 - t) + h(i + 1) * t; };
 
   /* größter Radeinschlag beim jeweiligen Tempo */
-  function lenkgrenze(v, mu) { return Math.min(.58, RADSTAND * mu * G / Math.max(v * v, 1) * 1.15 + .1); }
+  function lenkgrenze(v, mu, radstand=RADSTAND) { return Math.min(.58, radstand * mu * G / Math.max(v * v, 1) * 1.15 + .1); }
 
   function kollision(f, welt, remoteCars = []) { return globalThis.R1CollisionPhysics.kollision(f, welt, remoteCars); }
   function schritt(f, ein, um, welt, dt, remoteCars = []) {
@@ -3164,7 +3239,7 @@ const FAHRPHYSIK = (() => {
     const vor = welt.geschlossen || Math.cos(f.psi - r.psi) >= 0 ? 1 : -1;
     const ziel = welt.punkt(welt.weiter(r.s, vor * (6 + v * .45)), spur * vor);
     const w = Math.atan2(ziel.z - f.z, ziel.x - f.x) - f.psi, d = Math.atan2(Math.sin(w), Math.cos(w)), abstand = Math.hypot(ziel.x - f.x, ziel.z - f.z);
-    const lenkwinkel = Math.atan2(2 * RADSTAND * Math.sin(d), abstand) - .08 * (f.r - v * 2 * Math.sin(d) / abstand), grenz = lenkgrenze(v, f.k.mu * um.haft * (um.direkt ? 1.28 : 1));
+      const lenkwinkel = Math.atan2(2 * f.k.radstand * Math.sin(d), abstand) - .08 * (f.r - v * 2 * Math.sin(d) / abstand), grenz = lenkgrenze(v, f.k.mu * um.haft, f.k.radstand);
     const quer = (opt.quer || .48) * f.k.mu * um.haft * G, brems = quer * .8; let vmax = opt.vmax || 60;
     for (let m = 5; m < 220; m += 8) { const p = welt.punkt(welt.weiter(r.s, vor * m), 0), k = Math.abs(p.kruemmung); if (k > 1e-4) vmax = Math.min(vmax, Math.sqrt(quer / k + 2 * brems * Math.max(0, m - 12))); }
     const diff = vmax - v;
@@ -3213,7 +3288,7 @@ const IDEALLINIE = (() => {
   /* Höchsttempo an jedem Punkt, von hinten gerechnet: so schnell darf man sein, um alle folgenden Kurven zu schaffen.
      f: Fahrzeugzustand aus FAHRPHYSIK; um: wie in der Physik */
   function profil(punkte, f, um) {
-    const mu = f.k.mu * um.haft * (um.direkt ? 1.28 : 1), K = .5 * um.dichte * f.auto.A * f.auto.ca / f.k.m, v = new Array(punkte.length);
+    const mu = f.k.mu * um.haft, K = .5 * um.dichte * f.auto.A * f.auto.ca / f.k.m, v = new Array(punkte.length);
     for (let i = punkte.length - 1; i >= 0; i--) {
       const k = punkte[i].k, quer = mu * .8, nenner = k - quer * K; let grenze = nenner > 1e-5 ? Math.min(95, Math.sqrt(quer * G / nenner)) : 95;
       if (i < punkte.length - 1) { const w = v[i + 1], anteil = Math.min(1, w * w * k / (mu * G)), a = mu * (G + K * w * w) * .66 * Math.max(.4, Math.sqrt(1 - anteil * anteil));
@@ -3256,7 +3331,7 @@ const IDEALLINIE = (() => {
     /* Überholen: Zielpunkt seitlich auf die gewünschte Querlage (absolut, ex.q) verschieben; ex.strasse liefert die Querlage des Punkts */
     if (ex && ex.q !== null && ex.q !== undefined) { const n = p[Math.min(p.length - 1, j + 1)], m = p[Math.max(0, j - 1)], dx = n.x - m.x, dz = n.z - m.z, l = Math.hypot(dx, dz) || 1, dq = ex.q - ex.strasse(z.x, z.z).q; z = { ...z, x: z.x - dz / l * dq, z: z.z + dx / l * dq }; }
     const w = Math.atan2(z.z - f.z, z.x - f.x) - f.psi, d = Math.atan2(Math.sin(w), Math.cos(w)), ab = Math.max(1, Math.hypot(z.x - f.x, z.z - f.z)), v = Math.max(0, f.vx);
-    const lw = Math.atan2(2 * P.RADSTAND * Math.sin(d), ab) - .08 * (f.r - v * 2 * Math.sin(d) / ab), grenz = P.lenkgrenze(v, f.k.mu * um.haft * (um.direkt ? 1.28 : 1));
+    const lw = Math.atan2(2 * f.k.radstand * Math.sin(d), ab) - .08 * (f.r - v * 2 * Math.sin(d) / ab), grenz = P.lenkgrenze(v, f.k.mu * um.haft, f.k.radstand);
     const b = { lenk: klemme(lw / grenz, -1, 1), gas: 1, bremse: 0, handbremse: false };
     const fak = ex && ex.fak || 1, L = H.lage && fak !== 1 ? { ...H.lage, ueber: f.vx - H.lage.ziel * fak } : H.lage;
     /* Traktionsgefühl: bei rutschendem Heck Gas zurücknehmen, damit der Autopilot das Auto wieder einfängt */
@@ -3567,7 +3642,7 @@ const KOMBI = (() => {
 /* Karriere: siebzehn Rennen nacheinander, Credits (Cr) als Spielwährung, Fahrzeugkauf. ALLE Preise, Preisgelder und Bedingungen sind frei gewählte Spielwerte, keine realen Angaben. */
 const KARRIERE = (() => {
   const KEY = 'aerolabor.karriere.v1', START = { cr: 500, besitz: ['r1'], sterne: {}, siege: 0, erfolge: {}, strecken: [], rennen: 0 };
-  const PREISE = { r1: 0, h2: 4000, s4: 6500, l3: 9000, m8: 11000, e5: 12500, g9: 24000, x1: 30000, fr1: 40000, c2: 2500, a4: 9500, t5: 14500, d6: 15500, p2: 33000, ht: 38000, z9: 120000, k8: 21000, g5: 18000, s2: 12000, u7: 28000, n1: 85000, v9: 250000, o4: 16000 };
+  const PREISE = { r1: 0, h2: 4000, s4: 6500, l3: 9000, m8: 11000, e5: 12500, g9: 24000, x1: 30000, fr1: 40000, c2: 2500, a4: 9500, t5: 14500, d6: 15500, p2: 33000, ht: 38000, z9: 120000, k8: 21000, g5: 18000, s2: 12000, u7: 28000, n1: 85000, v9: 250000, o4: 16000, t9: 19000, e9: 36000, o9: 52000, j7: 30000, i7: 28000, d7: 19000, tw1: 4500, ms1: 6500, motoS: 12000, motoN: 9500, motoA: 14500 };
   const EVENTS = [
     { id: 'e1', modus: 'waldring', runden: '3', gegner: '2', staerke: 'leicht', wetter: 'trocken', verschleiss: 'aus', basis: 1500, braucht: null },
     { id: 'e2', modus: 'bergkurs', runden: '3', gegner: '3', staerke: 'leicht', wetter: 'trocken', verschleiss: 'aus', basis: 2200, braucht: 'e1' },
@@ -3786,10 +3861,10 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
       if(m==6.){float k=kegel(vP);float rueck=max(dot(V,normalize(uLPos-vP)),0.);f+=vC*(k*pow(rueck,6.)*14.*(1.+dist*.12)+uNacht*.012);}
       if(m==8.)f=vC*(.35+2.6*max(uNacht,uWolken*.4));
       gl_FragColor=aus(dunst(f,vP),1.);}`);
-  const pAuto = programm(`attribute vec3 p,n;attribute float o;uniform mat4 uVP,uM;uniform float uRad,uDreh,uLenk,uR,uLenkrad,uFl;uniform vec2 uFlA;uniform vec3 uLenkP,uLenkN;uniform vec4 uDelle[3];varying vec3 vP,vN,vL;varying float vo,vDm;
+  const pAuto = programm(`attribute vec3 p,n;attribute float o;uniform mat4 uVP,uM;uniform float uRad,uDreh,uLenk,uR,uLenkrad,uFl;uniform vec2 uFlA;uniform vec4 uAchs,uRadien;uniform vec3 uLenkP,uLenkN;uniform vec4 uDelle[3];varying vec3 vP,vN,vL;varying float vo,vDm;
     vec3 um(vec3 v,vec3 a,float w){return v*cos(w)+cross(a,v)*sin(w)+a*dot(a,v)*(1.-cos(w));}
     void main(){vec3 q=p,nn=n;
-      if(uRad>.5){vec3 a=vec3(p.x>0.?1.35:-1.30,uR,p.z>0.?.80:-.80);vec3 d=q-a;if(uRad<1.5){float c=cos(uDreh),s=sin(uDreh);d.xy=vec2(d.x*c+d.y*s,d.y*c-d.x*s);nn.xy=vec2(nn.x*c+nn.y*s,nn.y*c-nn.x*s);}
+      if(uRad>.5){bool vorn=p.x>0.;vec3 a=vec3(vorn?uAchs.x:uAchs.y,vorn?uRadien.x:uRadien.y,p.z>0.?(vorn?uAchs.z:uAchs.w):-(vorn?uAchs.z:uAchs.w));vec3 d=q-a;if(uRad<1.5){float c=cos(uDreh),s=sin(uDreh);d.xy=vec2(d.x*c+d.y*s,d.y*c-d.x*s);nn.xy=vec2(nn.x*c+nn.y*s,nn.y*c-nn.x*s);}
         if(p.x>0.){float c=cos(uLenk),s=sin(uLenk);d.xz=vec2(d.x*c-d.z*s,d.x*s+d.z*c);nn.xz=vec2(nn.x*c-nn.z*s,nn.x*s+nn.z*c);}q=a+d;}
       if(uFl!=0.){vec2 d=q.xy-uFlA;float c=cos(uFl),s=sin(uFl);q.xy=uFlA+vec2(d.x*c+d.y*s,-d.x*s+d.y*c);nn.xy=vec2(nn.x*c+nn.y*s,-nn.x*s+nn.y*c);}
       if(uLenkrad!=0.){q=uLenkP+um(q-uLenkP,uLenkN,uLenkrad);nn=um(nn,uLenkN,uLenkrad);}
@@ -3916,14 +3991,14 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
     if (u.uSchatten) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S.schattenAn ? karte.t : leer.t); gl.uniform1i(u.uSchatten, 1); gl.activeTexture(gl.TEXTURE0); }
   }
   function weltZeichnen(liste, P) { for (const k of liste) { gl.bindBuffer(gl.ARRAY_BUFFER, k.b); attr(P.a.aP, 3, 40, 0); if (P.a.aN !== undefined) { attr(P.a.aN, 3, 40, 12); attr(P.a.aC, 3, 40, 24); attr(P.a.aM, 1, 40, 36); } gl.drawArrays(gl.TRIANGLES, 0, k.anz); } }
-  const RAEDER = { felgen: 1, reifen: 1, scheiben: 1, saettel: 2 }, LENKRAD = ['lenkrad', 'lenkradnaht', 'wippen'];
+  const RAEDER = { felgen: 1, reifen: 1, scheiben: 1, saettel: 2, spezialReifen:1, spezialFelgen:1 }, LENKRAD = ['lenkrad', 'lenkradnaht', 'wippen'];
   const NULL12 = new Float32Array(12);
   function autoNetz(n, farbe, mat, alpha, leucht) { const u = pAuto.u; gl.bindBuffer(gl.ARRAY_BUFFER, n.p); attr(pAuto.a.p, 3, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, n.n); attr(pAuto.a.n, 3, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, n.o); attr(pAuto.a.o, 1, 0, 0);
     gl.uniform3fv(u.col, farbe); gl.uniform4fv(u.mat, mat); gl.uniform1f(u.alpha, alpha); gl.uniform1f(u.leucht, leucht); gl.drawArrays(gl.TRIANGLES, 0, n.anz); }
   /* teil: 'deckend' oder 'glas' */
   function auto(S, vp, auge, L, aufbau, opt) {
     const car = opt.modelData || { vehicle: FAHRZEUG, netze, zustand };
-    nutze(pAuto); const u = pAuto.u; lichtwerte(pAuto, S, auge); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uR, car.vehicle.radius); gl.uniform1f(u.uGeist, opt.geist ? 1 : 0); gl.uniform1f(u.uKabine, opt.kabine ? 1 : 0); gl.uniform2f(u.uFuss, fuss[0], fuss[1]);
+    nutze(pAuto); const u = pAuto.u; lichtwerte(pAuto, S, auge); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform1f(u.uR, car.vehicle.radius); gl.uniform4f(u.uAchs,car.vehicle.achsV,car.vehicle.achsH,car.vehicle.spurV/2,car.vehicle.spurH/2); gl.uniform4f(u.uRadien,car.vehicle.radV,car.vehicle.radH,0,0); gl.uniform1f(u.uGeist, opt.geist ? 1 : 0); gl.uniform1f(u.uKabine, opt.kabine ? 1 : 0); gl.uniform2f(u.uFuss, fuss[0], fuss[1]);
     gl.uniform4fv(u.uDelle, opt.gegner || opt.geist || !S.delle ? NULL12 : S.delle); gl.uniform3fv(u.uLenkP, car.vehicle.lenkachse.p); gl.uniform3fv(u.uLenkN, M.norm(car.vehicle.lenkachse.n));
     const mA = M.matrix(aufbau), mR = M.matrix(L);
     for (const n of car.netze) {
@@ -4278,7 +4353,7 @@ const SPIEL = (() => {
   const nassFaktor = (t, wetter) => { if (wetter === 'trocken') return 1; const T = wetter === 'schnee' ? SCHNEE_REIFEN : NASS_REIFEN; return (T[t.reifen] || 1) / (T[ANTRIEB.SERIE.reifen] || 1); };
   /* Rundenzeit aus einem Punktmassenmodell (Haftkreis, Zugkraftkurve, Luftwiderstand, Abtrieb). Annahmen, keine Messung. */
   function rundenmodell(linie, ds, t, aero, wetter, direkt, thema) {
-    const n = linie.length, fw = ANTRIEB.fahrwerk(t), m = fw.masse, mu = fw.haftwert * WETTER.ARTEN[wetter].haft * offroadReifenFaktor(t.reifen, thema) * (direkt ? 1.28 : 1) * nassFaktor(t, wetter), K = .5 * 1.225 * aero.A,
+    const n = linie.length, fw = ANTRIEB.fahrwerk(t), m = fw.masse, mu = fw.haftwert * WETTER.ARTEN[wetter].haft * offroadReifenFaktor(t.reifen, thema) * nassFaktor(t, wetter), K = .5 * 1.225 * aero.A,
       v = linie.map(p => { const kr = Math.abs(p.kruemmung) * .88, nenner = kr - mu * K * aero.ca / m; return nenner > 1e-6 ? Math.min(90, Math.sqrt(mu * 9.81 / nenner)) : 90; });
     for (let l = 0; l < 2; l++) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = Math.min(ANTRIEB.zug(t, v[i]).F / m, mu * 9.81 * .75) - K * aero.cw * v[i] ** 2 / m - .15; v[j] = Math.min(v[j], Math.sqrt(Math.max(1, v[i] ** 2 + 2 * a * ds))); }
     for (let l = 0; l < 2; l++) for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n; v[i] = Math.min(v[i], Math.sqrt(v[j] ** 2 + 2 * mu * 9.81 * .88 * ds)); }
@@ -4380,7 +4455,7 @@ const SPIEL = (() => {
     const welt = SPIELWELT.erzeuge(wahl.modus), gelaende = GELAENDE.Gelaende(welt), zeitfahren = welt.geschlossen;
     if (setupNutzen && setupEmpfehlung && setupEmpfehlung.id === AUTO.id && setupEmpfehlung.modus === wahl.modus && setupEmpfehlung.wetter === wahl.wetter) { k.kit = { ...k.kit, ...setupEmpfehlung.kit }; k.winkel = setupEmpfehlung.winkel; k.tuning = { ...k.tuning, reifen: setupEmpfehlung.reifen }; }
     const aero = AERO.berechne({ kmh: 100, temp: 15, druck: 1013, winkel: k.winkel, kit: k.kit, aktiv: Object.fromEntries(['fluegel', 'splitter', 'diffusor'].map(id => [id, !!(k.zustand[id] && k.zustand[id].sichtbar)])) });
-    const autodaten = { tuning: k.tuning, cw: aero.cw, ca: aero.ca, A: aero.A, heck: AUTOS[AUTO.id].antrieb.heck, offroad: !!AUTOS[AUTO.id].form.offroad, antrieb: ANTRIEB };
+    const autodaten = { tuning: k.tuning, cw: aero.cw, ca: aero.ca, A: aero.A, heck: AUTOS[AUTO.id].antrieb.heck, offroad: !!AUTOS[AUTO.id].form.offroad, radstand:FAHRZEUG.radstand, achsV:FAHRZEUG.achsV, achsH:FAHRZEUG.achsH, spurV:FAHRZEUG.spurV, spurH:FAHRZEUG.spurH, halbLaenge:FAHRZEUG.halbLaenge, halbBreite:FAHRZEUG.halbBreite, typ:FAHRZEUG.typ, antrieb: ANTRIEB };
     /* gewählte Bodykit-Teile aus dem Labor übernehmen */
     const teile = FAHRZEUG.teile.map(t => { for (const g in k.kit) { const v = FAHRZEUG.varianten[g] && FAHRZEUG.varianten[g][k.kit[g]]; if (v && v[t.id]) return { ...t, pos: v[t.id].pos, nor: v[t.id].nor }; } return t; });
     /* Aktive Aero: Heckflügel (oder Spoiler) wird während der Fahrt verstellt */
@@ -4695,7 +4770,7 @@ const SPIEL = (() => {
       if (!eigen) { if (boxQ === null) boxQ = l.q; boxQ += klemme(pitQ(-1, false) - boxQ, -2.4 * dt, 2.4 * dt); } else boxQ = null;
       const look = 8 + v * .45, qz = l.q + klemme(pitQ(rs + look, boxGemacht) - l.q, -.12 * look, .12 * look), z = welt.punkt(l.s + look, qz), dx = z.x - f.x, dz = z.z - f.z, ab = Math.max(1, Math.hypot(dx, dz));
       let dw = Math.atan2(dz, dx) - f.psi; dw = Math.atan2(Math.sin(dw), Math.cos(dw));
-      const lw = Math.atan2(2 * P.RADSTAND * Math.sin(dw), ab) - .08 * (f.r - v * 2 * Math.sin(dw) / ab), grenz = P.lenkgrenze(v, f.k.mu * um.haft * (um.direkt ? 1.28 : 1));
+      const lw = Math.atan2(2 * f.k.radstand * Math.sin(dw), ab) - .08 * (f.r - v * 2 * Math.sin(dw) / ab), grenz = P.lenkgrenze(v, f.k.mu * um.haft, f.k.radstand);
       let vZiel = rs < 0 ? Math.sqrt(w * w + 2 * 7 * -rs) : w; if (!boxGemacht && rs > -20) vZiel = Math.min(vZiel, Math.sqrt(2 * 5 * Math.max(0, dB - .4))); if (boxGemacht && rs > BX.laenge - 25) vZiel = 99;
       const dv = vZiel - v, steht = !boxGemacht && dB < 1.2 && v < .6 && rs > 0;
       if (steht && !zu.box && l.q > BX.hb + 5.8) boxstopp();

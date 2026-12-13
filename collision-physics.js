@@ -42,12 +42,12 @@ function staticContact(body, nx, nz, depth, contact, dl, impactSpeed) {
   return -vn;
 }
 
-function supportPoint(yaw, dx, dz) {
+function supportPoint(yaw, dx, dz, halfLength = 2.15, halfWidth = .98) {
   const fx = Math.cos(yaw), fz = Math.sin(yaw), rx = -fz, rz = fx;
   const along = dx * fx + dz * fz, across = dx * rx + dz * rz;
   return {
-    x: fx * Math.sign(along || 1) * 2.15 + rx * Math.sign(across || 1) * .98,
-    z: fz * Math.sign(along || 1) * 2.15 + rz * Math.sign(across || 1) * .98
+    x: fx * Math.sign(along || 1) * halfLength + rx * Math.sign(across || 1) * halfWidth,
+    z: fz * Math.sign(along || 1) * halfLength + rz * Math.sign(across || 1) * halfWidth
   };
 }
 
@@ -56,8 +56,8 @@ function movingCarContact(body, car, nx, nz, depth) {
   body.z += nz * depth * .55;
 
   const ca = Math.cos(body.psi), sa = Math.sin(body.psi);
-  const ra = supportPoint(body.psi, -nx, -nz);
-  const rb = supportPoint(car.psi || 0, nx, nz);
+  const ra = supportPoint(body.psi, -nx, -nz, body.k.halfLength, body.k.halfWidth);
+  const rb = supportPoint(car.psi || 0, nx, nz, car.halfLength, car.halfWidth);
   const ax = ca * body.vx - sa * body.vy;
   const az = sa * body.vx + ca * body.vy;
   const bx = Number.isFinite(car.vx) ? car.vx : Math.cos(car.psi || 0) * (car.speed || 0);
@@ -94,23 +94,24 @@ function movingCarContact(body, car, nx, nz, depth) {
 
 export function kollision(body, welt, remoteCars = []) {
   let strength = 0;
-  for (const dl of [1.45, -1.45]) {
+  const halfLength=body.k.halfLength ?? 2.15, halfWidth=body.k.halfWidth ?? .98;
+  for (const dl of [halfLength*.68, -halfLength*.68]) {
     let c = Math.cos(body.psi), s = Math.sin(body.psi);
     const px = body.x + c * dl, pz = body.z + s * dl, contacts = [];
     for (const obstacle of welt.hindernisse(px, pz, 2)) {
-      const dx = px - obstacle.x, dz = pz - obstacle.z, distance = Math.hypot(dx, dz), min = obstacle.r + .92;
+      const dx = px - obstacle.x, dz = pz - obstacle.z, distance = Math.hypot(dx, dz), min = obstacle.r + halfWidth;
       if (distance < min && distance > .001) contacts.push({ nx: dx / distance, nz: dz / distance, depth: min - distance, restitution: .2, friction: .3 });
     }
 
     if (welt.geschlossen) {
       const road = welt.strasse(px, pz), pits = welt.boxen;
-      const limit = welt.breite / 2 + welt.auslauf - .95;
+      const limit = welt.breite / 2 + welt.auslauf - halfWidth;
       let rightLimit = limit, insideGarage = false;
       if (pits) {
         const rel = pits.rel(road.s);
         if (rel >= 0 && rel <= pits.laenge) {
           insideGarage = rel > pits.tap && rel < pits.laenge - pits.tap;
-          rightLimit = insideGarage ? pits.garage - .95 : Math.max(limit, pits.hb + pits.breiteBei(rel) - .3);
+          rightLimit = insideGarage ? pits.garage - halfWidth : Math.max(limit, pits.hb + pits.breiteBei(rel) - .3);
           if (insideGarage) {
             const d = road.q - pits.mauer, wall = 1.15;
             if (Math.abs(d) < wall) {
@@ -166,8 +167,8 @@ export function kollision(body, welt, remoteCars = []) {
     const axesB = [[cb, sb], [-sb, cb]], allAxes = axes.concat(axesB);
     let overlapMin = Infinity, nx = 0, nz = 0, separated = false;
     for (const [ax, az] of allAxes) {
-      const radiusA = 2.15 * Math.abs(ax * ca + az * sa) + .98 * Math.abs(ax * -sa + az * ca);
-      const radiusB = 2.15 * Math.abs(ax * cb + az * sb) + .98 * Math.abs(ax * -sb + az * cb);
+      const radiusA = (body.k.halfLength??2.15) * Math.abs(ax * ca + az * sa) + (body.k.halfWidth??.98) * Math.abs(ax * -sa + az * ca);
+      const radiusB = (car.halfLength??2.15) * Math.abs(ax * cb + az * sb) + (car.halfWidth??.98) * Math.abs(ax * -sb + az * cb);
       const overlap = radiusA + radiusB - Math.abs(dx * ax + dz * az);
       if (overlap <= 0) { separated = true; break; }
       if (overlap < overlapMin) { overlapMin = overlap; const sign = dx * ax + dz * az >= 0 ? 1 : -1; nx = ax * sign; nz = az * sign; }
