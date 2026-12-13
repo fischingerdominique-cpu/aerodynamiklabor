@@ -5238,9 +5238,10 @@ function starte(){
     knopf.onclick=()=>gal.hidden?auf():zu();document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!gal.hidden){zu();knopf.focus();}});
     autowahl.after(knopf);document.body.append(gal);}
   const versteckt=t=>!!(t.motor||t.motorHaube||t.vorne||t.vorneHaube); /* Motorraumteile erscheinen nur in der Tuning-Ansicht mit geöffneter Haube */
-  const standard=(l=teile)=>Object.fromEntries(l.map(t=>[t.id,{...t.std,sichtbar:!versteckt(t)&&!t.optional}]));
+  const spezialPraefix={motorrad:'moto',rollstuhl:'stuhl',mobil:'mobil'}[AUTOS[AUTO.id].form.spezial],sonderTeil=t=>!!t&&(!spezialPraefix||t.id.startsWith(spezialPraefix)),
+    standard=(l=teile)=>Object.fromEntries(l.map(t=>[t.id,{...t.std,sichtbar:!versteckt(t)&&!t.optional&&sonderTeil(t)}]));
   let zustand=standard();
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s)for(const id in zustand){const a=s[id];if(a&&MATERIALIEN[a.material]&&/^#[0-9a-f]{6}$/i.test(a.farbe))zustand[id]={material:a.material,farbe:a.farbe,sichtbar:a.sichtbar!==false&&!versteckt(teile.find(t=>t.id===id)||{})};}}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s)for(const id in zustand){const a=s[id],teil=teile.find(t=>t.id===id);if(a&&MATERIALIEN[a.material]&&/^#[0-9a-f]{6}$/i.test(a.farbe))zustand[id]={material:a.material,farbe:a.farbe,sichtbar:a.sichtbar!==false&&!versteckt(teil||{})&&sonderTeil(teil)};}}catch(e){}
   const merken=()=>{if(eigen)return;try{localStorage.setItem(KEY,JSON.stringify(zustand));}catch(e){}};
   const canvas=$('#buehne'), R=Renderer(canvas);
   if(R)R.beiNeu(()=>neu());
