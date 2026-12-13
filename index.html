@@ -442,7 +442,7 @@ const AUTOS = {
     f => { f.offroad = true; f.radius = .57; f.innenDy += .28; f.flDy += .30; for (const k of ['breite', 'schulter', 'mitte', 'boden', 'dach']) f[k] = f[k].map(([x, y]) => [x, y + .28]); f.breite = f.breite.map(([x, y]) => [x, y + .035]); });
   /* Leichtfahrzeuge: eigenständige Radstände, Spuren und Formen statt Pkw-Karosserien. */
   const spezial = (id, kurz, name, lack, typ, phys, form) => {
-    const b = structuredClone(AUTOS.l3); b.kurz = kurz; b.name = name; b.form.lack = lack; b.form.spezial = typ;
+    const b = structuredClone(AUTOS.l3); b.kurz = kurz; b.name = name; b.basis='l3'; b.form.lack = lack; b.form.spezial = typ;
     b.form.spurV = phys.spurV; b.form.spurH = phys.spurH; b.form.radstand = phys.radstand; b.form.radV = phys.radV; b.form.radH = phys.radH;
     b.form.style = form; b.form.offen = true; b.aero = phys.aero; b.antrieb = { ...b.antrieb, ...phys.antrieb }; AUTOS[id] = b;
   };
