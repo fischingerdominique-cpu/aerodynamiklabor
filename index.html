@@ -1102,11 +1102,11 @@ function baueFahrzeug(id) {
     const rad=(x,y,z,r,w=.11)=>{ drehkoerper(gummi,[x,y,z],[[r,-w/2],[r*1.03,-w*.38],[r*1.03,w*.38],[r,w/2]],32); drehkoerper(alu,[x,y,z],[[r*.65,-w*.53],[r*.65,w*.53]],24); };
     if (FORM.spezial==='motorrad') {
       const enduro=FORM.style==='adventure', sport=FORM.style==='sport', rf=FORM.radV, rr=FORM.radH, xf=FORM.radstand*.5, xr=-FORM.radstand*.5;
-      const tire=spTeil('motoReifen','Motorradreifen','raeder','gummi','#111315'), rim=spTeil('motoFelgen','Felgen','raeder','aluB',sport?'#d13a45':'#b9bec2'), brake=spTeil('motoBremse','Bremsscheiben','technik','aluB','#b9bec2'), frame=spTeil('motoRahmen','Rahmen und Schwinge','karosserie','metallic','#454b50'), engine=spTeil('motoMotor','Freiliegender Motor','technik','aluB','#737a80'), tank=spTeil('motoTank','Tank und Verkleidung','karosserie','metallic',farbe), seat=spTeil('motoSitz','Sitzbank','innen','leder','#202326'), fork=spTeil('motoGabel','Teleskopgabel','technik','metallic','#c4cbd0'), bars=spTeil('motoLenker','Lenker und Spiegel','technik','kunststoff','#17191c'), exhaust=spTeil('motoAuspuff','Auspuffanlage','technik','metallic','#686e73'), fenders=spTeil('motoKotfluegel','Kotflügel und Heck','karosserie','metallic',farbe), lamp=spTeil('motoLicht','LED-Licht','licht','glas','#d9efff'), screen=spTeil('motoScheibe','Windschild','glas','glas','#88b7c4'), guards=spTeil('motoSchutz','Handschutz und Sturzbügel','technik','metallic','#252a2e'), rack=spTeil('motoGepaeck','Gepäckträger und Kofferhalter','technik','metallic','#33383d');
+      const tire=spTeil('motoReifen','Motorradreifen','raeder','gummi','#111315'), rim=spTeil('motoFelgen','Felgen','raeder','aluB',sport?'#d13a45':'#b9bec2'), brake=spTeil('motoBremse','Bremsscheiben','technik','aluB','#b9bec2'), frame=spTeil('motoRahmen','Rahmen und Schwinge','karosserie','metallic','#454b50'), engine=spTeil('motoMotor','Freiliegender Motor','technik','aluB','#737a80'), battery=spTeil('motoAkku','Starterbatterie','technik','kunststoff','#303b43'), tank=spTeil('motoTank','Tank und Verkleidung','karosserie','metallic',farbe), seat=spTeil('motoSitz','Sitzbank','innen','leder','#202326'), fork=spTeil('motoGabel','Teleskopgabel','technik','metallic','#c4cbd0'), bars=spTeil('motoLenker','Lenker und Spiegel','technik','kunststoff','#17191c'), exhaust=spTeil('motoAuspuff','Auspuffanlage','technik','metallic','#686e73'), fenders=spTeil('motoKotfluegel','Kotflügel und Heck','karosserie','metallic',farbe), lamp=spTeil('motoLicht','LED-Licht','licht','glas','#d9efff'), screen=spTeil('motoScheibe','Windschild','glas','glas','#88b7c4'), guards=spTeil('motoSchutz','Handschutz und Sturzbügel','technik','metallic','#252a2e'), rack=spTeil('motoGepaeck','Gepäckträger und Kofferhalter','technik','metallic','#33383d');
       radEig(tire,xf,rf,0,rf,.13,enduro);radEig(tire,xr,rr,0,rr,.15,enduro);drehkoerper(rim,[xf,rf,0],[[rf*.52,-.075],[rf*.52,.075]],24);drehkoerper(rim,[xr,rr,0],[[rr*.52,-.08],[rr*.52,.08]],24);
       for(const [x,y,r] of [[xf,rf,rf*.39],[xr,rr,rr*.39]])drehkoerper(brake,[x,y,.087],[[r,-.008],[r,.008]],32);
       rohr(frame,[[xr,.48,0],[-.30,.66,0],[.12,.69,0],[xf,.50,0]],.045,10);rohr(frame,[[xr,.48,0],[-.50,.58,0],[-.30,.66,0]],.04,10);rohr(frame,[[xr,.48,0],[-.10,.45,0],[.14,.68,0]],.035,9);rohr(frame,[[-.53,.54,0],[-.46,.70,0],[-.27,.75,0]],.035,9);
-      ellipsoid(engine,[-.08,.53,0],[.25,.21,.21],20);ellipsoid(engine,[-.10,.53,.19],[.17,.13,.07],16);ellipsoid(engine,[-.10,.53,-.19],[.17,.13,.07],16);
+      ellipsoid(engine,[-.08,.53,0],[.25,.21,.21],20);ellipsoid(engine,[-.10,.53,.19],[.17,.13,.07],16);ellipsoid(engine,[-.10,.53,-.19],[.17,.13,.07],16);quader(battery,[-.40,.72,0],[.16,.11,.17]);
       ellipsoid(tank,[.04,.87,0],[sport?.35:.31,sport?.20:.22,.25],24);quader(seat,[-.38,.88,0],[.49,.085,.26],.03);quader(seat,[-.68,.84,0],[.24,.08,.24],-.09);
       for(const s of [-1,1]){rohr(fork,[[xf,rf+.06,s*.045],[xf-.11,1.00,s*.045]],.036,12);rohr(bars,[[xf-.11,1.00,s*.045],[xf-.20,1.08,s*.22]],.024,9);rohr(exhaust,[[-.05,.46,s*.19],[-.35,.47,s*.20],[-.65,.53,s*.20]],.035,10);}
       stab(bars,[xf-.20,1.08,-.27],[xf-.20,1.08,.27],.022,10);ellipsoid(lamp,[xf-.18,1.03,0],[.09,.075,.15],16);ellipsoid(lamp,[xr-.15,.72,0],[.035,.035,.11],12);
@@ -1115,22 +1115,23 @@ function baueFahrzeug(id) {
       else{ellipsoid(tank,[.40,.81,0],[.27,.23,.22],16);ellipsoid(lamp,[.56,.90,0],[.15,.12,.17],16);}
       fahrzeugMetadaten={...fahrzeugMetadaten,radV:rf,radH:rr,achsV:xf,achsH:xr,spurV:0,spurH:0,halbLaenge:FORM.radstand/2+rf,halbBreite:.42,radstand:FORM.radstand,typ:'motorrad'};
     } else if(FORM.spezial==='rollstuhl') {
-      const tires=spTeil('stuhlReifen','Grobstollige Geländereifen','raeder','gummi','#111315'), wheels=spTeil('stuhlRaeder','Felgen und Nabenmotoren','technik','aluB','#66747b'), chair=spTeil('stuhlRahmen','Leichter Rohrrahmen','karosserie','metallic','#3eb99f'), cushion=spTeil('stuhlSitz','Sitz und Rückenpolster','innen','leder','#252a2b'), guards=spTeil('stuhlSchutz','Seitenschutz und Überrollbügel','technik','metallic','#26333a'), drive=spTeil('stuhlAntrieb','Elektroantriebe und Akku','technik','kunststoff','#343b40'), controls=spTeil('stuhlBedienung','Joystick und Bedienfeld','technik','kunststoff','#191d20'), lights=spTeil('stuhlLicht','LED-Licht und Reflektoren','licht','glas','#d9efff');
+      const tires=spTeil('stuhlReifen','Grobstollige Geländereifen','raeder','gummi','#111315'), wheels=spTeil('stuhlRaeder','Felgen und Nabenmotoren','technik','aluB','#66747b'), chair=spTeil('stuhlRahmen','Leichter Rohrrahmen','karosserie','metallic','#3eb99f'), cushion=spTeil('stuhlSitz','Sitz und Rückenpolster','innen','leder','#252a2b'), guards=spTeil('stuhlSchutz','Seitenschutz und Überrollbügel','technik','metallic','#26333a'), drive=spTeil('stuhlAntrieb','Elektromotoren','technik','kunststoff','#343b40'), battery=spTeil('stuhlAkku','Akkugehäuse','technik','kunststoff','#252a30'), controls=spTeil('stuhlBedienung','Joystick und Bedienfeld','technik','kunststoff','#191d20'), lights=spTeil('stuhlLicht','LED-Licht und Reflektoren','licht','glas','#d9efff');
       for(const [x,z] of [[-.40,-.34],[-.40,.34],[.30,-.30],[.30,.30]]){radEig(tires,x,.30,z,.27,.12,true);drehkoerper(wheels,[x,.30,z],[[.13,-.07],[.13,.07]],20);}
       quader(chair,[-.08,.36,0],[.78,.10,.45]);quader(cushion,[-.19,.54,0],[.43,.10,.40]);quader(cushion,[-.46,.80,0],[.12,.54,.40]);
       for(const s of [-1,1]){rohr(chair,[[-.48,.32,s*.25],[-.34,.58,s*.27],[.22,.57,s*.27],[.36,.32,s*.28]],.027,9);rohr(chair,[[-.41,.63,s*.24],[-.39,1.05,s*.24],[-.63,1.08,s*.24]],.025,9);rohr(guards,[[-.50,.30,s*.34],[-.50,.95,s*.34],[.30,1.02,s*.34],[.38,.36,s*.34]],.025,9);quader(guards,[-.03,.68,s*.29],[.48,.045,.055]);ellipsoid(drive,[-.40,.30,s*.28],[.09,.10,.08],12);ellipsoid(drive,[.30,.30,s*.28],[.09,.10,.08],12);}
-      quader(drive,[-.05,.42,0],[.40,.12,.30],.02);ellipsoid(drive,[-.05,.50,0],[.18,.10,.15],16);rohr(controls,[[.08,.62,-.22],[.19,.76,-.22]],.022,8);quader(controls,[.20,.77,-.22],[.10,.055,.09]);ellipsoid(lights,[.35,.78,0],[.06,.045,.08],12);
+      quader(drive,[-.05,.42,0],[.40,.12,.30],.02);quader(battery,[-.05,.49,0],[.32,.11,.25]);rohr(controls,[[.08,.62,-.22],[.19,.76,-.22]],.022,8);quader(controls,[.20,.77,-.22],[.10,.055,.09]);ellipsoid(lights,[.35,.78,0],[.06,.045,.08],12);
       fahrzeugMetadaten={...fahrzeugMetadaten,radV:.27,radH:.27,achsV:.30,achsH:-.40,spurV:.60,spurH:.68,halbLaenge:.72,halbBreite:.41,radstand:.70,typ:'rollstuhl'};
     } else {
-      const tires=spTeil('mobilReifen','Straßenreifen','raeder','gummi','#111315'), rims=spTeil('mobilFelgen','Felgen und Radkappen','raeder','aluB','#aeb6bc'), shell=spTeil('mobilVerkleidung','Karosserie und Spritzschutz','karosserie','metallic',farbe), frame=spTeil('mobilRahmen','Fahrgestell und Trittbrett','technik','kunststoff','#30363b'), seat=spTeil('mobilSitz','Komfortsitz mit Armlehnen','innen','leder','#292d30'), tiller=spTeil('mobilLenker','Lenksäule und Delta-Lenker','technik','kunststoff','#24282b'), basket=spTeil('mobilKorb','Frontkorb','technik','metallic','#626a70'), lamps=spTeil('mobilLicht','Scheinwerfer und Blinker','licht','glas','#e8f4ff'), mirrors=spTeil('mobilSpiegel','Rückspiegel','technik','kunststoff','#171a1d'), trim=spTeil('mobilZier','Zierleisten und Rückleuchten','licht','glas','#e23828');
+      const tires=spTeil('mobilReifen','Straßenreifen','raeder','gummi','#111315'), rims=spTeil('mobilFelgen','Felgen und Radkappen','raeder','aluB','#aeb6bc'), shell=spTeil('mobilVerkleidung','Karosserie und Spritzschutz','karosserie','metallic',farbe), frame=spTeil('mobilRahmen','Fahrgestell und Trittbrett','technik','kunststoff','#30363b'), battery=spTeil('mobilAkku','Akkugehäuse','technik','kunststoff','#292f34'), seat=spTeil('mobilSitz','Komfortsitz mit Armlehnen','innen','leder','#292d30'), tiller=spTeil('mobilLenker','Lenksäule und Delta-Lenker','technik','kunststoff','#24282b'), basket=spTeil('mobilKorb','Frontkorb','technik','metallic','#626a70'), lamps=spTeil('mobilLicht','Scheinwerfer und Blinker','licht','glas','#e8f4ff'), mirrors=spTeil('mobilSpiegel','Rückspiegel','technik','kunststoff','#171a1d'), trim=spTeil('mobilZier','Zierleisten und Rückleuchten','licht','glas','#e23828');
       for(const [x,z] of [[.46,-.27],[.46,.27],[-.40,-.25],[-.40,.25]]){radEig(tires,x,.17,z,.17,.10);drehkoerper(rims,[x,.17,z],[[.105,-.055],[.105,.055]],20);}
-      quader(frame,[0,.30,0],[.92,.17,.48],.02);quader(frame,[.02,.40,0],[.60,.07,.38]);quader(shell,[.08,.49,0],[.82,.33,.51],.015);quader(shell,[.47,.36,0],[.20,.15,.55]);
+      quader(frame,[0,.30,0],[.92,.17,.48],.02);quader(frame,[.02,.40,0],[.60,.07,.38]);quader(battery,[-.03,.43,0],[.34,.12,.30]);quader(shell,[.08,.49,0],[.82,.33,.51],.015);quader(shell,[.47,.36,0],[.20,.15,.55]);
       rohr(tiller,[[.30,.40,0],[.47,.85,0]],.047,12);rohr(tiller,[[.47,.85,0],[.49,.91,0]],.035,10);stab(tiller,[.49,.91,-.25],[.49,.91,.25],.035,10);quader(tiller,[.49,.88,0],[.18,.07,.18]);
       rohr(seat,[[-.33,.42,0],[-.30,.78,0]],.04,10);quader(seat,[-.22,.82,0],[.43,.11,.35]);quader(seat,[-.43,1.03,0],[.13,.40,.36]);for(const s of [-1,1]){rohr(seat,[[-.25,.81,s*.20],[-.05,.87,s*.27]],.025,8);quader(seat,[-.10,.88,s*.25],[.30,.045,.07]);rohr(mirrors,[[.46,.91,s*.18],[.50,1.10,s*.27]],.014,8);ellipsoid(mirrors,[.50,1.11,s*.27],[.06,.035,.09],12);rohr(basket,[[.60,.59,s*.12],[.65,.78,s*.12],[.80,.78,s*.12],[.82,.59,s*.12]],.012,7);ellipsoid(trim,[.83,.43,s*.21],[.025,.035,.035],10);}
       quader(basket,[.70,.69,0],[.23,.15,.29]);ellipsoid(lamps,[.88,.53,0],[.04,.07,.14],16);ellipsoid(trim,[-.43,.58,0],[.03,.05,.13],12);
       fahrzeugMetadaten={...fahrzeugMetadaten,radV:.17,radH:.17,achsV:.46,achsH:-.40,spurV:.54,spurH:.50,halbLaenge:.72,halbBreite:.38,radstand:.86,typ:'mobil'};
     }
   }
+  if(FORM.spezial)teile.splice(0,teile.length,...teile.filter(t=>t.pos.length));
   return { id, name:A.name, teile, varianten, radius:RADIUS, ...fahrzeugMetadaten, spiegel, scheibe, lenkachse, lampen, kamerapunkt, augSenk, dachY: x => FORM.offen ? null : dachY(x) };
 }
 let FAHRZEUG = baueFahrzeug(AUTO.id);
@@ -1705,13 +1706,17 @@ const ANTRIEB = (() => {
     return { t100: marken[100], t200: marken[200], vmax: v * 3.6, verlauf };
   }
   /* anderes Fahrzeug: Kennwerte, Serienausstattung und wählbare Motorkonzepte */
-  const R1 = { F: { ...F }, serie: JSON.parse(JSON.stringify(SERIE)), wahl: { motor: WAHL.motor, abgas: WAHL.abgas }, drehzahl: BEREICH.drehzahl };
+  const R1 = { F: { ...F }, serie: JSON.parse(JSON.stringify(SERIE)), leichtbau: { ...LEICHTBAU }, wahl: { motor: WAHL.motor, abgas: WAHL.abgas }, drehzahl: BEREICH.drehzahl };
   function waehle(auto) {
     const a = auto.antrieb; F = { ...a };
     const d = a.drehzahl || [...R1.drehzahl, R1.serie.drehzahl];
     BEREICH.drehzahl = [d[0], d[1]]; WAHL.motor = a.elektro ? ['elektro'] : R1.wahl.motor; WAHL.abgas = a.elektro ? ['serie'] : R1.wahl.abgas;
     F.bauart = a.bauart || 'v6'; WAHL.bauart = a.elektro ? ['elektro'] : Object.keys(BAUART);
-    Object.assign(SERIE, JSON.parse(JSON.stringify(R1.serie)), { drehzahl: d[2], bauart: a.elektro ? 'elektro' : F.bauart }, a.serie);
+    const sonder=auto.form?.spezial, leicht={...R1.serie.leicht};
+    Object.assign(LEICHTBAU,{...R1.leichtbau});
+    const sonderLeicht={motorrad:{haube:[-1.2,.82],sitze:[-.9,.88],interieur:[-.35,1.0],raeder:[-2.4,.31],batterie:[-1.0,.48]},rollstuhl:{tueren:[-1.6,.62],sitze:[-1.8,.56],interieur:[-.5,.78],raeder:[-2.5,.30],batterie:[-2.0,.40]},mobil:{haube:[-1.4,.48],sitze:[-1.6,.88],interieur:[-.35,.95],raeder:[-1.4,.17],batterie:[-2.4,.35]}}[sonder];
+    if(sonderLeicht){for(const k of Object.keys(leicht))leicht[k]=false;for(const [k,v] of Object.entries(sonderLeicht)){LEICHTBAU[k]=v;}}
+    Object.assign(SERIE, JSON.parse(JSON.stringify(R1.serie)), { drehzahl: d[2], bauart: a.elektro ? 'elektro' : F.bauart, ...(sonderLeicht?{leicht}:{}) }, a.serie);
   }
   const uebersetzung = t => ({ gaenge: F.gaenge, achse: F.achse * ACHSE[t.achse], elektro: !!F.elektro });
   return { uebersetzung, waehle, get HUBRAUM() { return F.hubraum; }, hubraum: t => Math.round(F.hubraum * (F.elektro ? 1 : (BAUART[t.bauart] || BAUART.v6).zyl / (BAUART[F.bauart] || BAUART.v6).zyl)), BAUART, get RADRADIUS() { return F.radradius; }, get HECKANTEIL() { return F.heck; }, SERIE, WAHL, BEREICH, LEICHTBAU, ROLLWIDERSTAND, REIFEN, pruefe, moment, leistung, kurve, spitzen, wirkungsgrad, masse, fahrwerk, zug, fahrleistung };
@@ -2485,11 +2490,19 @@ function Innenraum(teile, zustand, el, { merken, liste, blick, neu }) {
 }
 /* Bedienfeld Leistungstuning und Ansicht Leistungsprüfstand. */
 function Tuning(el, { aero, uebernehmen, sichtbarMachen, neu, haube }) {
-  const N = T.tun, KEY = AUTO.key('tuning.v1'), z = DIAGRAMM.zahl;
+  const N = structuredClone(T.tun), KEY = AUTO.key('tuning.v1'), z = DIAGRAMM.zahl, TYP=AUTOS[AUTO.id].form.spezial;
+  const LEICHT_KEYS=TYP==='motorrad'?['haube','sitze','interieur','raeder','batterie']:TYP==='rollstuhl'?['tueren','sitze','interieur','raeder','batterie']:TYP==='mobil'?['haube','sitze','interieur','raeder','batterie']:Object.keys(ANTRIEB.SERIE.leicht);
+  if(TYP==='motorrad')Object.assign(N.leicht,{haube:'Leichte Tankverkleidung',sitze:'Leichte Sitzbank',interieur:'Leichter Lenker',raeder:'Leichte Felgen',batterie:'Leichte Starterbatterie'});
+  if(TYP==='rollstuhl')Object.assign(N.leicht,{tueren:'Leichte Seitenschützer',sitze:'Leichter Sitz',interieur:'Leichtes Bedienfeld',raeder:'Leichte Felgen und Naben',batterie:'Leichter Akku'});
+  if(TYP==='mobil')Object.assign(N.leicht,{haube:'Leichte Außenverkleidung',sitze:'Leichter Komfortsitz',interieur:'Leichtes Bedienfeld',raeder:'Leichte Felgen',batterie:'Leichter Akku'});
+  if(TYP==='motorrad'){N.profile.namen={strasse:'Straße',runde:'Kurven-Setup',sprint:'Beschleunigung',spitze:'Höchsttempo',leicht:'Leichtbau'};N.profile.tips={strasse:'Straßenreifen und ausgewogenes Fahrwerk',runde:'Sportreifen, stärkere Bremsen, straffes Fahrwerk',sprint:'Kurze Übersetzung und sportliche Kennlinie',spitze:'Lange Übersetzung und erhöhte Drehzahl',leicht:'Leichte Motorradteile'};}
+  if(TYP==='rollstuhl'||TYP==='mobil'){N.profile.namen={strasse:'Alltag',runde:'Gelände',sprint:'Kraft',spitze:'Reichweite',leicht:'Leichtbau'};N.profile.tips={strasse:'Straßenreifen und komfortables Fahrwerk',runde:'Geländereifen, mehr Bodenfreiheit und Allrad',sprint:'Sportliche Kennlinie und kurze Übersetzung',spitze:'Lange Übersetzung für ruhige Fahrt',leicht:'Leichte Bauteile'};}
   let t = ANTRIEB.pruefe(null);
   try { t = ANTRIEB.pruefe(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
+  if(TYP)for(const k of Object.keys(t.leicht))if(!LEICHT_KEYS.includes(k))t.leicht[k]=false;
   const merke = () => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch (e) {} };
   const setze = (neuT, optik = true) => { const alt = t; t = ANTRIEB.pruefe(neuT); merke(); uebernehmen(ANTRIEB.fahrwerk(t)); if (optik) sichtbarMachen(t, alt); };
+  sichtbarMachen(t,ANTRIEB.pruefe(null));
   uebernehmen(ANTRIEB.fahrwerk(t));
   const tab = zeilen => el('div', { class: 'rollen' }, el('table', {}, ...zeilen.map((r, i) => el('tr', {}, ...r.map(v => el(i ? 'td' : 'th', {}, v))))));
   function daten(c) { const s = ANTRIEB.spitzen(c), m = ANTRIEB.masse(c), f = ANTRIEB.fahrleistung(c, aero()); return { ...s, ...m, ...f }; }
@@ -2516,16 +2529,19 @@ function Tuning(el, { aero, uebernehmen, sichtbarMachen, neu, haube }) {
       runde: { kennfeld: 'sport', abgas: 'sport', getriebe: 'sport', reifen: 'semislick', bremse: 'keramik', feder: 130, stabi: 120, hoehe: -20, sperre: 45, druck: 2.0, sturz: 2.5, bremsbalance: 64 },
       sprint: { motor: 'turbo', lader: 'gross', ladedruck: .9, kraftstoff: 'e85', kennfeld: 'sport', abgas: 'gerade', getriebe: 'dct', antrieb: 'allrad', reifen: 'slick', achse: 'kurz', hoehe: -10, sperre: 60 },
       spitze: { achse: 'lang', getriebe: 'sport', hoehe: -30, feder: 140, stabi: 100, sperre: 20, reifen: 'sport', abgas: 'sport', kennfeld: 'sport', drehzahl: 9200 },
-      leicht: { leicht: Object.fromEntries(Object.keys(t.leicht).map(k => [k, true])) } };
+      leicht: { leicht: Object.fromEntries(Object.keys(t.leicht).map(k => [k, LEICHT_KEYS.includes(k)])) } };
+    if(TYP==='motorrad')Object.assign(PROFILE,{strasse:{feder:90,stabi:85,hoehe:0,sperre:10,druck:2.2,sturz:1.5,reifen:'sport',bremse:'stahl',kennfeld:'serie',abgas:'serie',getriebe:'serie'},runde:{kennfeld:'sport',abgas:'sport',getriebe:'sport',reifen:'sport',bremse:'keramik',feder:135,stabi:125,hoehe:-15,sperre:35,druck:2.0,sturz:2.8,bremsbalance:63},sprint:{kennfeld:'sport',getriebe:'sport',achse:'kurz',reifen:'sport',sturz:2,feder:115},spitze:{achse:'lang',getriebe:'sport',feder:125,stabi:110,reifen:'sport',abgas:'sport',kennfeld:'sport',drehzahl:Math.min(ANTRIEB.BEREICH.drehzahl[1],ANTRIEB.SERIE.drehzahl+500)}});
+    if(TYP==='rollstuhl')Object.assign(PROFILE,{strasse:{feder:85,stabi:80,hoehe:0,sperre:10,druck:2.0,sturz:1,reifen:'strasse',bremse:'stahl',kennfeld:'serie',getriebe:'serie',achse:'serie'},runde:{kennfeld:'sport',getriebe:'sport',reifen:'allterrain',bremse:'keramik',feder:145,stabi:120,hoehe:15,sperre:40,druck:1.8,antrieb:'allrad'},sprint:{kennfeld:'sport',getriebe:'sport',achse:'kurz',reifen:'allterrain',feder:120,antrieb:'allrad'},spitze:{achse:'lang',getriebe:'sport',feder:105,stabi:90,reifen:'strasse',kennfeld:'serie',drehzahl:Math.min(ANTRIEB.BEREICH.drehzahl[1],ANTRIEB.SERIE.drehzahl+200)}});
+    if(TYP==='mobil')Object.assign(PROFILE,{strasse:{feder:80,stabi:80,hoehe:0,sperre:0,druck:2.0,sturz:1,reifen:'strasse',bremse:'stahl',kennfeld:'serie',getriebe:'serie',achse:'serie'},runde:{kennfeld:'sport',getriebe:'sport',reifen:'allterrain',bremse:'stahl',feder:115,stabi:105,hoehe:10,sperre:15,druck:1.8},sprint:{kennfeld:'sport',getriebe:'sport',achse:'kurz',reifen:'strasse',feder:100},spitze:{achse:'lang',getriebe:'sport',feder:100,stabi:90,reifen:'strasse',kennfeld:'sport',drehzahl:Math.min(ANTRIEB.BEREICH.drehzahl[1],ANTRIEB.SERIE.drehzahl+200)}});
     const profilAnwenden = k => { const p = { ...PROFILE[k] }, E = t.motor === 'elektro';
       if (E) ['motor', 'lader', 'ladedruck', 'kraftstoff', 'kennfeld', 'abgas', 'bauart', 'drehzahl'].forEach(x => delete p[x]);
       else if (p.motor && !ANTRIEB.WAHL.motor.includes(p.motor)) { delete p.motor; delete p.lader; delete p.ladedruck; }
       setze({ ...(k === 'leicht' ? t : JSON.parse(JSON.stringify(ANTRIEB.SERIE))), ...p }); wieder(); neu(); };
     const profilBox = abschnitt('profile', N.profile.titel, el('p', { class: 'leise' }, N.profile.text), el('div', { class: 'profile' }, ...Object.keys(PROFILE).map(k => el('button', { class: 'knopf', id: 'tun-profil-' + k, title: N.profile.tips[k], onclick: () => profilAnwenden(k) }, N.profile.namen[k]))));
     box.append(el('p', { class: 'leise' }, N.stufe), ...haubeKnopf, profilBox,
-      abschnitt('motor', N.motorTitel, ...wahl('bauart'), ...wahl('motor'), ...(['sauger', 'elektro'].includes(t.motor) ? [] : [regler('ladedruck', .05, 2, ' bar')]), ...(t.motor === 'turbo' ? wahl('lader') : []), ...wahl('kraftstoff'), ...wahl('kennfeld'), ...wahl('abgas'), regler('drehzahl', 100, 0, ' /min')),
+      abschnitt('motor', N.motorTitel, ...wahl('bauart'), ...wahl('motor'), ...(['sauger', 'elektro'].includes(t.motor) ? [] : [regler('ladedruck', .05, 2, ' bar')]), ...(t.motor === 'turbo' ? wahl('lader') : []), ...(t.motor==='elektro'?[]:wahl('kraftstoff')), ...wahl('kennfeld'), ...(t.motor==='elektro'?[]:wahl('abgas')), regler('drehzahl', 100, 0, ' /min')),
       abschnitt('getriebe', N.getriebeTitel, ...wahl('getriebe'), ...wahl('achse'), ...wahl('antrieb')),
-      abschnitt('gewicht', N.gewichtTitel, ...Object.keys(t.leicht).map(haken)),
+      abschnitt('gewicht', N.gewichtTitel, ...LEICHT_KEYS.map(haken)),
       abschnitt('fahrwerk', N.fahrwerkTitel, regler('feder', 5, 0, ' %'), regler('stabi', 5, 0, ' %'), regler('hoehe', 5, 0, ' mm'), regler('sperre', 5, 0, ' %'), regler('druck', .05, 2, ' bar'), regler('sturz', .1, 1, ' °'), ...wahl('reifen'), ...wahl('bremse'), regler('bremsbalance', 1, 0, ' % vorn'), el('p', { class: 'leise' }, N.fahrwerkText)),
       el('button', { class: 'knopf', id: 'tunreset', onclick: () => { setze(ANTRIEB.SERIE); wieder(); neu(); } }, N.reset),
       abschnitt('ergebnis', N.ergebnis, erg));
@@ -5235,7 +5251,12 @@ function starte(){
   const innenraum=Innenraum(R1,()=>zustand,el,{merken:()=>merken(),liste:()=>liste(),blick,neu:()=>neu()});
   let radwinkel=0;
   /* Gewählte Technik am Modell zeigen: Carbonteile, Felgen, Bremsscheiben, Sitze, Auspuff */
-  function sichtbarMachen(t,alt){if(eigen)return;const z=zustand,std=id=>R1.find(x=>x.id===id).std,stelle=(ids,an,m,f)=>{for(const id of ids)Object.assign(z[id],an?{material:m,farbe:f}:std(id));};
+  function sichtbarMachen(t,alt){if(eigen)return;const z=zustand,sonder=AUTOS[AUTO.id].form.spezial,std=id=>R1.find(x=>x.id===id)?.std,stelle=(ids,an,m,f)=>{for(const id of ids)if(z[id])Object.assign(z[id],an?{material:m,farbe:f}:std(id)||{});};
+    if(sonder){const ids={motorrad:{haube:['motoTank'],tueren:['motoRahmen'],sitze:['motoSitz'],interieur:['motoLenker'],raeder:['motoFelgen'],batterie:['motoAkku']},rollstuhl:{tueren:['stuhlSchutz'],sitze:['stuhlSitz'],interieur:['stuhlBedienung'],raeder:['stuhlRaeder'],batterie:['stuhlAkku']},mobil:{haube:['mobilVerkleidung'],sitze:['mobilSitz'],interieur:['mobilLenker'],raeder:['mobilFelgen'],batterie:['mobilAkku']}}[sonder]||{};
+      for(const k of Object.keys(ids))if(t.leicht[k]!==alt.leicht[k]){const look={sitze:['alcantara','#35393c'],raeder:['aluB','#8399a2'],batterie:['kunststoff','#3a474d'],interieur:['carbonM','#202428']}[k]||['carbonM','#15181b'];stelle(ids[k],t.leicht[k],...look);}
+      if(t.bremse!==alt.bremse&&sonder==='motorrad')stelle(['motoBremse'],t.bremse==='keramik','matt','#555a60');
+      if(t.abgas!==alt.abgas&&sonder==='motorrad')stelle(['motoAuspuff'],t.abgas!=='serie','titan','#697d91');
+      merken();return;}
     const neuL=k=>t.leicht[k]!==alt.leicht[k];
     if(neuL('dach'))Object.assign(z.dach,t.leicht.dach?{material:'carbonG',farbe:'#15181b'}:{material:z.haube.material,farbe:z.haube.farbe});
     if(neuL('haube'))stelle(['haube'],t.leicht.haube,'carbonG','#15181b');
