@@ -3887,16 +3887,29 @@ float fbm(vec2 p){return rausch(p)*.55+rausch(p*2.17+5.)*.3+rausch(p*4.6+11.)*.1
 vec3 himmel(vec3 d){float y=d.y;vec3 c=mix(uHorizont,uZenit,pow(clamp(y,0.,1.),.52));
   if(y<0.)c=mix(uHorizont,uBodenF*1.3,smoothstep(0.,-.18,y));
   float s=max(dot(d,uSonne),0.);c+=uSonneF*(pow(s,5.)*.10+pow(s,60.)*.16)*(1.-uWolken*.8);return c;}
-float schatten(vec3 P,float neig){if(uSchattenAn<.5)return 1.;vec4 q=uSchattenM*vec4(P,1.);vec3 s=q.xyz*.5+.5;if(s.x<.01||s.x>.99||s.y<.01||s.y>.99||s.z>1.)return 1.;
-  float a=0.,b=.0009+.0022*(1.-neig);for(int i=0;i<4;i++){vec2 o=i==0?vec2(-.5,-1.):i==1?vec2(1.,-.5):i==2?vec2(.5,1.):vec2(-1.,.5);
-  float t=dot(texture2D(uSchatten,s.xy+o*uSchattenPx),vec4(1.,1./255.,1./65025.,1./16581375.));a+=s.z-b>t?0.:.25;}
-  float rand=smoothstep(.38,.5,max(abs(s.x-.5),abs(s.y-.5)));return mix(a,1.,rand);}
-/* Scheinwerfer: zwei Lampen, Abblendlicht mit Hell-Dunkel-Grenze, gebündeltes Fernlicht */
-float kegel(vec3 P){vec3 v=P-uLPos;float a=dot(v,uLVor);if(a<.15)return 0.;float l=dot(v,uLRe),h=dot(v,uLOben),s=0.;
-  for(int i=0;i<2;i++){float q=l-(i==0?-.65:.65);
-    s+=uStrahl.x*exp(-pow(q/(a*.40+.7),2.))*smoothstep(.012,-.05,h/a+q*.0015)/(1.+pow(a/27.,2.))*smoothstep(.2,2.2,a);
-    s+=uStrahl.y*exp(-pow(q/(a*.17+.55),2.))*exp(-pow((h/a+.008)/.11,2.))/(1.+pow(a/80.,2.))*smoothstep(.5,4.,a);}
-  return s;}
+float schatten(vec3 P,float neig){
+  if(uSchattenAn<.5)return 1.;
+  vec4 q=uSchattenM*vec4(P,1.);vec3 s=q.xyz*.5+.5;
+  if(s.x<.01||s.x>.99||s.y<.01||s.y>.99||s.z>1.)return 1.;
+  float bias=.00075+.002*(1.-neig);
+  float rot=h21(floor(gl_FragCoord.xy*.25))*6.2831853;
+  float cs=cos(rot),sn=sin(rot),sum=0.;
+  vec2 offsets[12];
+  offsets[0]=vec2(-.326,-.406);offsets[1]=vec2(-.840,-.074);
+  offsets[2]=vec2(-.696,.457);offsets[3]=vec2(-.203,.621);
+  offsets[4]=vec2(.962,-.195);offsets[5]=vec2(.473,-.480);
+  offsets[6]=vec2(.519,.767);offsets[7]=vec2(.185,-.893);
+  offsets[8]=vec2(.507,.064);offsets[9]=vec2(-.321,.934);
+  offsets[10]=vec2(-.791,-.657);offsets[11]=vec2(.884,.458);
+  for(int i=0;i<12;i++){
+    vec2 o=offsets[i];vec2 r=vec2(o.x*cs-o.y*sn,o.x*sn+o.y*cs);
+    vec4 packed=texture2D(uSchatten,s.xy+r*uSchattenPx*1.65);
+    float depth=dot(packed,vec4(1.,1./255.,1./65025.,1./16581375.));
+    sum+=s.z-bias>depth?0.:1.;
+  }
+  float edge=smoothstep(.38,.5,max(abs(s.x-.5),abs(s.y-.5)));
+  return mix(sum/12.,1.,edge);
+}
 vec3 lampenlicht(vec3 P,vec3 N){vec3 s=vec3(0.);
   float k=kegel(P);if(k>0.){vec3 L=normalize(uLPos-P);s+=vec3(1.,.96,.9)*k*(.45+.75*max(dot(N,L),0.))*1.5;}
   vec3 v=P-uHPos;float d=dot(v,v);if(dot(v,uLVor)<0.)s+=vec3(1.,.04,.02)*(uStrahl.z*.10+uStrahl.w*.45)*exp(-d/9.);
