@@ -3876,7 +3876,26 @@ function SpielGrafik(canvas, { welt, gelaende, teile, zustand, qualitaet }) {
   const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
   if (!gl) return null;
   const M = SPIELMATHE, Q = { niedrig: { skala: .66, weite: 270, fein: 90, mittel: 160, schatten: 0, spiegel: [192, 96], regen: .45 }, mittel: { skala: 1, weite: 390, fein: 120, mittel: 210, schatten: 1024, spiegel: [320, 160], regen: .75 }, hoch: { skala: 1.5, weite: 520, fein: 150, mittel: 270, schatten: 2048, spiegel: [512, 256], regen: 1 }, ultra: { skala: 1.7, weite: 620, fein: 185, mittel: 320, schatten: 3072, spiegel: [768, 384], regen: 1.15 } }[qualitaet];
-  const adaptiveResolution = globalThis.R1AdaptiveResolution.createAdaptiveResolution({ min: qualitaet === 'niedrig' ? 1 : qualitaet === 'ultra' ? .62 : .68 });
+  // Inline fallback: classic startup runs before deferred ES modules finish loading.
+  const createAdaptiveResolution = globalThis.R1AdaptiveResolution?.createAdaptiveResolution || ((opts = {}) => {
+    let scale = Math.max(opts.min ?? .68, Math.min(opts.max ?? 1, opts.initial ?? 1));
+    let slow = 0, fast = 0;
+    return Object.freeze({
+      get value() { return scale; },
+      observe(frameMs) {
+        if (!Number.isFinite(frameMs) || frameMs < 0) return scale;
+        if (frameMs > (opts.slowMs ?? 23)) {
+          slow++; fast = 0;
+          if (slow >= (opts.slowFrames ?? 10)) { scale = Math.max(opts.min ?? .68, scale - (opts.step ?? .08)); slow = 0; }
+        } else if (frameMs < (opts.fastMs ?? 14)) {
+          fast++; slow = 0;
+          if (fast >= (opts.fastFrames ?? 180)) { scale = Math.min(opts.max ?? 1, scale + (opts.step ?? .08) * .5); fast = 0; }
+        } else { slow = 0; fast = 0; }
+        return scale;
+      }
+    });
+  });
+  const adaptiveResolution = createAdaptiveResolution({ min: qualitaet === 'niedrig' ? 1 : qualitaet === 'ultra' ? .62 : .68 });
   /* ---------- Gemeinsame Beleuchtung ---------- */
   const LICHT = `precision highp float;
 uniform vec3 uSonne,uSonneF,uZenit,uHorizont,uBodenF,uAuge;uniform float uWolken,uNacht,uDunst,uNass,uZeit,uSchattenAn,uSchattenPx,uFlut;
