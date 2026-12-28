@@ -3951,6 +3951,14 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
       float s=schatten(vP,max(nl,0.));
       vec3 licht=uSonneF*diff*s+mix(uBodenF,uHorizont*.45+uZenit*.75,clamp(N.y*.5+.5,0.,1.))*1.05+lampenlicht(vP,N);
       vec3 f=c*licht;
+      /* Transluzentes Laub: Gegenlicht streut weich durch dünne Blätter */
+      if(m==3.){
+        float ruecklicht=max(dot(-N,normalize(uSonne)),0.);
+        float wicklung=max(dot(-N,V),0.);
+        float streuung=pow(max(dot(normalize(uSonne),-V),0.),2.2);
+        float blattAdern=0.88+0.12*sin(vP.x*38.+sin(vP.z*24.)*2.0);
+        f+=vC*uSonneF*(ruecklicht*.62+wicklung*.12+streuung*.34)*blattAdern*(1.-uNacht*.65);
+      }
       if(glanz>0.){vec3 R=reflect(-V,N);R.y=abs(R.y);float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
         f=mix(f,himmel(R),fr*glanz*(1.-rau*.7));
         float sp=pow(max(dot(R,uSonne),0.),mix(500.,12.,rau));f+=uSonneF*sp*glanz*s*(1.-rau*.8)*1.4;
