@@ -3887,24 +3887,46 @@ float fbm(vec2 p){return rausch(p)*.55+rausch(p*2.17+5.)*.3+rausch(p*4.6+11.)*.1
 vec3 himmel(vec3 d){float y=d.y;vec3 c=mix(uHorizont,uZenit,pow(clamp(y,0.,1.),.52));
   if(y<0.)c=mix(uHorizont,uBodenF*1.3,smoothstep(0.,-.18,y));
   float s=max(dot(d,uSonne),0.);c+=uSonneF*(pow(s,5.)*.10+pow(s,60.)*.16)*(1.-uWolken*.8);return c;}
-float schatten(vec3 P,float neig){if(uSchattenAn<.5)return 1.;vec4 q=uSchattenM*vec4(P,1.);vec3 s=q.xyz*.5+.5;if(s.x<.01||s.x>.99||s.y<.01||s.y>.99||s.z>1.)return 1.;
-  float a=0.,b=.0009+.0022*(1.-neig);for(int i=0;i<4;i++){vec2 o=i==0?vec2(-.5,-1.):i==1?vec2(1.,-.5):i==2?vec2(.5,1.):vec2(-1.,.5);
-  float t=dot(texture2D(uSchatten,s.xy+o*uSchattenPx),vec4(1.,1./255.,1./65025.,1./16581375.));a+=s.z-b>t?0.:.25;}
-  float rand=smoothstep(.38,.5,max(abs(s.x-.5),abs(s.y-.5)));return mix(a,1.,rand);}
-/* Scheinwerfer: zwei Lampen, Abblendlicht mit Hell-Dunkel-Grenze, gebündeltes Fernlicht */
-float kegel(vec3 P){vec3 v=P-uLPos;float a=dot(v,uLVor);if(a<.15)return 0.;float l=dot(v,uLRe),h=dot(v,uLOben),s=0.;
-  for(int i=0;i<2;i++){float q=l-(i==0?-.65:.65);
-    s+=uStrahl.x*exp(-pow(q/(a*.40+.7),2.))*smoothstep(.012,-.05,h/a+q*.0015)/(1.+pow(a/27.,2.))*smoothstep(.2,2.2,a);
-    s+=uStrahl.y*exp(-pow(q/(a*.17+.55),2.))*exp(-pow((h/a+.008)/.11,2.))/(1.+pow(a/80.,2.))*smoothstep(.5,4.,a);}
-  return s;}
+float schatten(vec3 P,float neig){
+  if(uSchattenAn<.5)return 1.;
+  vec4 q=uSchattenM*vec4(P,1.);vec3 s=q.xyz*.5+.5;
+  if(s.x<.01||s.x>.99||s.y<.01||s.y>.99||s.z>1.)return 1.;
+  float bias=.00075+.002*(1.-neig);
+  float rot=h21(floor(gl_FragCoord.xy*.25))*6.2831853;
+  float cs=cos(rot),sn=sin(rot),sum=0.;
+  vec2 offsets[12];
+  offsets[0]=vec2(-.326,-.406);offsets[1]=vec2(-.840,-.074);
+  offsets[2]=vec2(-.696,.457);offsets[3]=vec2(-.203,.621);
+  offsets[4]=vec2(.962,-.195);offsets[5]=vec2(.473,-.480);
+  offsets[6]=vec2(.519,.767);offsets[7]=vec2(.185,-.893);
+  offsets[8]=vec2(.507,.064);offsets[9]=vec2(-.321,.934);
+  offsets[10]=vec2(-.791,-.657);offsets[11]=vec2(.884,.458);
+  for(int i=0;i<12;i++){
+    vec2 o=offsets[i];vec2 r=vec2(o.x*cs-o.y*sn,o.x*sn+o.y*cs);
+    vec4 packed=texture2D(uSchatten,clamp(s.xy+r*uSchattenPx*1.65,vec2(.001),vec2(.999)));
+    float depth=dot(packed,vec4(1.,1./255.,1./65025.,1./16581375.));
+    sum+=s.z-bias>depth?0.:1.;
+  }
+  float edge=smoothstep(.38,.5,max(abs(s.x-.5),abs(s.y-.5)));
+  return mix(sum/12.,1.,edge);
+}
 vec3 lampenlicht(vec3 P,vec3 N){vec3 s=vec3(0.);
   float k=kegel(P);if(k>0.){vec3 L=normalize(uLPos-P);s+=vec3(1.,.96,.9)*k*(.45+.75*max(dot(N,L),0.))*1.5;}
   vec3 v=P-uHPos;float d=dot(v,v);if(dot(v,uLVor)<0.)s+=vec3(1.,.04,.02)*(uStrahl.z*.10+uStrahl.w*.45)*exp(-d/9.);
   if(uFlut>0.)for(int i=0;i<4;i++){vec3 w=uLampen[i]-P;float e=dot(w,w);s+=vec3(1.,.9,.72)*uFlut*(.25+.75*max(dot(N,w*inversesqrt(e)),0.))*130./(e+60.)*smoothstep(1600.,300.,e);}
   return s;}
 vec3 dunst(vec3 c,vec3 P){vec3 v=P-uAuge;float d=length(v);float f=1.-exp(-pow(d*uDunst,1.35));vec3 r=v/d;vec3 n=himmel(normalize(vec3(r.x,max(r.y,0.)*.5+.015,r.z)));
-  /* Scheinwerferlicht streut im Nebel und Regen */
-  float streu=0.;if(uStrahl.x+uStrahl.y>0.){for(int i=1;i<=4;i++){float t=float(i)*min(d,28.)/5.;streu+=kegel(uAuge+r*t);}streu*=min(d,28.)/4.*uDunst*.9;}
+  /* Volumetrische Lichtstreuung: acht Samples entlang des Sichtstrahls */
+  float streu=0.;
+  if(uStrahl.x+uStrahl.y>0.){
+    float maxDist=min(d,34.);
+    for(int i=1;i<=8;i++){
+      float t=(float(i)-.35)*maxDist/8.;
+      float falloff=exp(-t*.018);
+      streu+=kegel(uAuge+r*t)*falloff;
+    }
+    streu*=maxDist/8.*uDunst*1.05;
+  }
   return mix(c,n,f)+vec3(.75,.8,.85)*streu;}
 vec3 film(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
@@ -4003,7 +4025,16 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
       vec3 amb=mix(uBodenF*1.1,uHorizont*.55+uZenit*.6,N.y*.5+.5)*ao*(uInnen>.5?.8:1.);
       vec3 d=amb+uSonneF*nl*s*mix(1.,.55,uInnen)+lampenlicht(vP,N)*(uInnen>.5?0.:.35);
       if(uInnen>.5)d+=vec3(.010,.022,.028)*uNacht;
-      vec3 R=reflect(-V,N);vec3 umg=mix(himmel(R),R.y<0.?uBodenF*.9:himmel(R),smoothstep(-.1,.05,R.y));
+      vec3 R=reflect(-V,N);
+      /* Prozedural vorgefilterte HDR-Umgebung: mehrere Richtungen bilden grobe Mip-Stufen */
+      float envBlur=ro*ro*.115;
+      vec3 env0=himmel(R);
+      vec3 env1=himmel(normalize(R+vec3(envBlur,envBlur*.22,0.)));
+      vec3 env2=himmel(normalize(R+vec3(-envBlur*.72,envBlur*.12,envBlur*.69)));
+      vec3 env3=himmel(normalize(R+vec3(envBlur*.18,-envBlur*.28,-envBlur*.91)));
+      vec3 env4=himmel(normalize(R+vec3(-envBlur*.42,-envBlur*.18,-envBlur*.58)));
+      vec3 envPref=mix(env0,(env1+env2+env3+env4)*.25,clamp(ro*1.35,0.,.92));
+      vec3 umg=mix(envPref,R.y<0.?uBodenF*.9:envPref,smoothstep(-.1,.05,R.y));
       /* weiche Umgebungsstruktur im Lack: Waldkante und Boden */
       float kante=smoothstep(.16,.02,R.y+.05*rausch(R.xz*9.+vP.xz*.08))*smoothstep(-.06,.02,R.y);umg=mix(umg,uBodenF*.55,kante*.75*(1.-ro));
       if(uInnen>.5)umg*=.18;
