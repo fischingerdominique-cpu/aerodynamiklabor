@@ -4025,7 +4025,16 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
       vec3 amb=mix(uBodenF*1.1,uHorizont*.55+uZenit*.6,N.y*.5+.5)*ao*(uInnen>.5?.8:1.);
       vec3 d=amb+uSonneF*nl*s*mix(1.,.55,uInnen)+lampenlicht(vP,N)*(uInnen>.5?0.:.35);
       if(uInnen>.5)d+=vec3(.010,.022,.028)*uNacht;
-      vec3 R=reflect(-V,N);vec3 umg=mix(himmel(R),R.y<0.?uBodenF*.9:himmel(R),smoothstep(-.1,.05,R.y));
+      vec3 R=reflect(-V,N);
+      /* Prozedural vorgefilterte HDR-Umgebung: mehrere Richtungen bilden grobe Mip-Stufen */
+      float envBlur=ro*ro*.115;
+      vec3 env0=himmel(R);
+      vec3 env1=himmel(normalize(R+vec3(envBlur,envBlur*.22,0.)));
+      vec3 env2=himmel(normalize(R+vec3(-envBlur*.72,envBlur*.12,envBlur*.69)));
+      vec3 env3=himmel(normalize(R+vec3(envBlur*.18,-envBlur*.28,-envBlur*.91)));
+      vec3 env4=himmel(normalize(R+vec3(-envBlur*.42,-envBlur*.18,-envBlur*.58)));
+      vec3 envPref=mix(env0,(env1+env2+env3+env4)*.25,clamp(ro*1.35,0.,.92));
+      vec3 umg=mix(envPref,R.y<0.?uBodenF*.9:envPref,smoothstep(-.1,.05,R.y));
       /* weiche Umgebungsstruktur im Lack: Waldkante und Boden */
       float kante=smoothstep(.16,.02,R.y+.05*rausch(R.xz*9.+vP.xz*.08))*smoothstep(-.06,.02,R.y);umg=mix(umg,uBodenF*.55,kante*.75*(1.-ro));
       if(uInnen>.5)umg*=.18;
