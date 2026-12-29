@@ -1,4 +1,38 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head>
+<script>
+/* Earliest possible adaptive-resolution bootstrap: must run before any game scripts. */
+(function (root) {
+  if (!root.R1AdaptiveResolution || typeof root.R1AdaptiveResolution.createAdaptiveResolution !== 'function') {
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const createAdaptiveResolution = (options = {}) => {
+      const min = clamp(Number.isFinite(options.min) ? options.min : .68, .25, 1);
+      const max = Math.max(min, clamp(Number.isFinite(options.max) ? options.max : 1, .25, 1));
+      const step = clamp(Number.isFinite(options.step) ? options.step : .08, .001, .5);
+      const slowMs = Number.isFinite(options.slowMs) ? options.slowMs : 23;
+      const fastMs = Number.isFinite(options.fastMs) ? options.fastMs : 14;
+      const slowFrames = Math.max(1, Math.floor(options.slowFrames || 10));
+      const fastFrames = Math.max(1, Math.floor(options.fastFrames || 180));
+      let value = clamp(Number.isFinite(options.initial) ? options.initial : 1, min, max);
+      let slow = 0, fast = 0;
+      return Object.freeze({
+        get value() { return value; },
+        observe(ms) {
+          if (!Number.isFinite(ms) || ms < 0) return value;
+          if (ms > slowMs) {
+            slow++; fast = 0;
+            if (slow >= slowFrames) { value = Math.max(min, value - step); slow = 0; }
+          } else if (ms < fastMs) {
+            fast++; slow = 0;
+            if (fast >= fastFrames) { value = Math.min(max, value + step * .5); fast = 0; }
+          } else { slow = 0; fast = 0; }
+          return value;
+        }
+      });
+    };
+    root.R1AdaptiveResolution = { createAdaptiveResolution };
+  }
+})(window);
+</script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>R1 Aerodynamiklabor</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Semi+Condensed:wght@500;600&display=swap">
