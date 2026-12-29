@@ -38,8 +38,8 @@ test('startup bootstrap adaptive controller handles slow and fast frames safely'
   controller.observe(25);
   assert.equal(controller.observe(25), 0.9);
   controller.observe(8);
-  assert.equal(controller.observe(8), 0.95);
-  assert.equal(controller.observe(NaN), 0.95);
+  assert.ok(Math.abs(controller.observe(8) - 0.95) < 1e-9);
+  assert.ok(Math.abs(controller.observe(NaN) - 0.95) < 1e-9);
 });
 
 test('startup bootstrap graphics budgets and pixel ratio match the quality presets', () => {
