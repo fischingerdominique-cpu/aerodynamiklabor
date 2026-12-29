@@ -31,4 +31,14 @@ export function getGraphicsPixelBudget(quality) {
   })[quality] ?? 700000;
 }
 
-globalThis.R1AdaptiveResolution = Object.freeze({ createAdaptiveResolution, getGraphicsPixelBudget });
+export function getGraphicsEffectBudget(quality) {
+  const profiles = {
+    niedrig: { smoke: 60, sparks: 24, pixelRatio: 1 },
+    mittel: { smoke: 100, sparks: 48, pixelRatio: 1.15 },
+    hoch: { smoke: 150, sparks: 72, pixelRatio: 1.35 },
+    ultra: { smoke: 210, sparks: 100, pixelRatio: 1.5 }
+  };
+  return Object.freeze({ ...(profiles[quality] ?? profiles.niedrig) });
+}
+
+globalThis.R1AdaptiveResolution = Object.freeze({ createAdaptiveResolution, getGraphicsPixelBudget, getGraphicsEffectBudget });
