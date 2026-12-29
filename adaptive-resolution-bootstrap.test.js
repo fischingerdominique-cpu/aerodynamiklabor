@@ -20,6 +20,7 @@ assert.ok(classicGameIndex > scriptEnd, 'bootstrap must run before the classic g
 test('startup bootstrap exposes adaptive resolution before deferred modules execute', () => {
   const context = {};
   context.globalThis = context;
+  context.window = context;
   vm.runInNewContext(bootstrap, context);
   assert.equal(typeof context.R1AdaptiveResolution.createAdaptiveResolution, 'function');
   assert.equal(typeof context.R1AdaptiveResolution.getGraphicsPixelBudget, 'function');
@@ -30,6 +31,7 @@ test('startup bootstrap exposes adaptive resolution before deferred modules exec
 test('startup bootstrap adaptive controller handles slow and fast frames safely', () => {
   const context = {};
   context.globalThis = context;
+  context.window = context;
   vm.runInNewContext(bootstrap, context);
   const controller = context.R1AdaptiveResolution.createAdaptiveResolution({
     initial: 1, min: 0.6, slowMs: 20, slowFrames: 2, fastMs: 12, fastFrames: 2, step: 0.1
@@ -45,6 +47,7 @@ test('startup bootstrap adaptive controller handles slow and fast frames safely'
 test('startup bootstrap graphics budgets and pixel ratio match the quality presets', () => {
   const context = {};
   context.globalThis = context;
+  context.window = context;
   vm.runInNewContext(bootstrap, context);
   const api = context.R1AdaptiveResolution;
   assert.equal(api.getGraphicsPixelBudget('ultra'), 4200000);
@@ -52,4 +55,13 @@ test('startup bootstrap graphics budgets and pixel ratio match the quality prese
   assert.equal(api.getGraphicsImpactSparkCount('ultra', 0.5), 12);
   const ratio = api.getGraphicsPixelRatio('ultra', 1280, 720, 2, 0.7);
   assert.ok(ratio > 0 && ratio <= 1.05);
+});
+
+test('startup bootstrap repairs a missing or incomplete browser global API', () => {
+  const context = { R1AdaptiveResolution: {} };
+  context.globalThis = context;
+  context.window = context;
+  vm.runInNewContext(bootstrap, context);
+  assert.equal(typeof context.R1AdaptiveResolution.createAdaptiveResolution, 'function');
+  assert.equal(typeof context.R1AdaptiveResolution.getGraphicsPixelBudget, 'function');
 });
