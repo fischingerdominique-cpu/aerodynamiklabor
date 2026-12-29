@@ -151,8 +151,11 @@ function create(canvas, options = {}) {
     if (typeof project === 'function' && Number(frame.speed) > 2) {
       const slip = Math.max(Number(car.schlupfH) || 0, Number(car.schlupfV) || 0);
       const offroad = frame.offroad === true;
+      const wetness = clamp(Number(frame.wet) || 0, 0, 1);
+      const rain = clamp(Number(frame.rain) || 0, 0, 1);
       const smokeStrength = clamp((slip - 0.12) * 2.6, 0, 1) + (offroad ? 0.65 : 0);
-      smokeBudget += dt * (smokeStrength * 34 + (frame.throttle > 0.72 ? 1.8 : 0));
+      const sprayStrength = !offroad ? wetness * clamp((Number(frame.speed) - 8) / 28, 0, 1) * (0.3 + rain * 0.7) : 0;
+      smokeBudget += dt * (smokeStrength * 34 + sprayStrength * 20 + (frame.throttle > 0.72 ? 1.8 : 0));
       const psi = Number(car.psi) || 0;
       const rearX = (Number(car.x) || 0) - Math.cos(psi) * 1.65;
       const rearZ = (Number(car.z) || 0) - Math.sin(psi) * 1.65;
@@ -164,12 +167,13 @@ function create(canvas, options = {}) {
         const side = Math.random() < 0.5 ? -1 : 1;
         const point = project([rearX + sideX * side, y, rearZ + sideZ * side]);
         const dust = offroad;
+        const spray = !dust && sprayStrength > smokeStrength * 0.6 && sprayStrength > 0.08;
         smokeCursor = emit(smokePool, smokeCursor, point, {
-          vx: rand(-0.09, 0.09) - Math.cos(psi) * 0.018,
-          vy: rand(0.025, 0.09),
-          life: rand(0.75, 1.65),
-          size: rand(15, 30),
-          color: dust ? [0.48, 0.36, 0.23] : [0.31, 0.34, 0.38]
+          vx: rand(-0.09, 0.09) - Math.cos(psi) * (spray ? 0.045 : 0.018),
+          vy: spray ? rand(0.008, 0.045) : rand(0.025, 0.09),
+          life: spray ? rand(0.28, 0.72) : rand(0.75, 1.65),
+          size: spray ? rand(9, 18) : rand(15, 30),
+          color: dust ? [0.48, 0.36, 0.23] : spray ? [0.62, 0.72, 0.8] : [0.31, 0.34, 0.38]
         });
       }
     }
