@@ -130,6 +130,55 @@ nav button[aria-current]{color:#ffd18b;text-shadow:0 0 16px #ffae3c45}
 <aside><h3 id="tInspektor"></h3><div id="inspektor"></div></aside>
 </main>
 </div>
+<script>
+/* Synchronous bootstrap: the classic game script must never depend on a module having finished loading. */
+globalThis.R1AdaptiveResolution ||= (() => {
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  function createAdaptiveResolution(options = {}) {
+    const finite = (value, fallback) => Number.isFinite(value) ? value : fallback;
+    const min = clamp(finite(options.min, .68), .25, 1);
+    const max = Math.max(min, clamp(finite(options.max, 1), .25, 1));
+    const slowMs = Math.max(1, finite(options.slowMs, 23));
+    const fastMs = Math.min(slowMs * .9, Math.max(0, finite(options.fastMs, 14)));
+    const slowFrames = Math.max(1, Math.floor(finite(options.slowFrames, 10)));
+    const fastFrames = Math.max(1, Math.floor(finite(options.fastFrames, 180)));
+    const step = clamp(finite(options.step, .08), .001, .5);
+    let scale = clamp(finite(options.initial, 1), min, max), slow = 0, fast = 0;
+    return Object.freeze({
+      get value() { return scale; },
+      observe(frameMs) {
+        if (!Number.isFinite(frameMs) || frameMs < 0) return scale;
+        if (frameMs > slowMs) {
+          fast = 0;
+          if (++slow >= slowFrames) { scale = Math.max(min, scale - step); slow = 0; }
+        } else if (frameMs < fastMs) {
+          slow = 0;
+          if (++fast >= fastFrames) { scale = Math.min(max, scale + step * .5); fast = 0; }
+        } else { slow = 0; fast = 0; }
+        return scale;
+      }
+    });
+  }
+  const getGraphicsAdaptiveMinScale = quality => ({ niedrig: .72, mittel: .68, hoch: .68, ultra: .62 })[quality] ?? .72;
+  const getGraphicsPixelBudget = quality => ({ niedrig: 700000, mittel: 1500000, hoch: 2600000, ultra: 4200000 })[quality] ?? 700000;
+  const getGraphicsEffectBudget = quality => Object.freeze({
+    niedrig: { smoke: 60, sparks: 24, impactSparks: 12, pixelRatio: 1, emissionRate: .65 },
+    mittel: { smoke: 100, sparks: 48, impactSparks: 16, pixelRatio: 1.15, emissionRate: .85 },
+    hoch: { smoke: 150, sparks: 72, impactSparks: 20, pixelRatio: 1.35, emissionRate: 1 },
+    ultra: { smoke: 210, sparks: 100, impactSparks: 24, pixelRatio: 1.5, emissionRate: 1.15 }
+  }[quality] || { smoke: 60, sparks: 24, impactSparks: 12, pixelRatio: 1, emissionRate: .65 });
+  const getGraphicsImpactSparkCount = (quality, adaptiveScale = 1) =>
+    Math.max(1, Math.ceil(getGraphicsEffectBudget(quality).impactSparks * clamp(finiteScale(adaptiveScale), .5, 1)));
+  function finiteScale(value) { return Number.isFinite(value) && value > 0 ? value : 1; }
+  const getGraphicsPixelRatio = (quality, width, height, devicePixelRatio = 1, adaptiveScale = 1) => {
+    const dpr = finiteScale(devicePixelRatio);
+    const w = Number.isFinite(width) && width > 0 ? width : 1;
+    const h = Number.isFinite(height) && height > 0 ? height : 1;
+    return Math.min(dpr, getGraphicsEffectBudget(quality).pixelRatio, Math.sqrt(getGraphicsPixelBudget(quality) / (w * h))) * clamp(finiteScale(adaptiveScale), .5, 1);
+  };
+  return Object.freeze({ createAdaptiveResolution, getGraphicsAdaptiveMinScale, getGraphicsPixelBudget, getGraphicsEffectBudget, getGraphicsImpactSparkCount, getGraphicsPixelRatio });
+})();
+</script>
 <script type="module" src="./collision-physics.js"></script>
 <script type="module" src="./remote-engine-audio.js"></script>
 <script type="module" src="./minimap-orientation.js"></script>
