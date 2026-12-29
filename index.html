@@ -3895,6 +3895,7 @@ function SpielGrafik(canvas, { welt, gelaende, teile, zustand, qualitaet }) {
       }
     });
   });
+  const getGraphicsPixelBudget = globalThis.R1AdaptiveResolution?.getGraphicsPixelBudget || (quality => ({ niedrig: 700000, mittel: 1500000, hoch: 2600000, ultra: 4200000 })[quality] ?? 700000);
   const adaptiveResolution = createAdaptiveResolution({ min: qualitaet === 'niedrig' ? 1 : qualitaet === 'ultra' ? .62 : .68 });
   /* ---------- Gemeinsame Beleuchtung ---------- */
   const LICHT = `precision highp float;
@@ -4161,7 +4162,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
 
   let W = 1, Hh = 1;
   function groesse() { const d = Math.min(devicePixelRatio || 1, 2) * Math.min(1, Q.skala), f = (Q.skala > 1 ? Math.min(devicePixelRatio || 1, Q.skala) : d) * adaptiveResolution.value;
-    let w = Math.round(canvas.clientWidth * f), h = Math.round(canvas.clientHeight * f); const max = qualitaet === 'hoch' ? 2600000 : qualitaet === 'mittel' ? 1500000 : 700000; if (w * h > max) { const k = Math.sqrt(max / (w * h)); w = Math.round(w * k); h = Math.round(h * k); }
+    let w = Math.round(canvas.clientWidth * f), h = Math.round(canvas.clientHeight * f); const max = getGraphicsPixelBudget(qualitaet); if (w * h > max) { const k = Math.sqrt(max / (w * h)); w = Math.round(w * k); h = Math.round(h * k); }
     w = Math.max(2, w); h = Math.max(2, h); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } W = w; Hh = h; }
 
   /* gemeinsame Beleuchtungswerte setzen */

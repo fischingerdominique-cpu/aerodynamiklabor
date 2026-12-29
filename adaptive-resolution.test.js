@@ -45,3 +45,16 @@ test('neutral frame times reset both hysteresis counters', () => {
   controller.observe(18);
   assert.equal(controller.observe(25), 1);
 });
+
+import { getGraphicsPixelBudget } from './adaptive-resolution.js';
+
+test('graphics pixel budgets scale with the selected quality preset', () => {
+  assert.equal(getGraphicsPixelBudget('niedrig'), 700000);
+  assert.equal(getGraphicsPixelBudget('mittel'), 1500000);
+  assert.equal(getGraphicsPixelBudget('hoch'), 2600000);
+  assert.equal(getGraphicsPixelBudget('ultra'), 4200000);
+});
+
+test('unknown graphics presets use the conservative pixel budget', () => {
+  assert.equal(getGraphicsPixelBudget('unknown'), 700000);
+});
