@@ -65,3 +65,16 @@ test('startup bootstrap repairs a missing or incomplete browser global API', () 
   assert.equal(typeof context.R1AdaptiveResolution.createAdaptiveResolution, 'function');
   assert.equal(typeof context.R1AdaptiveResolution.getGraphicsPixelBudget, 'function');
 });
+
+test('head bootstrap exposes the factory before the document body is parsed', () => {
+  const headScript = html.match(/<head>\\s*<script>([\\s\\S]*?)<\\/script>/i);
+  assert.ok(headScript, 'head bootstrap must be the first script in the document');
+  const context = {};
+  context.window = context;
+  context.globalThis = context;
+  vm.runInNewContext(headScript[1], context);
+  assert.equal(typeof context.R1AdaptiveResolution.createAdaptiveResolution, 'function');
+  const controller = context.R1AdaptiveResolution.createAdaptiveResolution({ initial: 1, min: 0.5 });
+  assert.equal(controller.value, 1);
+  assert.equal(typeof controller.observe, 'function');
+});
