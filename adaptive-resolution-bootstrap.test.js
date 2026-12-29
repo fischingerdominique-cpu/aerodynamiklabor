@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
+import * as moduleApi from './adaptive-resolution.js';
 
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 const marker = '/* Synchronous bootstrap: the classic game script must never depend on a module having finished loading. */';
@@ -52,4 +53,37 @@ test('startup bootstrap graphics budgets and pixel ratio match the quality prese
   assert.equal(api.getGraphicsImpactSparkCount('ultra', 0.5), 12);
   const ratio = api.getGraphicsPixelRatio('ultra', 1280, 720, 2, 0.7);
   assert.ok(ratio > 0 && ratio <= 1.05);
+});
+
+test('synchronous bootstrap stays behaviorally aligned with the ES module API', () => {
+  const context = {};
+  context.globalThis = context;
+  vm.runInNewContext(bootstrap, context);
+  const inlineApi = context.R1AdaptiveResolution;
+  for (const quality of ['niedrig', 'mittel', 'hoch', 'ultra', 'unknown']) {
+    assert.equal(inlineApi.getGraphicsAdaptiveMinScale(quality), moduleApi.getGraphicsAdaptiveMinScale(quality));
+    assert.equal(inlineApi.getGraphicsPixelBudget(quality), moduleApi.getGraphicsPixelBudget(quality));
+    assert.deepEqual(
+      { ...inlineApi.getGraphicsEffectBudget(quality) },
+      { ...moduleApi.getGraphicsEffectBudget(quality) }
+    );
+    for (const scale of [0.5, 0.62, 0.85, 1]) {
+      assert.equal(
+        inlineApi.getGraphicsImpactSparkCount(quality, scale),
+        moduleApi.getGraphicsImpactSparkCount(quality, scale)
+      );
+      assert.ok(Math.abs(
+        inlineApi.getGraphicsPixelRatio(quality, 1920, 1080, 2, scale) -
+        moduleApi.getGraphicsPixelRatio(quality, 1920, 1080, 2, scale)
+      ) < 1e-12);
+    }
+  }
+  const options = { initial: 0.92, min: 0.6, max: 1, slowMs: 21, fastMs: 13, slowFrames: 3, fastFrames: 4, step: 0.07 };
+  const inlineController = inlineApi.createAdaptiveResolution(options);
+  const moduleController = moduleApi.createAdaptiveResolution(options);
+  for (const frameMs of [16, 25, 27, 24, 8, 8, 8, 8, 15, NaN, 30, 30, 30]) {
+    const inlineScale = inlineController.observe(frameMs);
+    const moduleScale = moduleController.observe(frameMs);
+    assert.ok(Math.abs(inlineScale - moduleScale) < 1e-12);
+  }
 });
