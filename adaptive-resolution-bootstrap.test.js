@@ -81,3 +81,18 @@ test('head bootstrap exposes the factory before the document body is parsed', ()
   assert.equal(controller.value, 1);
   assert.equal(typeof controller.observe, 'function');
 });
+
+const standaloneHtml = await readFile(new URL('./R1 Aerodynamiklabor (11).html', import.meta.url), 'utf8');
+
+test('standalone HTML entry also bootstraps adaptive resolution in the head', () => {
+  const headOpen = standaloneHtml.indexOf('<head>');
+  const scriptOpen = standaloneHtml.indexOf('<script>', headOpen);
+  const scriptClose = standaloneHtml.indexOf('</script>', scriptOpen);
+  assert.ok(headOpen >= 0 && scriptOpen > headOpen && scriptClose > scriptOpen,
+    'standalone entry must contain an early head bootstrap');
+  const context = {};
+  context.window = context;
+  context.globalThis = context;
+  vm.runInNewContext(standaloneHtml.slice(scriptOpen + 8, scriptClose), context);
+  assert.equal(typeof context.R1AdaptiveResolution.createAdaptiveResolution, 'function');
+});
