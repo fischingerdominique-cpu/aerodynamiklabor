@@ -6,8 +6,8 @@ import vm from 'node:vm';
 const html = await readFile(new URL('./index.html', import.meta.url), 'utf8');
 
 test('all inline classic scripts in index.html parse without syntax errors', () => {
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-    .filter(([, attributes]) => !/\\btype\\s*=\\s*["']module["']/i.test(attributes))
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(([, attributes]) => !/\btype\s*=\s*["']module["']/i.test(attributes))
     .map(([, attributes, source], index) => ({ attributes, source, index }))
     .filter(({ source }) => source.trim().length > 0);
 
