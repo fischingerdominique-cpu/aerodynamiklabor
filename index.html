@@ -46,6 +46,7 @@ header{display:flex;align-items:center;gap:20px;border-bottom:1px solid var(--li
 #spiel{position:fixed;inset:0;z-index:50;background:#06090c;overflow:hidden;user-select:none;-webkit-user-select:none}
 #s-bild,#s-glas,#s-fx,#s-three-fx{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#s-glas,#s-fx,#s-three-fx{pointer-events:none}#s-three-fx{z-index:2}#s-glas{z-index:3}#s-fx{z-index:4}#s-bild:focus-visible{outline:none}
 .shud{position:absolute;inset:0;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}.shud button{pointer-events:auto}
+.s-inputdiag{position:absolute;right:12px;top:12px;z-index:20;max-width:min(86vw,340px);padding:7px 10px;border:1px solid #ffffff35;border-radius:8px;background:#080d12e8;color:#fff;font:12px/1.45 ui-monospace,monospace;white-space:normal;pointer-events:none;text-shadow:0 1px 2px #000}
 .stacho{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:grid;grid-template-columns:auto auto auto;align-items:baseline;column-gap:10px;background:#0a0e12b8;border:1px solid #ffffff1f;border-radius:10px;padding:6px 18px 8px;text-shadow:0 0 6px #000}
 .stacho b{font:600 46px var(--titel);font-variant-numeric:tabular-nums;min-width:3ch;text-align:right}.stacho span{color:var(--leise)}.stacho #s-gang{font-size:30px;color:var(--akzent);min-width:1.2ch;text-align:center}
 .sband{grid-column:1/-1;height:6px;background:#ffffff1c;border-radius:3px;overflow:hidden}.sband i{display:block;height:100%;background:var(--akzent)}.sband i.rot{background:#ff3b28}.szustand{grid-column:1/-1;font-size:12px;color:var(--leise);text-align:center;min-height:17px;white-space:nowrap}
@@ -4805,12 +4806,14 @@ const SPIEL = (() => {
     const pad = (id, text, name) => { const b = el('button', { type: 'button', id, class: 'spad', 'aria-label': name }, text); const an = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} touch[id.slice(2)] = true; b.classList.add('an'); }, ab = () => { touch[id.slice(2)] = false; b.classList.remove('an'); }; b.onpointerdown = an; b.onpointerup = b.onpointercancel = b.onlostpointercapture = ab; b.oncontextmenu = e => e.preventDefault(); return b; };
     const touch = {}, pads = el('div', { class: 'spads' }, el('div', {}, pad('p-links', '◀', S.links), pad('p-rechts', '▶', S.rechts)), el('div', {}, pad('p-bremse', S.bremsePad, S.bremsePad), pad('p-gas', S.gasPad, S.gasPad)));
     const tafel = el('div', { class: 'stafel', hidden: '' }), tafelLive = el('div', { class: 'rangliste', id: 's-rangliste', hidden: '' });
-    wurzel.replaceChildren(gl3d, threeFxCanvas, glas, fx, el('div', { class: 'shud' }, dash, info, tafelLive, karte, leiste, meldung, bremsAnzeige, pads), tafel);
+    const diag = el('div', { class: 's-inputdiag', 'aria-live': 'polite' }, 'Tastatur: wartet · Gas: 0%'); let diagTaste = '—', diagEreignisse = 0;
+    wurzel.replaceChildren(gl3d, threeFxCanvas, glas, fx, el('div', { class: 'shud' }, diag, dash, info, tafelLive, karte, leiste, meldung, bremsAnzeige, pads), tafel);
     const g2 = glas.getContext('2d'), kg = karte.getContext('2d');
     /* ----- Zustand ----- */
     const LENKFILTER = window.__lenkfilter || 9; let fahrBefehl = { gas: 0, bremse: 0 }, schlag = 0, fahrZeit = 0, lenkGlatt = 0, kamera = 0, lichtStufe = 'auto', fern = false, blinker = 'aus', wischer = 'auto', autopilot = false, angehalten = !!window.R1Multiplayer?.isMultiplayer, tot = false, rahmen = 0, vorher = performance.now(), zeit = 0, blick = { w: 0, h: 0 }, kamPsi = f.psi, kamPos = null;
     let wischPhase = 0, wischStellung = 0, wischWinkel = null, tropfen = [], spuren = new Float32Array(900 * 42), spurN = 0, spurAlt = [null, null], teilchen = [], meldungUhr = 0, strecke = 0;
     const eingabe = new Set(), ein = { gas: 0, bremse: 0, lenk: 0, handbremse: false, hoch: false, runter: false };
+    function aktualisiereDiag() { diag.textContent = `Tastatur: ${diagTaste} (${diagEreignisse}) · gehalten: ${['KeyW','ArrowUp','KeyA','KeyS','KeyD'].filter(c => eingabe.has(c)).join(', ') || 'keine'} · Gas: ${Math.round(ein.gas * 100)}% · ${angehalten ? 'PAUSE' : 'Simulation aktiv'}`; }
     const sage = (text, dauer = 2.4) => { meldung.textContent = text; meldungUhr = dauer; };
     const erfolgMeldung = liste => { if (liste.length) sage(liste.map(e => T.karr.erfolgeNeu.replace('{n}', T.karr.erfolge[e.id][0]).replace('{p}', e.preis.toLocaleString('de-DE'))).join(' · '), 5); };
     let rundeSchaden0 = 0;
@@ -5175,10 +5178,11 @@ const SPIEL = (() => {
     const lichtWeiter = () => { lichtStufe = { auto: 'an', an: 'aus', aus: 'auto' }[lichtStufe]; sage(S.licht + ': ' + S.lichtArten[lichtStufe], 1.4); };
     const wischerWeiter = () => { wischer = { auto: 'langsam', langsam: 'schnell', schnell: 'aus', aus: 'auto' }[wischer]; sage(S.wischer + ': ' + S.wischerArten[wischer], 1.4); };
     const autoUm = () => { autopilot = !autopilot; if (!autopilot) boxPlan = false; if (autopilot) autopilotBenutzt = true; sage(S.autopilot + ': ' + (autopilot ? S.an : S.aus), 1.6); };
-    const taste = e => { if (tot) return; const target = e.target; if (target instanceof Element && (target.closest('input, textarea, select, [contenteditable="true"]') || target.isContentEditable)) { if (e.type === 'keyup') eingabe.delete(e.code); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code || ({ w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ' ': 'Space' }[String(e.key || '').toLowerCase()] || e.key);
+    const taste = e => { if (tot) return; const target = e.target; if (target instanceof Element && (target.closest('input, textarea, select, [contenteditable="true"]') || target.isContentEditable)) { if (e.type === 'keyup') eingabe.delete(e.code); return; } if (e.ctrlKey || e.metaKey || e.altKey) return; const c = e.code || ({ w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', ' ': 'Space' }[String(e.key || '').toLowerCase()] || e.key);
+      diagTaste = `${c} ${e.type === 'keydown' ? '↓' : '↑'}`; diagEreignisse++; aktualisiereDiag();
       if (angehalten) { if (c === 'Escape' && e.type === 'keydown') { e.preventDefault(); pause(false); } return; }
       if (/^(Arrow|Space|Key[WASD]$)/.test(c) || c === 'Backspace') e.preventDefault();
-      if (e.type === 'keyup') { eingabe.delete(c); return; } eingabe.add(c); if (e.repeat) return;
+      if (e.type === 'keyup') { eingabe.delete(c); aktualisiereDiag(); return; } eingabe.add(c); aktualisiereDiag(); if (e.repeat) return;
       if (c === 'KeyC') kameraWeiter(); else if (c === 'KeyL') lichtWeiter(); else if (c === 'KeyH') fern = !fern; else if (c === 'KeyV') wischerWeiter(); else if (c === 'KeyP') autoUm(); else if (c === 'KeyG') aeroWeiter(); else if (c === 'KeyI') linieWeiter(); else if (c === 'KeyO') stilWeiter(); else if (c === 'KeyK') bremsWeiter(); else if (c === 'KeyR') zurSpur();
       else if (c === 'Backspace') zeitfahren ? neustart() : zurSpur(); else if (c === 'Comma') blinker = blinker === 'links' ? 'aus' : 'links'; else if (c === 'Period') blinker = blinker === 'rechts' ? 'aus' : 'rechts'; else if (c === 'KeyX') blinker = blinker === 'warn' ? 'aus' : 'warn';
       else if (c === 'KeyT') boxTaste(); else if (c === 'KeyE') ein.hoch = true; else if (c === 'KeyQ') ein.runter = true; else if (c === 'KeyM') { wahl.ton = !wahl.ton; merke(); if (ton) ton.laut(wahl.ton); } else if (c === 'Escape') { e.preventDefault(); pause(true); } };
@@ -5193,7 +5197,7 @@ const SPIEL = (() => {
       const t = c => eingabe.has(c); let lenk = (t('ArrowRight') || t('KeyD') || touch.rechts ? 1 : 0) - (t('ArrowLeft') || t('KeyA') || touch.links ? 1 : 0), gas = t('ArrowUp') || t('KeyW') || touch.gas ? 1 : 0, bremse = t('ArrowDown') || t('KeyS') || touch.bremse ? 1 : 0, hand = t('Space');
       for (const p of (navigator.getGamepads ? navigator.getGamepads() : [])) if (p) { const x = p.axes[0] || 0; if (Math.abs(x) > .08) lenk = Math.sign(x) * ((Math.abs(x) - .08) / .92) ** 1.4; if (p.buttons[7] && p.buttons[7].value > .02) gas = p.buttons[7].value; if (p.buttons[6] && p.buttons[6].value > .02) bremse = p.buttons[6].value; if (p.buttons[0] && p.buttons[0].pressed) hand = true; break; }
       if (autopilot && (wahl.autoumfang === 'voll' ? (lenk || bremse || hand) : hand)) { autopilot = false; sage(S.autopilot + ': ' + S.aus, 1.4); }
-      ein.gas = gas; ein.bremse = bremse; ein.lenk = lenk; ein.handbremse = hand;
+      ein.gas = gas; ein.bremse = bremse; ein.lenk = lenk; ein.handbremse = hand; aktualisiereDiag();
     }
     /* ----- Lichter ----- */
     function lichtZustand(H) { const dunkel = H.nacht > .15 || H.abend > .55 || H.wolken > .7, an = lichtStufe === 'an' || (lichtStufe === 'auto' && dunkel), b = k2 => (blinker === k2 || blinker === 'warn') && Math.floor(zeit / .38) % 2 === 0 ? 1.8 : 0, br = f.bremst && f.gang > 0;
