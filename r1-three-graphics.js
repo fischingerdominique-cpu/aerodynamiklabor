@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three/three.module.js';
+import { getGraphicsEffectBudget } from './adaptive-resolution.js';
 
 let activeInstance = null;
 
@@ -62,6 +63,7 @@ function particleSystem(scene, count, kind) {
 
 function create(canvas, options = {}) {
   if (activeInstance) activeInstance.dispose();
+  const budget = getGraphicsEffectBudget(options.quality || 'mittel');
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
@@ -74,13 +76,13 @@ function create(canvas, options = {}) {
   renderer.setClearColor(0x000000, 0);
   renderer.autoClear = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, budget.pixelRatio));
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
   camera.position.z = 2;
-  const smoke = particleSystem(scene, 150, 'smoke');
-  const sparks = particleSystem(scene, 90, 'spark');
+  const smoke = particleSystem(scene, budget.smoke, 'smoke');
+  const sparks = particleSystem(scene, budget.sparks, 'spark');
   const smokePool = Array.from({ length: smoke.count }, () => ({ life: 0, maxLife: 1, x: 0, y: 0, vx: 0, vy: 0, size: 20, color: [0.34, 0.37, 0.4] }));
   const sparkPool = Array.from({ length: sparks.count }, () => ({ life: 0, maxLife: 0.5, x: 0, y: 0, vx: 0, vy: 0, size: 3, color: [1, 0.65, 0.25] }));
   let smokeCursor = 0, sparkCursor = 0, smokeBudget = 0, impactCooldown = 0;
