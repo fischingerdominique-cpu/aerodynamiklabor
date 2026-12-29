@@ -3930,7 +3930,7 @@ float schatten(vec3 P,float neig){
   return mix(sum/12.,1.,edge);
 }
 /* Scheinwerferkegel: weicher Lichtkegel entlang der Fahrzeug-Laengsachse. */
-float kegel(vec3 P){
+float scheinwerferKegel(vec3 P){
   vec3 delta=P-uLPos;
   float dist=length(delta);
   if(dist<0.001) return 0.;
@@ -3940,7 +3940,7 @@ float kegel(vec3 P){
   return cone*range*clamp(uStrahl.x+uStrahl.y,0.,1.5);
 }
 vec3 lampenlicht(vec3 P,vec3 N){vec3 s=vec3(0.);
-  float k=kegel(P);if(k>0.){vec3 L=normalize(uLPos-P);s+=vec3(1.,.96,.9)*k*(.45+.75*max(dot(N,L),0.))*1.5;}
+  float k=scheinwerferKegel(P);if(k>0.){vec3 L=normalize(uLPos-P);s+=vec3(1.,.96,.9)*k*(.45+.75*max(dot(N,L),0.))*1.5;}
   vec3 v=P-uHPos;float d=dot(v,v);if(dot(v,uLVor)<0.)s+=vec3(1.,.04,.02)*(uStrahl.z*.10+uStrahl.w*.45)*exp(-d/9.);
   if(uFlut>0.)for(int i=0;i<4;i++){vec3 w=uLampen[i]-P;float e=dot(w,w);s+=vec3(1.,.9,.72)*uFlut*(.25+.75*max(dot(N,w*inversesqrt(e)),0.))*130./(e+60.)*smoothstep(1600.,300.,e);}
   return s;}
@@ -3952,7 +3952,7 @@ vec3 dunst(vec3 c,vec3 P){vec3 v=P-uAuge;float d=length(v);float f=1.-exp(-pow(d
     for(int i=1;i<=8;i++){
       float t=(float(i)-.35)*maxDist/8.;
       float falloff=exp(-t*.018);
-      streu+=kegel(uAuge+r*t)*falloff;
+      streu+=scheinwerferKegel(uAuge+r*t)*falloff;
     }
     streu*=maxDist/8.*uDunst*1.05;
   }
@@ -4016,7 +4016,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
         /* Spiegelung der eigenen Lichter auf nassem Belag */
         vec3 L=uLPos-vP;float dl=length(L);if(dot(R,L)>0.)f+=vec3(1.,.95,.88)*pow(max(dot(R,L/dl),0.),mix(300.,20.,rau))*(uStrahl.x+uStrahl.y*1.5)*glanz*uNass*2.2/(1.+dl*.04);
         if(uFlut>0.)for(int i=0;i<4;i++){vec3 w=normalize(uLampen[i]-vP);f+=vec3(1.,.9,.72)*pow(max(dot(R,w),0.),mix(600.,30.,rau))*uFlut*glanz*uNass*1.6;}}
-      if(m==6.){float k=kegel(vP);float rueck=max(dot(V,normalize(uLPos-vP)),0.);f+=vC*(k*pow(rueck,6.)*14.*(1.+dist*.12)+uNacht*.012);}
+      if(m==6.){float k=scheinwerferKegel(vP);float rueck=max(dot(V,normalize(uLPos-vP)),0.);f+=vC*(k*pow(rueck,6.)*14.*(1.+dist*.12)+uNacht*.012);}
       if(m==8.)f=vC*(.35+2.6*max(uNacht,uWolken*.4));
       gl_FragColor=aus(dunst(f,vP),1.);}`);
   const pAuto = programm(`attribute vec3 p,n;attribute float o;uniform mat4 uVP,uM;uniform float uRad,uDreh,uLenk,uR,uLenkrad,uFl;uniform vec2 uFlA;uniform vec4 uAchs,uRadien;uniform vec3 uLenkP,uLenkN;uniform vec4 uDelle[3];varying vec3 vP,vN,vL;varying float vo,vDm;
