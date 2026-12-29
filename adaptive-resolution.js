@@ -22,4 +22,13 @@ export function createAdaptiveResolution({ initial = 1, min = .68, max = 1, slow
   });
 }
 
-globalThis.R1AdaptiveResolution = Object.freeze({ createAdaptiveResolution });
+export function getGraphicsPixelBudget(quality) {
+  return ({
+    niedrig: 700000,
+    mittel: 1500000,
+    hoch: 2600000,
+    ultra: 4200000
+  })[quality] ?? 700000;
+}
+
+globalThis.R1AdaptiveResolution = Object.freeze({ createAdaptiveResolution, getGraphicsPixelBudget });
