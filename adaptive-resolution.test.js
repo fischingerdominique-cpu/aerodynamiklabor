@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAdaptiveResolution } from './adaptive-resolution.js';
+import { createAdaptiveResolution, getGraphicsPixelBudget, getGraphicsEffectBudget } from './adaptive-resolution.js';
 
 test('adaptive resolution starts at the configured scale', () => {
   const controller = createAdaptiveResolution({ initial: 0.9, min: 0.6, max: 1 });
@@ -46,8 +46,6 @@ test('neutral frame times reset both hysteresis counters', () => {
   assert.equal(controller.observe(25), 1);
 });
 
-import { getGraphicsPixelBudget } from './adaptive-resolution.js';
-
 test('graphics pixel budgets scale with the selected quality preset', () => {
   assert.equal(getGraphicsPixelBudget('niedrig'), 700000);
   assert.equal(getGraphicsPixelBudget('mittel'), 1500000);
@@ -57,4 +55,19 @@ test('graphics pixel budgets scale with the selected quality preset', () => {
 
 test('unknown graphics presets use the conservative pixel budget', () => {
   assert.equal(getGraphicsPixelBudget('unknown'), 700000);
+});
+
+test('effect budgets increase monotonically with quality', () => {
+  const qualities = ['niedrig', 'mittel', 'hoch', 'ultra'].map(getGraphicsEffectBudget);
+  for (let i = 1; i < qualities.length; i++) {
+    assert.ok(qualities[i].smoke > qualities[i - 1].smoke);
+    assert.ok(qualities[i].sparks > qualities[i - 1].sparks);
+    assert.ok(qualities[i].pixelRatio > qualities[i - 1].pixelRatio);
+  }
+});
+
+test('unknown effect presets fall back to a conservative immutable profile', () => {
+  const budget = getGraphicsEffectBudget('unknown');
+  assert.deepEqual(budget, { smoke: 60, sparks: 24, pixelRatio: 1 });
+  assert.equal(Object.isFrozen(budget), true);
 });
