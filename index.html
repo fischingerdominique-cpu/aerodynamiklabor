@@ -3922,8 +3922,8 @@ float schatten(vec3 P,float neig){
   offsets[10]=vec2(-.791,-.657);offsets[11]=vec2(.884,.458);
   for(int i=0;i<12;i++){
     vec2 o=offsets[i];vec2 r=vec2(o.x*cs-o.y*sn,o.x*sn+o.y*cs);
-    vec4 packed=texture2D(uSchatten,clamp(s.xy+r*uSchattenPx*1.65,vec2(.001),vec2(.999)));
-    float depth=dot(packed,vec4(1.,1./255.,1./65025.,1./16581375.));
+    vec4 shadowSample=texture2D(uSchatten,clamp(s.xy+r*uSchattenPx*1.65,vec2(.001),vec2(.999)));
+    float depth=dot(shadowSample,vec4(1.,1./255.,1./65025.,1./16581375.));
     sum+=s.z-bias>depth?0.:1.;
   }
   float edge=smoothstep(.38,.5,max(abs(s.x-.5),abs(s.y-.5)));
