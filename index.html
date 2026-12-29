@@ -132,7 +132,10 @@ nav button[aria-current]{color:#ffd18b;text-shadow:0 0 16px #ffae3c45}
 </div>
 <script>
 /* Synchronous bootstrap: the classic game script must never depend on a module having finished loading. */
-globalThis.R1AdaptiveResolution ||= (() => {
+if (typeof window !== 'undefined') {
+  const existingAdaptiveApi = window.R1AdaptiveResolution;
+  if (!existingAdaptiveApi || typeof existingAdaptiveApi.createAdaptiveResolution !== 'function') {
+    window.R1AdaptiveResolution = (() => {
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   function createAdaptiveResolution(options = {}) {
     const finite = (value, fallback) => Number.isFinite(value) ? value : fallback;
@@ -177,7 +180,10 @@ globalThis.R1AdaptiveResolution ||= (() => {
     return Math.min(dpr, getGraphicsEffectBudget(quality).pixelRatio, Math.sqrt(getGraphicsPixelBudget(quality) / (w * h))) * clamp(finiteScale(adaptiveScale), .5, 1);
   };
   return Object.freeze({ createAdaptiveResolution, getGraphicsAdaptiveMinScale, getGraphicsPixelBudget, getGraphicsEffectBudget, getGraphicsImpactSparkCount, getGraphicsPixelRatio });
-})();
+    })();
+  }
+  globalThis.R1AdaptiveResolution = window.R1AdaptiveResolution;
+}
 </script>
 <script type="module" src="./collision-physics.js"></script>
 <script type="module" src="./remote-engine-audio.js"></script>
