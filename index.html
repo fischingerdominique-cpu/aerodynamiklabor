@@ -3962,7 +3962,7 @@ const SPIELMATHE = (() => {
 })();
 
 function SpielGrafik(canvas, { welt, gelaende, teile, zustand, qualitaet }) {
-  const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   if (!gl) return null;
   const M = SPIELMATHE, Q = { niedrig: { skala: .66, weite: 270, fein: 90, mittel: 160, schatten: 0, spiegel: [192, 96], regen: .45 }, mittel: { skala: 1, weite: 390, fein: 120, mittel: 210, schatten: 1024, spiegel: [320, 160], regen: .75 }, hoch: { skala: 1.5, weite: 520, fein: 150, mittel: 270, schatten: 2048, spiegel: [512, 256], regen: 1 }, ultra: { skala: 1.7, weite: 620, fein: 185, mittel: 320, schatten: 3072, spiegel: [768, 384], regen: 1.15 } }[qualitaet];
   // Inline fallback: classic startup runs before deferred ES modules finish loading.
