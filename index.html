@@ -3896,7 +3896,8 @@ function SpielGrafik(canvas, { welt, gelaende, teile, zustand, qualitaet }) {
     });
   });
   const getGraphicsPixelBudget = globalThis.R1AdaptiveResolution?.getGraphicsPixelBudget || (quality => ({ niedrig: 700000, mittel: 1500000, hoch: 2600000, ultra: 4200000 })[quality] ?? 700000);
-  const adaptiveResolution = createAdaptiveResolution({ min: qualitaet === 'niedrig' ? 1 : qualitaet === 'ultra' ? .62 : .68 });
+  const adaptiveMinScale = globalThis.R1AdaptiveResolution?.getGraphicsAdaptiveMinScale || (quality => ({ niedrig: .72, mittel: .68, hoch: .68, ultra: .62 })[quality] ?? .72);
+  const adaptiveResolution = createAdaptiveResolution({ min: adaptiveMinScale(qualitaet) });
   /* ---------- Gemeinsame Beleuchtung ---------- */
   const LICHT = `precision highp float;
 uniform vec3 uSonne,uSonneF,uZenit,uHorizont,uBodenF,uAuge;uniform float uWolken,uNacht,uDunst,uNass,uZeit,uSchattenAn,uSchattenPx,uFlut;
@@ -4292,7 +4293,7 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
     punkte(vp, flutschein(S, K.auge), 1, Hh * P[5] / 2);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true);
     adaptiveResolution.observe(Number.isFinite(S.frameMs) ? S.frameMs : performance.now() - frameStart);
-    return { vp, L, aufbau, bildschirm: q => { const r = M.projiziere(vp, M.welt(aufbau, q)); return r ? [r[0] * .5 + .5, 1 - (r[1] * .5 + .5), r[2]] : null; } };
+    return { vp, L, aufbau, graphicsScale: adaptiveResolution.value, bildschirm: q => { const r = M.projiziere(vp, M.welt(aufbau, q)); return r ? [r[0] * .5 + .5, 1 - (r[1] * .5 + .5), r[2]] : null; } };
   }
   function flutschein(S, auge) { if (!S.flut) return null; const a = []; for (const l of gelaende.lampen) { const d = Math.hypot(l[0] - auge[0], l[2] - auge[2]); if (d < Q.weite) a.push(l[0], l[1] - .1, l[2], 1, .9, .72, .75 * S.flut * (1 + S.himmel.nebel), 3.4 * (1 + S.himmel.nebel * 1.5)); } return new Float32Array(a); }
   /* Gegnerautos: gleiche Karosserie wie das eigene Auto, andere Lackfarbe (vereinfachte Darstellung) */
@@ -5181,15 +5182,15 @@ const SPIEL = (() => {
       wischStellung = .5 - .5 * Math.cos(wischPhase * Math.PI * 2);
       { const halb = Math.floor(wischPhase * 2); if (halb !== wischHalb) { wischHalb = halb; if (hz && ton) ton.wisch(kamera === 2); } }
       const jetzt = W.von + (W.bis - W.von) * wischStellung, lo = Math.min(vorherW, jetzt) - .02, hi = Math.max(vorherW, jetzt) + .02;
-      const v = Math.max(0, f.vx); let neuN = regen * (55 + v * 2.5) * dt + (WETTER.ARTEN[wahl.wetter].nass > .5 && v > 20 ? dt * 3 : 0);
-      while (neuN > 0 && tropfen.length < 650) { if (Math.random() < neuN) tropfen.push({ X: (Math.random() * 2 - 1) * W.breite * .97, Y: Math.random() * W.hoehe * .96, r: .0022 + Math.random() ** 3 * .0075, a: 0 }); neuN--; }
+      const v = Math.max(0, f.vx), scale = adaptiveResolution.value; let neuN = scale * (regen * (55 + v * 2.5) * dt + (WETTER.ARTEN[wahl.wetter].nass > .5 && v > 20 ? dt * 3 : 0));
+      while (neuN > 0 && tropfen.length < Math.round(650 * scale)) { if (Math.random() < neuN) tropfen.push({ X: (Math.random() * 2 - 1) * W.breite * .97, Y: Math.random() * W.hoehe * .96, r: .0022 + Math.random() ** 3 * .0075, a: 0 }); neuN--; }
       const bewegt = Math.abs(jetzt - vorherW) > 1e-4;
       tropfen = tropfen.filter(t => { t.a += dt; if (bewegt) for (const [px, py] of W.drehpunkte) { const dx = t.X - px, dy = t.Y - py, r = Math.hypot(dx, dy), w = Math.atan2(dy, dx); if (r > W.laenge * .17 && r < W.laenge * 1.01 && w >= lo && w <= hi) return false; }
         /* Fahrtwind schiebt große Tropfen nach oben, sonst laufen sie langsam ab */
         if (t.r > .006) t.Y += dt * (v > 22 ? (v - 22) * .006 : -.012); return t.Y > 0 && t.Y < W.hoehe && t.a < (regen ? 40 : 6); });
     }
     function scheibeZeichnen(bild, cockpit, H) {
-      const d = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(glas.clientWidth * d), h = Math.round(glas.clientHeight * d); if (glas.width !== w || glas.height !== h) { glas.width = w; glas.height = h; } g2.clearRect(0, 0, w, h);
+      const d = Math.min(devicePixelRatio || 1, 1.5) * (bild.graphicsScale || 1), w = Math.round(glas.clientWidth * d), h = Math.round(glas.clientHeight * d); if (glas.width !== w || glas.height !== h) { glas.width = w; glas.height = h; } g2.clearRect(0, 0, w, h);
       if (!cockpit) return; const W = G.WISCHER, A = bild.aufbau, proj = (X, Y) => { const p = M.projiziere(bild.vp, M.welt(A, W.punkt(X, Y, .004))); return p && [(p[0] * .5 + .5) * w, (.5 - p[1] * .5) * h, p[2]]; };
       const hell = Math.round(70 + 150 * H.tag), fokus = h / 1.1;
       for (const t of tropfen) { const p = proj(t.X, t.Y); if (!p || p[0] < -20 || p[0] > w + 20) continue; const r = Math.max(1, t.r * fokus / p[2] * 1.15);
@@ -5297,7 +5298,7 @@ const SPIEL = (() => {
       const cockpit = kamera === 2, v = Math.hypot(f.vx, f.vy);
       wurzel.classList.toggle('imcockpit', cockpit);
       tempoFx(dt || 0, v, cockpit); const pitL = boxLinie(); fahrZeit += dt || 0; schlag *= Math.exp(-(echt || .016) * 2.2); const res = G.zeichne({ frameMs: bildzeit, glut: klemme((zu.bremsT - 480) / 380, 0, 1), fahrer: { rad: Math.max(-2.4, Math.min(2.4, f.lenk * 7)), gas: fahrBefehl.gas || 0, bremse: fahrBefehl.bremse || 0, ax: f.ax, ay: f.ay, v: Math.hypot(f.vx, f.vy), t: fahrZeit, schlag, hell: 1 - .55 * Math.max(H.nacht, H.abend * .6), anzug: [.12, .16, .3] }, fahrzeug: zu.box ? { ...f, y: f.y + BOXCREW.hub(zu.box.t, zu.box.plan) } : f, kamera: K, himmel: H, licht, zeit, nass: w.nass, regen: w.regen, niederschlag: w.spiel || null, cockpit, kombi: cockpit ? kombiDaten : null, wischer: wischStellung, geist, gegner: [...(gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, y: a.y + (a.pit && a.pit.ph === 'halt' ? BOXCREW.hub(a.pit.t, BOXCREW.plan(0, 0, [], (a.service || 3.9) - 1.6)) : 0), z: a.z, psi: a.psi, dreh: a.rad, lenk: a.lenk, farbe: a.farbe })) : []), ...remoteCars], markierung: boxMarkierung, pitlinie: pitL ? pitL.daten : null, figuren: crewFiguren(H, echt), delle: dellenPuffer, spuren: spurN ? spuren.subarray(0, Math.min(spurN, 900) * 42) : null, fluegel: aeroAn ? { rad: variabel ? (aeroT * 16 - 8) * Math.PI / 180 : (aeroT - .5) * .35, achse: flVar.achse } : null, kontakt: kontakt(), linie: hilfe && wahl.linie !== 'aus' && !(pitL && pitL.aktiv) ? IDEALLINIE.flaechen(hilfe.punkte, hilfe.v, Math.max(0, f.vx), wahl.linie, w.nebel > .5 ? 85 : 170) : null, wolken: teilchenDaten(H), schein: blendschein(K.auge, aufbau, licht, H), tempoV: [Math.cos(f.psi) * f.vx, 0, Math.sin(f.psi) * f.vx] });
-      if (threeFx) { try { threeFx.update({ dt: echt || 0, project: res.bildschirm, car: f, speed: v, throttle: fahrBefehl.gas || 0, offroad: f.boden === 'gras' || f.boden === 'sand', wet: w.nass || 0, rain: w.regen || 0, impact: schlag }); } catch (e) { console.warn('R1 Three.js FX stopped:', e); threeFx.dispose(); threeFx = null; } }
+      if (threeFx) { try { threeFx.update({ dt: echt || 0, project: res.bildschirm, car: f, speed: v, throttle: fahrBefehl.gas || 0, offroad: f.boden === 'gras' || f.boden === 'sand', wet: w.nass || 0, rain: w.regen || 0, impact: schlag, adaptiveScale: res.graphicsScale }); } catch (e) { console.warn('R1 Three.js FX stopped:', e); threeFx.dispose(); threeFx = null; } }
       scheibeZeichnen(res, cockpit, H); dashAnker(res, cockpit);
       if (ton && dt) ton.stand({ drehzahl: f.drehzahl, nmax: f.k.nmax, gas: autopilot ? Math.max(.25, f.ax > .5 ? .8 : 0) : ein.gas, tempo: v, schlupf: Math.max(f.schlupfH, f.schlupfV * .7), gras: f.boden === 'gras', randstein: f.boden === 'randstein', nass: w.nass, regen: w.regen, innen: cockpit, schalt: f.schalt > 0, servo, gang: Math.abs(f.gang), aero: aeroAn ? aeroT : 0, boe });
       { const ph = blinker !== 'aus' && Math.floor(zeit / .38) % 2 === 0; if (ph !== blinkAlt) { if (blinkAlt !== null && ton && dt) ton.tick(ph); blinkAlt = ph; } }
@@ -5318,7 +5319,7 @@ const SPIEL = (() => {
       neuGrafik() { starte(); },
       /* nur für Prüfungen */
       pruef: { tz: () => teilchen.map(t => [t.farbe, t.p.map(x => +x.toFixed(1)), +t.leben.toFixed(2), +t.gr.toFixed(2)]).slice(-8), flamme: st => auspuff('flamme', st), rauch: n => { for (let i = 0; i < n; i++) auspuff('rauch', 1); }, welt: () => welt, blick: (w, h = 0) => { blick = { w, h }; }, rivalen: () => gegnerFeld ? gegnerFeld.autos.map(a => ({ x: a.x, z: a.z, v: a.v, lat: a.lat, weg: a.weg })) : [], ueberQ: () => ueberQ, zustand: () => zu, boxInfo: () => BX ? { dbg: boxDbg, ...boxLage(), v: Math.hypot(f.vx, f.vy), stopps: boxStopps, plan: boxPlan, ergebnis: !!ergebnis, runde } : null, schaden, boxstopp, inBox, fahrzeug: () => f, kamera: n => { kamera = n; kamPos = null; blick = { w: 0, h: 0 }; }, autopilot: an => { autopilot = an; if (an) autopilotBenutzt = true; }, setze: (s, tempoMs = 0, quer) => { const p = welt.punkt(s, quer !== undefined ? quer : zeitfahren ? 0 : 1.9); f = P.neu(autodaten, { x: p.x, z: p.z, psi: p.psi }, welt); f.vx = tempoMs; kamPos = null; kamPsi = p.psi; sVor = s; start = 0; }, vor: (sek, eing) => { for (let i = 0; i < sek * 60; i++) { const w = WETTER.ARTEN[wahl.wetter], um = { haft: w.haft, dichte: 1.22, abs: true, asr: true, esp: true, automatik: true, direkt: wahl.lenkung === 'direkt' }; if (start > 0) start -= 1 / 60; else { hilfeStand(um); verschleissSchritt(1 / 60, um); P.schritt(f, eing ? umfangBefehl(autoBefehl(um, 1 / 60), eing, 1 / 60) : autoBefehl(um), um, welt, 1 / 60); boxSchritt(1 / 60); boxLimiter(1 / 60); if (zeitfahren) zeitnahme(1 / 60); gegnerTick(1 / 60); effekte(1 / 60, w.nass); } wischen(1 / 60, w.regen); } kamPos = null; kamPsi = f.psi; }, info: () => ({ platz: platzNr(), gegner: gegnerFeld ? gegnerFeld.autos.length : 0, rennen, fertig: !!ergebnis, rennZeit, runde, rundeZeit, letzteZeit, bild: bildzeit, kacheln: G.kachelzahl(), richt, tropfen: tropfen.length, hilfe: hilfe && { ueber: hilfe.lage.ueber, ziel: hilfe.lage.ziel } }) },
-      ende() { tot = true; cancelAnimationFrame(rahmen); removeEventListener('keydown', taste); removeEventListener('keyup', taste); removeEventListener('blur', weg); document.removeEventListener('visibilitychange', weg); if (ton) ton.ende(); G.ende(); } };
+      ende() { tot = true; cancelAnimationFrame(rahmen); removeEventListener('keydown', taste); removeEventListener('keyup', taste); removeEventListener('blur', weg); document.removeEventListener('visibilitychange', weg); if (ton) ton.ende(); if (threeFx) { threeFx.dispose(); threeFx = null; } G.ende(); } };
     for (let i = 0; i < 30 && G.pflege(f.x, f.z, 60); i++) if (i > 18) break;
     if (zeitfahren) neustart(); else sage(S.freiStart, 4);
     if (window.R1Multiplayer?.isMultiplayer) sage("Warte auf andere Spieler …", 999);

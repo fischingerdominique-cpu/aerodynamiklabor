@@ -1,5 +1,5 @@
 import * as THREE from './vendor/three/three.module.js';
-import { getGraphicsEffectBudget } from './adaptive-resolution.js';
+import { getGraphicsEffectBudget, getGraphicsImpactSparkCount, getGraphicsPixelRatio } from './adaptive-resolution.js';
 
 let activeInstance = null;
 
@@ -63,7 +63,8 @@ function particleSystem(scene, count, kind) {
 
 function create(canvas, options = {}) {
   if (activeInstance) activeInstance.dispose();
-  const budget = getGraphicsEffectBudget(options.quality || 'mittel');
+  const quality = options.quality || 'mittel';
+  const budget = getGraphicsEffectBudget(quality);
   const renderer = new THREE.WebGLRenderer({
     canvas,
     alpha: true,
@@ -76,7 +77,6 @@ function create(canvas, options = {}) {
   renderer.setClearColor(0x000000, 0);
   renderer.autoClear = true;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, budget.pixelRatio));
 
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
@@ -86,18 +86,34 @@ function create(canvas, options = {}) {
   const smokePool = Array.from({ length: smoke.count }, () => ({ life: 0, maxLife: 1, x: 0, y: 0, vx: 0, vy: 0, size: 20, color: [0.34, 0.37, 0.4] }));
   const sparkPool = Array.from({ length: sparks.count }, () => ({ life: 0, maxLife: 0.5, x: 0, y: 0, vx: 0, vy: 0, size: 3, color: [1, 0.65, 0.25] }));
   let smokeCursor = 0, sparkCursor = 0, smokeBudget = 0, impactCooldown = 0;
-  let width = 0, height = 0, disposed = false;
+  let width = 0, height = 0, pixelRatio = 0, disposed = false;
+  let resizeDirty = true, lastDevicePixelRatio = 0, lastAdaptiveScale = 1;
+  const resizeTarget = canvas.parentElement || canvas;
+  const resizeObserver = typeof ResizeObserver !== 'undefined'
+    ? new ResizeObserver(() => { resizeDirty = true; })
+    : null;
+  resizeObserver?.observe(resizeTarget);
+  const onWindowResize = () => { resizeDirty = true; };
+  window.addEventListener('resize', onWindowResize, { passive: true });
 
-  function resize() {
-    const rect = canvas.parentElement?.getBoundingClientRect();
+  function resize(adaptiveScale = 1) {
+    const devicePixelRatio = window.devicePixelRatio || 1;
+    const scale = Number.isFinite(adaptiveScale) && adaptiveScale > 0 ? clamp(adaptiveScale, 0.5, 1) : 1;
+    if (!resizeDirty && devicePixelRatio === lastDevicePixelRatio && scale === lastAdaptiveScale) return;
+    const rect = resizeTarget.getBoundingClientRect?.();
     const w = Math.max(1, Math.round(rect?.width || canvas.clientWidth || 1));
     const h = Math.max(1, Math.round(rect?.height || canvas.clientHeight || 1));
-    if (w === width && h === height) return;
-    width = w; height = h;
+    const ratio = getGraphicsPixelRatio(quality, w, h, devicePixelRatio, scale);
+    resizeDirty = false;
+    lastDevicePixelRatio = devicePixelRatio;
+    lastAdaptiveScale = scale;
+    if (w === width && h === height && Math.abs(ratio - pixelRatio) < 0.001) return;
+    width = w; height = h; pixelRatio = ratio;
+    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
-    const ratio = renderer.getPixelRatio();
-    smoke.material.uniforms.uPixelRatio.value = ratio;
-    sparks.material.uniforms.uPixelRatio.value = ratio;
+    const actualRatio = renderer.getPixelRatio();
+    smoke.material.uniforms.uPixelRatio.value = actualRatio;
+    sparks.material.uniforms.uPixelRatio.value = actualRatio;
   }
 
   function emit(pool, cursor, point, config) {
@@ -146,7 +162,8 @@ function create(canvas, options = {}) {
 
   function update(frame = {}) {
     if (disposed) return;
-    resize();
+    const adaptiveScale = Number.isFinite(frame.adaptiveScale) && frame.adaptiveScale > 0 ? clamp(frame.adaptiveScale, 0.5, 1) : 1;
+    resize(adaptiveScale);
     const dt = clamp(Number(frame.dt) || 0, 0, 0.05);
     const car = frame.car || {};
     const project = frame.project;
@@ -157,7 +174,7 @@ function create(canvas, options = {}) {
       const rain = clamp(Number(frame.rain) || 0, 0, 1);
       const smokeStrength = clamp((slip - 0.12) * 2.6, 0, 1) + (offroad ? 0.65 : 0);
       const sprayStrength = !offroad ? wetness * clamp((Number(frame.speed) - 8) / 28, 0, 1) * (0.3 + rain * 0.7) : 0;
-      smokeBudget += dt * (smokeStrength * 34 + sprayStrength * 20 + (frame.throttle > 0.72 ? 1.8 : 0));
+      smokeBudget += dt * budget.emissionRate * adaptiveScale * (smokeStrength * 34 + sprayStrength * 20 + (frame.throttle > 0.72 ? 1.8 : 0));
       const psi = Number(car.psi) || 0;
       const rearX = (Number(car.x) || 0) - Math.cos(psi) * 1.65;
       const rearZ = (Number(car.z) || 0) - Math.sin(psi) * 1.65;
@@ -183,7 +200,7 @@ function create(canvas, options = {}) {
     impactCooldown = Math.max(0, impactCooldown - dt);
     if ((Number(frame.impact) || 0) > 0.34 && impactCooldown <= 0 && typeof project === 'function') {
       const p = project([(Number(car.x) || 0), (Number(car.y) || 0) + 0.65, (Number(car.z) || 0)]);
-      for (let i = 0; i < 22; i++) {
+      for (let i = 0; i < getGraphicsImpactSparkCount(quality, adaptiveScale); i++) {
         const a = rand(0, Math.PI * 2), v = rand(0.22, 0.9);
         sparkCursor = emit(sparkPool, sparkCursor, p, {
           vx: Math.cos(a) * v, vy: Math.sin(a) * v,
@@ -202,6 +219,8 @@ function create(canvas, options = {}) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    resizeObserver?.disconnect();
+    window.removeEventListener('resize', onWindowResize);
     scene.remove(smoke.points, sparks.points);
     smoke.geometry.dispose(); smoke.material.dispose();
     sparks.geometry.dispose(); sparks.material.dispose();
