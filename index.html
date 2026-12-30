@@ -5356,7 +5356,10 @@ const SPIEL = (() => {
       }
     }
     /* ----- Schleife ----- */
-    let hudUhr = 0, bildzeit = 16;
+    let hudUhr = 0, bildzeit = 16, diagFrames = 0;
+    const diagGl = gl3d.getContext('webgl');
+    gl3d.addEventListener('webglcontextlost', () => { diag.textContent = 'WEBGL-CONTEXT VERLOREN'; diag.style.cssText += ';background:#7f1515;color:white'; });
+    gl3d.addEventListener('webglcontextrestored', () => { diag.textContent = 'WebGL-Kontext wiederhergestellt – bitte Spiel neu starten'; });
     function bild(jetzt) {
       try { bildFrame(jetzt); }
       catch (err) {
@@ -5371,6 +5374,11 @@ const SPIEL = (() => {
       if (tot) return; rahmen = requestAnimationFrame(bild);
       const echt = Math.min(.1, Math.max(0, (jetzt - vorher) / 1000)); vorher = jetzt; bildzeit += (echt * 1000 - bildzeit) * .05;
       const dt = angehalten ? 0 : Math.min(.06, echt); zeit += dt;
+      diagFrames++;
+      if (diagFrames % 12 === 0) {
+        const speed = Math.hypot(f.vx, f.vy);
+        diag.textContent = 'Frames: ' + diagFrames + ' · Sim: ' + zeit.toFixed(1) + ' s · v: ' + (speed * 3.6).toFixed(1) + ' km/h · x: ' + f.x.toFixed(1) + ' · z: ' + f.z.toFixed(1) + ' · Gas: ' + Math.round(ein.gas * 100) + '% · ' + (angehalten ? 'PAUSE' : 'läuft') + ' · WebGL: ' + (diagGl && diagGl.isContextLost() ? 'CONTEXT LOST' : 'OK');
+      }
       const w = WETTER.ARTEN[wahl.wetter]; if (wahl.zeitlauf && dt) { lauf2.stunde = (lauf2.stunde + dt / 60) % 24; }
       const H = HIMMEL.berechne(lauf2.stunde, wahl.wetter, welt.thema);
       const remoteCars = window.R1Multiplayer?.getRemoteCars?.() || [], multiplayerAudio = !!window.R1Multiplayer?.isMultiplayer;
