@@ -4382,10 +4382,8 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); punkte(vp, S.cockpit ? null : S.schein, 1, Hh * P[5] / 2); gl.enable(gl.DEPTH_TEST);
     punkte(vp, flutschein(S, K.auge), 1, Hh * P[5] / 2);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true);
-    // Wait for this frame's GPU work to finish before the browser composites the canvas.
-    // This is intentionally synchronous: it diagnoses drivers that defer WebGL work
-    // until a later UI repaint (the reported pause/resume symptom).
-    gl.finish();
+    // Do not block the main thread waiting for the GPU. The browser composites
+    // WebGL frames asynchronously; gl.finish() can stall animation and input.
     adaptiveResolution.observe(Number.isFinite(S.frameMs) ? S.frameMs : performance.now() - frameStart);
     return { vp, L, aufbau, graphicsScale: adaptiveResolution.value, bildschirm: q => { const r = M.projiziere(vp, M.welt(aufbau, q)); return r ? [r[0] * .5 + .5, 1 - (r[1] * .5 + .5), r[2]] : null; } };
   }
