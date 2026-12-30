@@ -4383,6 +4383,9 @@ vec4 aus(vec3 c,float a){return vec4(pow(film(c),vec3(1./2.2)),a);}`;
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST); punkte(vp, S.cockpit ? null : S.schein, 1, Hh * P[5] / 2); gl.enable(gl.DEPTH_TEST);
     punkte(vp, flutschein(S, K.auge), 1, Hh * P[5] / 2);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true);
+    // Explicitly submit the completed main-scene frame on the active game renderer.
+    // The older editor renderer is separate and does not drive the in-game canvas.
+    gl.flush();
     // Do not block the main thread waiting for the GPU. The browser composites
     // WebGL frames asynchronously; gl.finish() can stall animation and input.
     adaptiveResolution.observe(Number.isFinite(S.frameMs) ? S.frameMs : performance.now() - frameStart);
