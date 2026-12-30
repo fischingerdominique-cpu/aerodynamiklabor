@@ -5360,6 +5360,16 @@ const SPIEL = (() => {
     /* ----- Schleife ----- */
     let hudUhr = 0, bildzeit = 16;
     function bild(jetzt) {
+      try { bildFrame(jetzt); }
+      catch (err) {
+        cancelAnimationFrame(rahmen);
+        const detail = err && (err.stack || err.message) ? (err.stack || err.message) : String(err);
+        diag.style.cssText += ';background:#7f1515;color:#fff;max-width:min(92vw,520px);white-space:pre-wrap;pointer-events:auto';
+        diag.textContent = 'SPIEL-FEHLER in der Frame-Schleife\\n' + detail.slice(0, 900) + '\\n\\nFahrzeug: v=' + Math.hypot(f.vx, f.vy).toFixed(2) + ' · x=' + f.x.toFixed(1) + ' · z=' + f.z.toFixed(1);
+        console.error('R1 frame loop crashed', err);
+      }
+    }
+    function bildFrame(jetzt) {
       if (tot) return; rahmen = requestAnimationFrame(bild);
       const echt = Math.min(.1, Math.max(0, (jetzt - vorher) / 1000)); vorher = jetzt; bildzeit += (echt * 1000 - bildzeit) * .05;
       const dt = angehalten ? 0 : Math.min(.06, echt); zeit += dt;
